@@ -1,0 +1,237 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  getAccount,
+  getAccountPosts,
+  getPost,
+  getThread,
+  InvalidReferenceError,
+  NotFoundError,
+  RateLimitError,
+  searchPosts,
+} from "../../src/index.ts";
+import { serve } from "../helpers.ts";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("redditrss", () => {
+  it("maps a submission and the comments its feed lists", async () => {
+    const seen = serve({ "/comments/1xs0coa.rss": "redditrss/thread.xml" });
+
+    const thread = await getThread(
+      "https://www.reddit.com/r/Bitcoin/comments/1xs0coa/long_term_holders/",
+      {
+        provider: "redditrss",
+        limit: 5,
+      },
+    );
+
+    expect(seen[0]?.url).toBe("https://www.reddit.com/comments/1xs0coa.rss?limit=6");
+    expect(thread.root).toMatchObject({
+      id: "t3_1xs0coa",
+      author: { handle: "JuxtaposeLife", url: "https://www.reddit.com/user/JuxtaposeLife" },
+      community: "Bitcoin",
+      threadId: "t3_1xs0coa",
+      link: "https://v.redd.it/wy4wgtsawm0i1",
+    });
+    expect(thread.title).toMatch(/^Long Term Holders Just Set a Multi-Year Record Low/u);
+    expect(thread.root?.text).toMatch(/^Following up on yesterday’s post/u);
+    expect(thread.root?.text).not.toMatch(/submitted by|\[link\]/u);
+    expect(thread.posts.map((post) => post.id)).toEqual([
+      "t1_19se1bzn600sg",
+      "t1_19se2rm4gc8hw",
+      "t1_19se1ahcagqv4",
+    ]);
+    expect(thread.posts[0]).toMatchObject({
+      author: { handle: "Hopeful-Finance9812" },
+      createdAt: "2026-11-09T19:14:29.000Z",
+      threadId: "t3_1xs0coa",
+    });
+    expect(thread.posts[0]).not.toHaveProperty("title");
+  });
+
+  it("finds a comment through its submission", async () => {
+    const seen = serve({ "/comments/1wuk8tr/_/pezxayh.rss": "redditrss/comment.xml" });
+
+    const post = await getPost(
+      "https://www.reddit.com/r/Bitcoin/comments/1wuk8tr/how_early/pezxayh/",
+      {
+        provider: "redditrss",
+      },
+    );
+
+    expect(seen).toHaveLength(1);
+    expect(post).toMatchObject({
+      id: "t1_pezxayh",
+      threadId: "t3_1wuk8tr",
+      author: { handle: "IRON_FiNN" },
+    });
+  });
+
+  it("can't find a comment without its submission", async () => {
+    serve({});
+
+    await expect(
+      getPost("t1_pezxayh", { platform: "reddit", provider: "redditrss" }),
+    ).rejects.toThrow(InvalidReferenceError);
+  });
+
+  it("pages an account's feed with the last fullname", async () => {
+    const seen = serve({ "/user/JuxtaposeLife.rss": "redditrss/user.xml" });
+
+    const page = await getAccountPosts("u/JuxtaposeLife", {
+      platform: "reddit",
+      provider: "redditrss",
+      limit: 3,
+    });
+
+    expect(seen[0]?.url).toBe("https://www.reddit.com/user/JuxtaposeLife.rss?limit=3");
+    expect(page.posts).toHaveLength(3);
+    expect(page.nextCursor).toBe(page.posts[2]?.id);
+  });
+
+  it("keeps a search inside one subreddit", async () => {
+    const seen = serve({ "/r/Bitcoin/search.rss": "redditrss/search.xml" });
+
+    const page = await searchPosts("puzzle", {
+      platform: "reddit",
+      community: "Bitcoin",
+      limit: 3,
+      provider: "redditrss",
+    });
+
+    expect(seen[0]?.url).toBe(
+      "https://www.reddit.com/r/Bitcoin/search.rss?q=puzzle&restrict_sr=1&limit=3",
+    );
+    expect(page.posts.map((post) => post.id.slice(0, 3))).toEqual(["t3_", "t3_", "t3_"]);
+  });
+
+  it("refuses a subreddit name that would change the request path", async () => {
+    serve({});
+
+    await expect(
+      searchPosts("x", { platform: "reddit", community: "a/../../api", provider: "redditrss" }),
+    ).rejects.toThrow(/isn't a subreddit name/u);
+  });
+
+  /** Reddit's own header for the wait; `retry-after` isn't sent (seen 2026-11-09). */
+  it("reports how long Reddit wants the caller to wait", async () => {
+    serve({ "reddit.com": { status: 429, headers: { "x-ratelimit-reset": "21" } } });
+
+    const failure = await getThread("1xs0coa", { platform: "reddit", provider: "redditrss" }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(RateLimitError);
+    expect(failure).toMatchObject({ retryAfter: 21, provider: "redditrss" });
+  });
+});
+
+describe("arcticshift", () => {
+  it("maps a submission with its score", async () => {
+    const seen = serve({ "/api/posts/ids": "arcticshift/post.json" });
+
+    const post = await getPost("t3_1xs0coa", { platform: "reddit", provider: "arcticshift" });
+
+    expect(seen[0]?.url).toBe("https://arctic-shift.photon-reddit.com/api/posts/ids?ids=1xs0coa");
+    expect(post).toMatchObject({
+      id: "t3_1xs0coa",
+      url: "https://www.reddit.com/r/Bitcoin/comments/1xs0coa/long_term_holders_just_set_a_multiyear_record_low/",
+      author: { handle: "JuxtaposeLife", id: "t2_8j2qt22" },
+      createdAt: "2026-11-09T18:59:10.000Z",
+      community: "Bitcoin",
+      link: "https://v.redd.it/wy4wgtsawm0i1",
+      likes: 1,
+      replies: 0,
+    });
+    expect(post).not.toHaveProperty("editedAt");
+  });
+
+  it("maps a comment with the comment it answers", async () => {
+    serve({ "/api/comments/ids": "arcticshift/comment.json" });
+
+    expect(
+      await getPost("t1_pezxayh", { platform: "reddit", provider: "arcticshift" }),
+    ).toMatchObject({
+      id: "t1_pezxayh",
+      threadId: "t3_1wuk8tr",
+      replyToId: "t1_pd3vfvf",
+      author: { handle: "IRON_FiNN" },
+    });
+  });
+
+  it("returns a thread slice and a time cursor", async () => {
+    const seen = serve({
+      "/api/posts/ids": "arcticshift/post.json",
+      "/api/comments/search": "arcticshift/comments.json",
+    });
+
+    const thread = await getThread("1wuk8tr", {
+      platform: "reddit",
+      provider: "arcticshift",
+      limit: 2,
+    });
+
+    expect(seen.map((request) => request.url)).toContain(
+      "https://arctic-shift.photon-reddit.com/api/comments/search?link_id=1wuk8tr&limit=2&sort=asc",
+    );
+    expect(thread.posts.map((post) => post.id)).toEqual(["t1_pd3vfvf", "t1_pd3vjfv"]);
+    expect(thread.posts[0]).not.toHaveProperty("replyToId");
+    expect(thread.nextCursor).toBe("1790811558");
+  });
+
+  it("walks a thread back from the newest comment", async () => {
+    const seen = serve({
+      "/api/posts/ids": "arcticshift/post.json",
+      "/api/comments/search": "arcticshift/comments.json",
+    });
+
+    await getThread("1wuk8tr", {
+      platform: "reddit",
+      provider: "arcticshift",
+      limit: 2,
+      newestFirst: true,
+      cursor: "1790811558",
+    });
+
+    expect(seen.map((request) => request.url)).toContain(
+      "https://arctic-shift.photon-reddit.com/api/comments/search?link_id=1wuk8tr&limit=2&sort=desc&before=1790811558",
+    );
+  });
+
+  it("picks the exact name out of a prefix search", async () => {
+    serve({ "/api/users/search": "arcticshift/user.json" });
+
+    expect(await getAccount("juxtaposelife", { platform: "reddit" })).toMatchObject({
+      provider: "arcticshift",
+      handle: "JuxtaposeLife",
+      id: "8j2qt22",
+      posts: 2294,
+      reputation: 116466,
+    });
+    await expect(getAccount("Juxtapose", { platform: "reddit" })).rejects.toThrow(NotFoundError);
+  });
+
+  it("reads an empty answer as a missing post", async () => {
+    serve({ "/api/posts/ids": { status: 200, body: '{"data":[]}' } });
+
+    await expect(
+      getPost("zzzzzzzz9", { platform: "reddit", provider: "arcticshift" }),
+    ).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("reddit fallback", () => {
+  it("serves an account's posts from the archive while the feed is throttled", async () => {
+    serve({
+      "www.reddit.com": { status: 429, headers: { "x-ratelimit-reset": "13" } },
+      "/api/posts/search": "arcticshift/posts.json",
+    });
+
+    const page = await getAccountPosts("https://www.reddit.com/user/JuxtaposeLife", { limit: 2 });
+
+    expect(page.posts.map((post) => post.provider)).toEqual(["arcticshift", "arcticshift"]);
+    expect(page.nextCursor).toBe("1793799343");
+  });
+});

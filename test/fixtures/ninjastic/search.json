@@ -1,0 +1,33 @@
+{
+  "result": "success",
+  "message": null,
+  "data": {
+    "total_results": 25857,
+    "posts": [
+      {
+        "post_id": 67328718,
+        "topic_id": 5598320,
+        "author": "m.sato04ffff",
+        "author_uid": 3772596,
+        "title": "Re: [ANN] Aegis v0.1.0 released - Post-Quantum P2P e-cash",
+        "content": "Status, November 9, 2026.<br><br>The public chain is at height 8957. Recent blocks are about 410 seconds apart. The target is still 300 seconds. The consensus rules are unchanged.<br><br>The archive in the first post is the current one. The 30 October 2026 file and the 1 November 2026 file do not match it. A node that is behind waits and fetches that book. The line \"puzzle door is shut for a moment\" means one puzzle check is already running. The download waits and then continues.",
+        "date": "2026-11-09T20:09:43.000Z",
+        "board_id": 159,
+        "board_name": "Announcements (Altcoins)",
+        "updated_at": "2026-11-09T20:10:05.580Z"
+      },
+      {
+        "post_id": 67328089,
+        "topic_id": 5598868,
+        "author": "holydarkness",
+        "author_uid": 754818,
+        "title": "Re: Vega.bet - Account blocked, $909 withheld",
+        "content": "<div class=\"quoteheader\"><a href=\"https://bitcointalk.org/index.php?topic=5598868.msg67328077#msg67328077\">Quote from: bitbollo on <b>Today</b> at 04:53:09 PM</a></div><div class=\"quote\"><div class=\"quoteheader\"><a href=\"https://bitcointalk.org/index.php?topic=5598868.msg67328061#msg67328061\">Quote from: holydarkness on <b>Today</b> at 04:49:58 PM</a></div><div class=\"quote\">This is an interesting betting history. [and why are they censored?] Mind to share us more? Or were these all you placed during your stay with them?<br></div><br>Why you are not commenting on the real problem that they are contesting to the user?<br></div><br>I am still in the phase of establishing ground and sorting the puzzle to its color gradation and edges [it's a metaphor that I am still at the very basic level of this matter]. I might get into it eventually, might be not necessarily, depending on what the next pieces reveal. Why asking? You want to take over?",
+        "date": "2026-11-09T16:55:56.000Z",
+        "board_id": 83,
+        "board_name": "Scam Accusations",
+        "updated_at": "2026-11-09T16:56:00.458Z"
+      }
+    ]
+  }
+}

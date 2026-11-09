@@ -1,0 +1,209 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  getAccount,
+  getAccountPosts,
+  getPost,
+  getThread,
+  NotFoundError,
+  searchPosts,
+} from "../../src/index.ts";
+import { serve } from "../helpers.ts";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("fxtwitter", () => {
+  it("maps a status with its counts and media", async () => {
+    const seen = serve({ "/2/status/1585341984679469056": "fxtwitter/status.json" });
+
+    const post = await getPost("https://x.com/elonmusk/status/1585341984679469056", {
+      provider: "fxtwitter",
+    });
+
+    expect(seen[0]?.url).toBe("https://api.fxtwitter.com/2/status/1585341984679469056");
+    expect(post).toMatchObject({
+      platform: "x",
+      provider: "fxtwitter",
+      id: "1585341984679469056",
+      url: "https://x.com/elonmusk/status/1585341984679469056",
+      author: { handle: "elonmusk", id: "44196397", name: "Elon Musk" },
+      text: "Entering Twitter HQ – let that sink in!",
+      createdAt: "2022-10-26T18:45:58.000Z",
+    });
+    expect(post.media?.[0]).toMatchObject({ type: "video" });
+    expect(post.likes).toBeGreaterThan(1_000_000);
+    expect(post).not.toHaveProperty("raw");
+  });
+
+  it("keeps the source record only on request", async () => {
+    serve({ "/2/status/": "fxtwitter/status.json" });
+
+    const post = await getPost("1585341984679469056", {
+      platform: "x",
+      provider: "fxtwitter",
+      raw: true,
+    });
+
+    expect(post.raw).toMatchObject({ id: "1585341984679469056", type: "status" });
+  });
+
+  it("returns the author's chain with the first status as root", async () => {
+    serve({ "/2/thread/1585341984679469056": "fxtwitter/thread.json" });
+
+    const thread = await getThread("https://x.com/elonmusk/status/1585341984679469056", {
+      provider: "fxtwitter",
+    });
+
+    expect(thread.root?.id).toBe("1585341984679469056");
+    expect(thread.posts.map((post) => [post.id, post.replyToId])).toEqual([
+      ["1585385664606269440", "1585341984679469056"],
+    ]);
+  });
+
+  it("maps a profile", async () => {
+    serve({ "/2/profile/jack": "fxtwitter/profile.json" });
+
+    expect(await getAccount("@jack", { platform: "x", provider: "fxtwitter" })).toMatchObject({
+      handle: "jack",
+      id: "12",
+      url: "https://x.com/jack",
+      description: "no state is the best state",
+      createdAt: "2006-03-21T20:50:14.000Z",
+      following: 3,
+      verified: true,
+    });
+  });
+
+  it("pages a timeline with the bottom cursor", async () => {
+    const seen = serve({ "/2/profile/jack/statuses": "fxtwitter/statuses.json" });
+
+    const page = await getAccountPosts("jack", { platform: "x", cursor: "abc" });
+
+    expect(seen[0]?.url).toBe("https://api.fxtwitter.com/2/profile/jack/statuses?cursor=abc");
+    expect(page.posts).toHaveLength(3);
+    expect(page.nextCursor).toMatch(/^DAAH/u);
+  });
+
+  it("searches, carrying who a match answers", async () => {
+    const seen = serve({ "/2/search": "fxtwitter/search.json" });
+
+    const page = await searchPosts("bitcoin puzzle", { platform: "x" });
+
+    expect(seen[0]?.url).toBe("https://api.fxtwitter.com/2/search?q=bitcoin+puzzle");
+    expect(page.posts.map((post) => post.replyToId)).toEqual([
+      undefined,
+      "2119856285327765814",
+      undefined,
+    ]);
+  });
+
+  it("reads a 404 as a missing post", async () => {
+    serve({
+      "/2/status/": { status: 404, body: '{"status":null,"thread":null,"author":null,"code":404}' },
+    });
+
+    await expect(
+      getPost("1585341984679469057", { platform: "x", provider: "fxtwitter" }),
+    ).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("vxtwitter", () => {
+  it("maps a status, with the conversation as its thread", async () => {
+    const seen = serve({ "api.vxtwitter.com/i/status/20": "vxtwitter/status.json" });
+
+    const post = await getPost("https://x.com/jack/status/20", { provider: "vxtwitter" });
+
+    expect(seen[0]?.url).toBe("https://api.vxtwitter.com/i/status/20");
+    expect(post).toMatchObject({
+      provider: "vxtwitter",
+      id: "20",
+      url: "https://x.com/jack/status/20",
+      author: { handle: "jack", name: "jack" },
+      text: "just setting up my twttr",
+      createdAt: "2006-03-21T20:50:14.000Z",
+      threadId: "20",
+    });
+  });
+
+  it("maps a profile", async () => {
+    serve({ "api.vxtwitter.com/jack": "vxtwitter/user.json" });
+
+    expect(await getAccount("https://x.com/jack", { provider: "vxtwitter" })).toMatchObject({
+      handle: "jack",
+      id: "12",
+      posts: 31111,
+      createdAt: "2006-03-21T20:50:14.000Z",
+    });
+  });
+
+  /** A status it can't find comes back as an HTML page with a 200 (seen 2026-11-09). */
+  it("reads an HTML page as a missing post", async () => {
+    serve({
+      "api.vxtwitter.com": {
+        status: 200,
+        headers: { "content-type": "text/html" },
+        body: "<!DOCTYPE html><html></html>",
+      },
+    });
+
+    await expect(getPost("1", { platform: "x", provider: "vxtwitter" })).rejects.toThrow(
+      NotFoundError,
+    );
+  });
+});
+
+describe("syndication", () => {
+  it("asks with the widget token and maps the post", async () => {
+    const seen = serve({ "tweet-result": "syndication/tweet-media.json" });
+
+    const post = await getPost("1585341984679469056", { platform: "x", provider: "syndication" });
+
+    expect(seen[0]?.url).toBe(
+      "https://cdn.syndication.twimg.com/tweet-result?id=1585341984679469056&token=3uchycv2wqc&lang=en",
+    );
+    expect(post).toMatchObject({
+      provider: "syndication",
+      author: { handle: "elonmusk", id: "44196397", name: "Elon Musk" },
+      createdAt: "2022-10-26T18:45:58.000Z",
+      likes: 1222988,
+      media: [{ type: "video" }],
+    });
+  });
+
+  it("reads an empty object as a missing post", async () => {
+    serve({ "tweet-result": { status: 200, body: "{}" } });
+
+    await expect(getPost("20", { platform: "x", provider: "syndication" })).rejects.toThrow(
+      NotFoundError,
+    );
+  });
+});
+
+describe("x fallback", () => {
+  it("moves to the next source when the first one is down", async () => {
+    const seen = serve({
+      "api.fxtwitter.com": { status: 503 },
+      "api.vxtwitter.com": "vxtwitter/status.json",
+    });
+
+    const post = await getPost("https://x.com/jack/status/20");
+
+    expect(post.provider).toBe("vxtwitter");
+    expect(seen.map((request) => new URL(request.url).hostname)).toEqual([
+      "api.fxtwitter.com",
+      "api.vxtwitter.com",
+    ]);
+  });
+
+  it("answers not found when every source says so", async () => {
+    serve({
+      "api.fxtwitter.com": { status: 404 },
+      "api.vxtwitter.com": { status: 200, body: "<html></html>" },
+      "tweet-result": { status: 200, body: "{}" },
+    });
+
+    await expect(getPost("https://x.com/jack/status/21")).rejects.toThrow(NotFoundError);
+  });
+});

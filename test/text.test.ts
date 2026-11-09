@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vite-plus/test";
+import { clampLimit, htmlToText } from "../src/core/text.ts";
+import { parseForumDate } from "../src/providers/bitcointalk.ts";
+import { embedToken } from "../src/providers/syndication.ts";
+
+describe("htmlToText", () => {
+  it("turns breaks, list items and block ends into lines", () => {
+    expect(htmlToText("one<br />two<ul><li>a</li><li>b</li></ul><div>three</div>four")).toBe(
+      "one\ntwo\n- a\n- b\nthree\nfour",
+    );
+  });
+
+  it("starts a paragraph at a `<p>` nobody closes", () => {
+    expect(htmlToText("one. <p>two<p>three")).toBe("one.\n\ntwo\n\nthree");
+    expect(htmlToText("<p>one</p> <p>two</p>")).toBe("one\n\ntwo");
+  });
+
+  it("keeps a link's address when the label doesn't show it", () => {
+    expect(htmlToText('<a href="https://a.example/x">here</a>')).toBe("here (https://a.example/x)");
+    expect(htmlToText('<a class="ul" href="https://a.example/x">https://a.example/x</a>')).toBe(
+      "https://a.example/x",
+    );
+  });
+
+  it("resolves references after the tags are gone, so escaped markup stays text", () => {
+    expect(htmlToText("&lt;script&gt;alert(1)&lt;/script&gt; &amp; There&#039;s")).toBe(
+      "<script>alert(1)</script> & There's",
+    );
+  });
+
+  it("drops scripts, styles and comments with their contents", () => {
+    expect(htmlToText("a<script>x()</script><!-- note -->b<style>p{}</style>c")).toBe("abc");
+  });
+
+  it("stays linear on a long run of unclosed tags", () => {
+    const started = performance.now();
+    htmlToText('<a href="'.repeat(50_000));
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+});
+
+describe("parseForumDate", () => {
+  it("reads the forum's long form as UTC", () => {
+    expect(parseForumDate("January 19, 2020, 07:08:13 PM")).toBe("2020-01-19T19:08:13.000Z");
+    expect(parseForumDate("December 12, 2010, 12:22:33 AM")).toBe("2010-12-12T00:22:33.000Z");
+    expect(parseForumDate("December 12, 2010, 12:22:33 PM")).toBe("2010-12-12T12:22:33.000Z");
+  });
+
+  it("dates a post from today by the current UTC day", () => {
+    const now = new Date("2026-11-09T21:00:00Z");
+    expect(parseForumDate("<b>Today</b> at 08:09:43 PM", now)).toBe("2026-11-09T20:09:43.000Z");
+  });
+
+  it("answers nothing for text without a timestamp", () => {
+    expect(parseForumDate("Smarch 1, 2020, 07:08:13 PM")).toBeUndefined();
+    expect(parseForumDate("")).toBeUndefined();
+  });
+});
+
+describe("clampLimit", () => {
+  it("keeps a limit inside the source's bounds", () => {
+    const bounds = { fallback: 25, max: 100 };
+    expect(clampLimit(undefined, bounds)).toBe(25);
+    expect(clampLimit(0, bounds)).toBe(1);
+    expect(clampLimit(7.9, bounds)).toBe(7);
+    expect(clampLimit(1e9, bounds)).toBe(100);
+    expect(clampLimit(Number.NaN, bounds)).toBe(25);
+  });
+});
+
+describe("embedToken", () => {
+  /** The value the embed widget computes for this id; the CDN answered it with the post on 2026-11-09. */
+  it("matches the widget's token", () => {
+    expect(embedToken("1585341984679469056")).toBe("3uchycv2wqc");
+  });
+});

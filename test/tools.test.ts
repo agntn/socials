@@ -1,0 +1,168 @@
+import { invokeTool, ToolInputError } from "@agntn/tools";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { platforms } from "../src/index.ts";
+import { postGetTool, postSearchTool, socialsTools, threadGetTool } from "../src/tools.ts";
+import { fixture, serve } from "./helpers.ts";
+
+// oxlint-disable-next-line no-control-regex -- These are the bytes the test looks for.
+const CONTROL_BYTES = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u202E\u2028]/u;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+async function text(tool: (typeof socialsTools)[number], args: unknown): Promise<string> {
+  const result = await invokeTool(tool, args);
+  return result.content.map((part) => (part.type === "text" ? part.text : "")).join("");
+}
+
+describe("the socials tools", () => {
+  it("offers the same platforms as the library", () => {
+    const schema = postSearchTool.input.properties.platform as { enum?: readonly string[] };
+
+    expect(schema.enum).toEqual([...platforms]);
+  });
+
+  it("writes a post with every fact a follow-up call needs", async () => {
+    serve({ "/2/status/": "fxtwitter/status.json" });
+
+    const answer = await text(postGetTool, {
+      post: "https://x.com/elonmusk/status/1585341984679469056",
+    });
+
+    expect(answer.split("\n").slice(0, 2)).toEqual([
+      "@elonmusk (Elon Musk) id 44196397 · 2022-10-26T18:45:58.000Z · x via fxtwitter",
+      "https://x.com/elonmusk/status/1585341984679469056",
+    ]);
+    expect(answer).toMatch(
+      /^id 1585341984679469056 · \d+ replies · \d+ reposts · \d+ likes · \d+ quotes/mu,
+    );
+    expect(answer).toMatch(/^Media: video https:\/\/video\.twimg\.com\//mu);
+    expect(answer.endsWith("\n\nEntering Twitter HQ – let that sink in!")).toBe(true);
+  });
+
+  it("puts the structured result under `result`, where the AI SDK adapter can't collide with it", async () => {
+    serve({ "/2/status/": "fxtwitter/status.json" });
+
+    const result = await invokeTool(postGetTool, {
+      post: "20",
+      platform: "x",
+      provider: "fxtwitter",
+    });
+
+    expect(Object.keys(result.details as object)).toEqual(["result"]);
+    expect(result.details).toMatchObject({
+      result: { id: "1585341984679469056", provider: "fxtwitter" },
+    });
+  });
+
+  it("ends a slice with the call that fetches the next one", async () => {
+    serve({ "topic=5218972": "bitcointalk/topic.html" });
+
+    const answer = await text(threadGetTool, {
+      thread: "https://bitcointalk.org/index.php?topic=5218972.0",
+    });
+
+    expect(
+      answer.startsWith(
+        "Thread 5218972: == Bitcoin challenge transaction: ~1000 BTC total bounty to solvers! ==UPDATED==\n",
+      ),
+    ).toBe(true);
+    expect(answer).toContain(
+      "\n\n---\n\nRoot post\n@zielar id 1020539 · 2020-01-19T19:08:13.000Z · bitcointalk via bitcointalk\n",
+    );
+    expect(answer).toContain("\n\n---\n\n19 posts\n\n---\n\n");
+    expect(answer.endsWith('Next: the same thread, provider bitcointalk, with cursor "20"')).toBe(
+      true,
+    );
+  });
+
+  it("says so when a list is complete", async () => {
+    serve({ "/api/graphql": "stackernews/item.json" });
+
+    const answer = await text(threadGetTool, { thread: "https://stacker.news/items/1" });
+
+    expect(answer.endsWith("End of list.")).toBe(true);
+  });
+
+  it("cuts a long post in a list and counts what is missing", async () => {
+    serve({ "/api/graphql": "stackernews/search.json" });
+    const long = "PART I: ".padEnd(5000, "x");
+    const body = JSON.parse(new TextDecoder().decode(fixture("stackernews/search.json"))) as {
+      data: { search: { items: Array<{ text: string }> } };
+    };
+    body.data.search.items[0]!.text = long;
+    serve({ "/api/graphql": { status: 200, body: JSON.stringify(body) } });
+
+    const answer = await text(postSearchTool, { query: "bitcoin puzzle", platform: "stackernews" });
+
+    expect(answer).toContain(`${"x".repeat(100)}\n[cut, 3500 more characters]`);
+  });
+
+  /** OMP sends `""` and `0` for optional fields the model left out. */
+  it("reads a host's empty placeholders as absent", async () => {
+    const seen = serve({ "/2/status/": "fxtwitter/status.json" });
+
+    await invokeTool(threadGetTool, {
+      thread: "https://x.com/jack/status/20",
+      provider: "",
+      cursor: "",
+      newestFirst: false,
+    }).catch(() => undefined);
+    await postGetTool.execute(
+      { post: "https://x.com/jack/status/20", platform: "" as never, provider: "" },
+      {},
+    );
+
+    expect(seen.at(-1)?.url).toBe("https://api.fxtwitter.com/2/status/20");
+  });
+
+  it("strips terminal control sequences out of what a stranger posted", async () => {
+    const hostile = {
+      status: {
+        id: "20",
+        url: "https://x.com/jack/status/20",
+        text: "line one\n\u001B]0;owned\u0007line \u001B[31mtwo\u202E\u2028three",
+        author: { screen_name: "jack", name: "j\u001B[2Jack" },
+      },
+    };
+    serve({ "/2/status/": { status: 200, body: JSON.stringify(hostile) } });
+
+    const result = await invokeTool(postGetTool, {
+      post: "20",
+      platform: "x",
+      provider: "fxtwitter",
+    });
+    const answer = result.content.map((part) => (part.type === "text" ? part.text : "")).join("");
+
+    expect(answer).not.toMatch(CONTROL_BYTES);
+    expect(answer).toContain("line one\nline two");
+    expect((result.details as { result: { text: string } }).result.text).toBe(hostile.status.text);
+  });
+
+  it("refuses arguments outside the schema before any request", async () => {
+    const seen = serve({});
+
+    await expect(invokeTool(postSearchTool, { query: "x", platform: "mastodon" })).rejects.toThrow(
+      ToolInputError,
+    );
+    await expect(invokeTool(postGetTool, { post: "20", platfrom: "x" })).rejects.toThrow(
+      ToolInputError,
+    );
+    await expect(
+      invokeTool(threadGetTool, { thread: "1", platform: "x", limit: 101 }),
+    ).rejects.toThrow(ToolInputError);
+    expect(seen).toEqual([]);
+  });
+
+  it("declares every tool a read that reaches the network, except the listing", () => {
+    expect(socialsTools.map((tool) => [tool.name, tool.effect, tool.openWorld ?? false])).toEqual([
+      ["socials_post_get", "read", true],
+      ["socials_thread_get", "read", true],
+      ["socials_account_get", "read", true],
+      ["socials_account_posts", "read", true],
+      ["socials_post_search", "read", true],
+      ["socials_providers", "read", false],
+    ]);
+  });
+});

@@ -1,0 +1,66 @@
+{
+  "data": {
+    "search": {
+      "cursor": "eyJvZmZzZXQiOjIxLCJ0aW1lIjoiMjAyNi0xMS0wOVQyMDo1MTo0NC45MTJaIn0=",
+      "items": [
+        {
+          "id": "1532984",
+          "parentId": null,
+          "root": null,
+          "title": "THE BITCOIN PUZZLE (1000 BTC CHALLENGE)-Complete Deep Research — From A to Z",
+          "text": "PART I: FOUNDATIONS — HOW BITCOIN WORKS\n\n1.1 Public-Key Cryptography Overview\n\nBitcoin's security model is built entirely on asymmetric (public-key) cryptography. Every Bitcoin user controls a private key (a secret 256-bit integer) from which a public key is derived, and from that public key, a Bitcoin address is hashed. The system works because:\n\n· Derivation is easy: private key → public key (on",
+          "url": null,
+          "createdAt": "2026-07-26T04:30:34.212Z",
+          "updatedAt": "2026-07-30T13:37:36.172Z",
+          "sats": 637,
+          "ncomments": 0,
+          "user": {
+            "id": "33949",
+            "name": "onlybugs05"
+          },
+          "sub": {
+            "name": "bitcoin"
+          }
+        },
+        {
+          "id": "385454",
+          "parentId": null,
+          "root": null,
+          "title": "Bitcoin Puzzle: solve and win at least 6 btc (yes, it's hard)",
+          "text": "So I've just found out that someone created a number of \"puzzle\" wallets of increasing difficulty for people to try to hack. \nYou can find it here: https://privatekeyfinder.io/bitcoin-puzzle/\nThe \"easiest\" wallet contains 6.6 btc,  so if you have a shitcoiner friend that still has a GPU mining rig, you might want to check this out.\n:)\n\n",
+          "url": null,
+          "createdAt": "2024-01-12T08:36:10.028Z",
+          "updatedAt": "2024-01-12T08:46:11.640Z",
+          "sats": 47,
+          "ncomments": 0,
+          "user": {
+            "id": "7119",
+            "name": "newnym"
+          },
+          "sub": {
+            "name": "bitcoin"
+          }
+        },
+        {
+          "id": "872403",
+          "parentId": null,
+          "root": null,
+          "title": "Bitcoin Mining is like adding the final piece to a puzzle",
+          "text": "",
+          "url": "https://pablohere.contrapeso.xyz/writings/bitcoin-mining-is-like-adding-the-final-piece-to-a-puzzle.html",
+          "createdAt": "2025-02-01T16:21:06.345Z",
+          "updatedAt": "2025-02-01T16:31:07.514Z",
+          "sats": 1409,
+          "ncomments": 4,
+          "user": {
+            "id": "5455",
+            "name": "pillar"
+          },
+          "sub": {
+            "name": "bitcoin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "code": 200,
+  "results": [
+    {
+      "type": "status",
+      "url": "https://x.com/ClaudioxBarros/status/2119877507885486183",
+      "id": "2119877507885486183",
+      "text": "One command. The right engine for your hardware. ⚡\n\nRun openpuzzle run and OpenPuzzle selects the lowest unsolved puzzle, then routes work to CPU, CUDA or OpenCL.\n\nSimple participation. Fair access to work.\n\nhttps://github.com/claudiodb007/OpenPuzzle\n\n#Bitcoin #OpenSource",
+      "raw_text": {
+        "text": "One command. The right engine for your hardware. ⚡\n\nRun openpuzzle run and OpenPuzzle selects the lowest unsolved puzzle, then routes work to CPU, CUDA or OpenCL.\n\nSimple participation. Fair access to work.\n\nhttps://t.co/uXQz67l2CJ\n\n#Bitcoin #OpenSource https://t.co/5YYFUPZbM3",
+        "display_text_range": [
+          0,
+          253
+        ],
+        "facets": [
+          {
+            "type": "url",
+            "indices": [
+              208,
+              231
+            ],
+            "original": "https://t.co/uXQz67l2CJ",
+            "replacement": "https://github.com/claudiodb007/OpenPuzzle",
+            "display": "github.com/claudiodb007/O…"
+          },
+          {
+            "type": "hashtag",
+            "indices": [
+              233,
+              241
+            ],
+            "original": "Bitcoin"
+          },
+          {
+            "type": "hashtag",
+            "indices": [
+              242,
+              253
+            ],
+            "original": "OpenSource"
+          },
+          {
+            "type": "media",
+            "indices": [
+              254,
+              277
+            ],
+            "id": "2119877496648642560",
+            "display": "pic.x.com/5YYFUPZbM3",
+            "original": "https://t.co/5YYFUPZbM3",
+            "replacement": "https://x.com/ClaudioxBarros/status/2119877507885486183/photo/1"
+          }
+        ]
+      },
+      "author": {
+        "screen_name": "ClaudioxBarros",
+        "url": "https://x.com/ClaudioxBarros",
+        "id": "1058708764889673729",
+        "followers": 1741,
+        "following": 2056,
+        "likes": 30459,
+        "media_count": 566,
+        "statuses": 14253,
+        "name": "ClaudioﾒBarros 🇵🇹",
+        "description": "#Bitcoin #OpenPuzzle #BitcoinPuzzles",
+        "raw_description": {
+          "text": "#Bitcoin #OpenPuzzle #BitcoinPuzzles",
+          "facets": []
+        },
+        "location": "Portugal",
+        "banner_url": "https://pbs.twimg.com/profile_banners/1058708764889673729/1793872506",
+        "avatar_url": "https://pbs.twimg.com/profile_images/2079225512157700096/SfqYCmMJ_200x200.jpg",
+        "joined": "Sat Nov 03 13:13:34 +0000 2018",
+        "protected": false,
+        "website": {
+          "url": "https://myt00ls.com/",
+          "display_url": "myt00ls.com"
+        },
+        "verification": {
+          "verified": false,
+          "verified_at": null,
+          "type": null
+        },
+        "type": "profile"
+      },
+      "replies": 0,
+      "reposts": 0,
+      "likes": 0,
+      "bookmarks": 0,
+      "quotes": 0,
+      "embed_card": "summary_large_image",
+      "created_at": "Mon Nov 09 19:39:17 +0000 2026",
+      "created_timestamp": 1794253157,
+      "possibly_sensitive": false,
+      "views": 12,
+      "is_note_tweet": false,
+      "community_note": null,
+      "lang": "en",
+      "replying_to": null,
+      "media": {
+        "all": [
+          {
+            "type": "photo",
+            "id": "2119877496648642560",
+            "url": "https://pbs.twimg.com/media/HWtRWgMWMAAxS4A.jpg?name=orig",
+            "width": 1254,
+            "height": 1254
+          }
+        ],
+        "photos": [
+          {
+            "type": "photo",
+            "id": "2119877496648642560",
+            "url": "https://pbs.twimg.com/media/HWtRWgMWMAAxS4A.jpg?name=orig",
+            "width": 1254,
+            "height": 1254
+          }
+        ]
+      },
+      "provider": "twitter",
+      "reposted_by": null
+    },
+    {
+      "type": "status",
+      "url": "https://x.com/nayver/status/2119858187952349536",
+      "id": "2119858187952349536",
+      "text": "@XMR20_org Curious what the hardest part of reindexing the 2023 Mordinals was. On Bitcoin the whole game is every indexer agreeing on the same state, and I'd guess Monero's privacy makes that a very different puzzle.",
+      "raw_text": {
+        "text": "@XMR20_org Curious what the hardest part of reindexing the 2023 Mordinals was. On Bitcoin the whole game is every indexer agreeing on the same state, and I'd guess Monero's privacy makes that a very different puzzle.",
+        "display_text_range": [
+          11,
+          216
+        ],
+        "facets": [
+          {
+            "type": "mention",
+            "indices": [
+              0,
+              10
+            ],
+            "original": "XMR20_org",
+            "id": "2105022106870108160"
+          }
+        ]
+      },
+      "author": {
+        "screen_name": "nayver",
+        "url": "https://x.com/nayver",
+        "id": "1481175576337469440",
+        "followers": 10092,
+        "following": 2598,
+        "likes": 42916,
+        "media_count": 2733,
+        "statuses": 15691,
+        "name": "nayver",
+        "description": "ᴄʀʏᴘᴛᴏ × ᴀɪ | ғᴏᴜɴᴅᴇʀ @taprootalpha 🌎☮️",
+        "raw_description": {
+          "text": "ᴄʀʏᴘᴛᴏ × ᴀɪ | ғᴏᴜɴᴅᴇʀ @taprootalpha 🌎☮️",
+          "facets": []
+        },
+        "location": "ₘₑₘₚₒₒₗ 🪐",
+        "banner_url": "https://pbs.twimg.com/profile_banners/1481175576337469440/1779827183",
+        "avatar_url": "https://pbs.twimg.com/profile_images/2057825439855566848/GphOngJt_200x200.jpg",
+        "joined": "Wed Jan 12 08:07:05 +0000 2022",
+        "protected": false,
+        "website": null,
+        "verification": {
+          "verified": true,
+          "verified_at": null,
+          "type": "individual"
+        },
+        "type": "profile"
+      },
+      "replies": 0,
+      "reposts": 0,
+      "likes": 0,
+      "bookmarks": 0,
+      "quotes": 0,
+      "embed_card": "tweet",
+      "created_at": "Mon Nov 09 18:22:31 +0000 2026",
+      "created_timestamp": 1794248551,
+      "views": 17,
+      "is_note_tweet": false,
+      "community_note": null,
+      "lang": "en",
+      "replying_to": {
+        "screen_name": "XMR20_org",
+        "status": "2119856285327765814",
+        "url": "https://x.com/XMR20_org/status/2119856285327765814",
+        "profile_url": "https://x.com/XMR20_org"
+      },
+      "media": {},
+      "provider": "twitter",
+      "reposted_by": null
+    },
+    {
+      "type": "status",
+      "url": "https://x.com/Kepdget/status/2119761772131340664",
+      "id": "2119761772131340664",
+      "text": "Sci-fi? Not anymore. Quantum computing is getting real, and Satoshi's untouched coins could one day be in its crosshairs.\n\nPreparing is a given. The real puzzle is the method.\n\n@1096361BTC\n\n#POV #MEME #EDU #Bitcoin",
+      "raw_text": {
+        "text": "Sci-fi? Not anymore. Quantum computing is getting real, and Satoshi's untouched coins could one day be in its crosshairs.\n\nPreparing is a given. The real puzzle is the method.\n\n@1096361BTC\n\n#POV #MEME #EDU #Bitcoin https://t.co/1MS0dJuXvM",
+        "display_text_range": [
+          0,
+          214
+        ],
+        "facets": [
+          {
+            "type": "mention",
+            "indices": [
+              177,
+              188
+            ],
+            "original": "1096361BTC",
+            "id": "1984251466136301568"
+          },
+          {
+            "type": "hashtag",
+            "indices": [
+              190,
+              194
+            ],
+            "original": "POV"
+          },
+          {
+            "type": "hashtag",
+            "indices": [
+              195,
+              200
+            ],
+            "original": "MEME"
+          },
+          {
+            "type": "hashtag",
+            "indices": [
+              201,
+              205
+            ],
+            "original": "EDU"
+          },
+          {
+            "type": "hashtag",
+            "indices": [
+              206,
+              214
+            ],
+            "original": "Bitcoin"
+          },
+          {
+            "type": "media",
+            "indices": [
+              215,
+              238
+            ],
+            "id": "2119761764866732032",
+            "display": "pic.x.com/1MS0dJuXvM",
+            "original": "https://t.co/1MS0dJuXvM",
+            "replacement": "https://x.com/Kepdget/status/2119761772131340664/photo/1"
+          }
+        ]
+      },
+      "author": {
+        "screen_name": "Kepdget",
+        "url": "https://x.com/Kepdget",
+        "id": "1736296272070430720",
+        "followers": 424,
+        "following": 401,
+        "likes": 2205,
+        "media_count": 98,
+        "statuses": 1041,
+        "name": "kepdget",
+        "description": "I guess I will regret, but anyway",
+        "raw_description": {
+          "text": "I guess I will regret, but anyway",
+          "facets": []
+        },
+        "location": "world",
+        "banner_url": "https://pbs.twimg.com/profile_banners/1736296272070430720/1772861730",
+        "avatar_url": "https://pbs.twimg.com/profile_images/2029123009655521280/iRYpsPaz_200x200.jpg",
+        "joined": "Sun Dec 17 08:04:53 +0000 2023",
+        "protected": false,
+        "website": null,
+        "verification": {
+          "verified": false,
+          "verified_at": null,
+          "type": null
+        },
+        "type": "profile"
+      },
+      "replies": 0,
+      "reposts": 0,
+      "likes": 3,
+      "bookmarks": 0,
+      "quotes": 0,
+      "embed_card": "summary_large_image",
+      "created_at": "Mon Nov 09 11:59:24 +0000 2026",
+      "created_timestamp": 1794225564,
+      "possibly_sensitive": false,
+      "views": 67,
+      "is_note_tweet": false,
+      "community_note": null,
+      "lang": "en",
+      "replying_to": null,
+      "media": {
+        "all": [
+          {
+            "type": "photo",
+            "id": "2119761764866732032",
+            "url": "https://pbs.twimg.com/media/HWroGBtWMAA3F0k.jpg?name=orig",
+            "width": 1254,
+            "height": 1254
+          }
+        ],
+        "photos": [
+          {
+            "type": "photo",
+            "id": "2119761764866732032",
+            "url": "https://pbs.twimg.com/media/HWroGBtWMAA3F0k.jpg?name=orig",
+            "width": 1254,
+            "height": 1254
+          }
+        ]
+      },
+      "provider": "twitter",
+      "reposted_by": null
+    }
+  ],
+  "cursor": {
+    "top": "DAADDAABCgABHWtRXKDa0GcKAAIdaAvRVZrxWQAIAAIAAAABCAADAAAAAAgABAAAAAAKAAUda2BvvAAnEAoABh1rYG-7_9jwCwAHAAAA8EVtUEM2d0FBQWZRL2dHSk4wdkdwL0FBQUFCUWRhQ3UrQkZiQmpSMW9OVXFzbXpIc0hXaEk3ZFNYd0pNZGFQU3dMMXN4ZFIxcDdKM0dteEExSFdsZXVIYmFFQWNkYVNiUzc5dFIxUjFwdjkzRFY3R3pIV21mV3JzWElYRWRhdFV4RXBmQjdCMXA4RWpvVm1GTkhXamNibE9YUUIwZGFYclVncHFoZVIxcDdKMThtMEFLSFdvL1hnN1dVRHNkYTFGY29OclFaeDFxNkJuTVYxRjRIV2dMMFZXYThWa2Rhei9LV3hwaFlCMW9FNzZ2MTlBZAAA",
+    "bottom": "DAADDAABCgABHWtRXKDa0GcKAAIdaAvRVZrxWQAIAAIAAAACCAADAAAAAAgABAAAAAAKAAUda2BvvAAnEAoABh1rYG-7_9jwCwAHAAAA8EVtUEM2d0FBQWZRL2dHSk4wdkdwL0FBQUFCUWRhQ3UrQkZiQmpSMW9OVXFzbXpIc0hXaEk3ZFNYd0pNZGFQU3dMMXN4ZFIxcDdKM0dteEExSFdsZXVIYmFFQWNkYVNiUzc5dFIxUjFwdjkzRFY3R3pIV21mV3JzWElYRWRhdFV4RXBmQjdCMXA4RWpvVm1GTkhXamNibE9YUUIwZGFYclVncHFoZVIxcDdKMThtMEFLSFdvL1hnN1dVRHNkYTFGY29OclFaeDFxNkJuTVYxRjRIV2dMMFZXYThWa2Rhei9LV3hwaFlCMW9FNzZ2MTlBZAAA"
+  }
+}

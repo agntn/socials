@@ -1,0 +1,114 @@
+{
+  "name": "@agntn/socials",
+  "version": "0.0.0",
+  "description": "Posts, threads and accounts from X, Reddit and Bitcointalk through one provider interface",
+  "keywords": [
+    "agents",
+    "bitcointalk",
+    "cli",
+    "mcp",
+    "omp-extension",
+    "pi-package",
+    "provider",
+    "reddit",
+    "social",
+    "twitter",
+    "x"
+  ],
+  "homepage": "https://github.com/agntn/socials#readme",
+  "bugs": "https://github.com/agntn/socials/issues",
+  "license": "MIT",
+  "author": "oritwoen (https://github.com/oritwoen)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agntn/socials.git"
+  },
+  "bin": {
+    "socials": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "extensions/omp",
+    "extensions/pi"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./ai": {
+      "types": "./dist/ai.d.mts",
+      "import": "./dist/ai.mjs"
+    },
+    "./mcp": {
+      "types": "./dist/mcp.d.mts",
+      "import": "./dist/mcp.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "obuild",
+    "dev": "obuild --stub",
+    "lint": "pnpm build && vp lint && vp fmt --check",
+    "fmt": "pnpm build && vp lint --fix && vp fmt",
+    "typecheck": "tsc --noEmit --skipLibCheck && pnpm build && tsc -p tsconfig.extensions.json && tsc -p test/tsconfig.json",
+    "test": "vp test run",
+    "test:watch": "vp test watch",
+    "prepack": "pnpm run build",
+    "release": "pnpm build && pnpm test && changelogen --release --push"
+  },
+  "dependencies": {
+    "@agntn/encodings": "0.2.0",
+    "@agntn/tools": "0.2.4",
+    "@modelcontextprotocol/server": "2.4.0"
+  },
+  "devDependencies": {
+    "@agntn/ox": "0.1.0",
+    "@earendil-works/pi-coding-agent": "1.0.2",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@oh-my-pi/pi-coding-agent": "18.0.0",
+    "@types/node": "26.2.0",
+    "ai": "7.0.66",
+    "changelogen": "0.6.2",
+    "obuild": "0.4.43",
+    "typescript": "7.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=0.84.2 <2",
+    "@oh-my-pi/pi-coding-agent": ">=18.0.0 <19",
+    "ai": ">=7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "@oh-my-pi/pi-coding-agent": {
+      "optional": true
+    },
+    "ai": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@11.22.0",
+  "omp": {
+    "extensions": [
+      "./extensions/omp/socials.ts"
+    ]
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/pi/socials.ts"
+    ]
+  }
+}

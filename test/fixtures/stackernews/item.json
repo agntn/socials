@@ -1,0 +1,88 @@
+{
+  "data": {
+    "item": {
+      "id": "1",
+      "parentId": null,
+      "root": null,
+      "title": "El Salvador Makes Bitcoin Legal Tender",
+      "text": null,
+      "url": "https://bitcoinmagazine.com/business/el-salvador-approves-bitcoin-legal-tender",
+      "createdAt": "2021-06-11T19:26:02.662Z",
+      "updatedAt": "2021-06-11T19:26:02.662Z",
+      "sats": 17149,
+      "ncomments": 36,
+      "user": {
+        "id": "616",
+        "name": "k00b"
+      },
+      "sub": {
+        "name": "bitcoin"
+      },
+      "comments": {
+        "cursor": null,
+        "comments": [
+          {
+            "id": "1435398",
+            "parentId": 1,
+            "root": {
+              "id": "1",
+              "title": "El Salvador Makes Bitcoin Legal Tender"
+            },
+            "title": null,
+            "text": "![@delete in 7 years](https://imgprxy.stacker.news/u-M2pOoqnYZFGcUR3nMxAZ6HaiU1kDxNIKcaHDU_eQs/rs:fit:2560:1440/aHR0cHM6Ly9tLnN0YWNrZXIubmV3cy80MjEy)",
+            "url": null,
+            "createdAt": "2026-02-17T00:32:50.838Z",
+            "updatedAt": "2026-02-17T00:38:23.481Z",
+            "sats": 7778,
+            "ncomments": 0,
+            "user": {
+              "id": "27",
+              "name": "anon"
+            },
+            "sub": null
+          },
+          {
+            "id": "1516604",
+            "parentId": 1,
+            "root": {
+              "id": "1",
+              "title": "El Salvador Makes Bitcoin Legal Tender"
+            },
+            "title": null,
+            "text": "SN Birthday! We need to celebrate this more!! I lit this up to celebrate SN birthday! June 11th 2021 this is the first post!\n\n🎂HAPPY BIRTHDAY SN!!!🎊\n\nThank you for allowing me to using lightning every single day!! While I am 17 days late next year I will try to recognize this post on the correct date.",
+            "url": null,
+            "createdAt": "2026-06-28T23:33:33.588Z",
+            "updatedAt": "2026-06-28T23:36:40.082Z",
+            "sats": 459,
+            "ncomments": 2,
+            "user": {
+              "id": "1983",
+              "name": "BlokchainB"
+            },
+            "sub": null
+          },
+          {
+            "id": "76290",
+            "parentId": 1,
+            "root": {
+              "id": "1",
+              "title": "El Salvador Makes Bitcoin Legal Tender"
+            },
+            "title": null,
+            "text": "First post only 4 sats? This can't be!",
+            "url": null,
+            "createdAt": "2022-10-02T15:08:16.676Z",
+            "updatedAt": "2022-10-02T15:08:16.676Z",
+            "sats": 265,
+            "ncomments": 5,
+            "user": {
+              "id": "6030",
+              "name": "220522c2c4"
+            },
+            "sub": null
+          }
+        ]
+      }
+    }
+  }
+}

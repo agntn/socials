@@ -1,0 +1,315 @@
+/** Reading what a source sent: HTML flattened to text, JSON fields narrowed one at a time. */
+
+import { html } from "@agntn/encodings/html";
+
+const decoder = new TextDecoder();
+
+/** No-break space, which forums use for indentation. Spelled by code point so it stays visible. */
+const NBSP = String.fromCodePoint(0xa0);
+
+/**
+ * Resolves HTML character references.
+ *
+ * @param text - Text with references such as `&amp;` or `&#039;`.
+ * @returns {string} The text they stand for.
+ */
+export function decodeEntities(text: string): string {
+  return text.includes("&") ? decoder.decode(html.decode(text)) : text;
+}
+
+/** The text built so far, and the link whose label is being written. */
+interface Flat {
+  readonly text: string;
+  readonly link: Readonly<{ href: string; start: number }> | undefined;
+}
+
+/** One tag as the scanner met it. */
+interface Tag {
+  /** Lowercase element name, empty for markup that isn't an element. */
+  readonly name: string;
+  readonly closing: boolean;
+  /** Everything between the angle brackets. */
+  readonly source: string;
+  /** Index right after the tag. */
+  readonly end: number;
+}
+
+/** What a tag does to the text: returns the state after it. */
+type Handler = (flat: Flat, source: string) => Flat;
+
+/**
+ * Makes a handler that appends fixed text.
+ *
+ * @param addition - What the tag stands for in plain text.
+ * @returns {Handler} The handler.
+ */
+function append(addition: string): Handler {
+  return (flat) => ({ ...flat, text: flat.text + addition });
+}
+
+/**
+ * Ends a link: its address follows the label, unless the label already shows it.
+ *
+ * @param flat - The text so far.
+ * @returns {Flat} The text with the address, and no open link.
+ */
+const closeLink: Handler = (flat) => {
+  const { link, text } = flat;
+  if (!link) return flat;
+  const label = text.slice(link.start).trim();
+  const shown = label === link.href || link.href.startsWith("#");
+  const address = label === "" ? link.href : ` (${link.href})`;
+  return { text: shown ? text : text + address, link: undefined };
+};
+
+const OPENING: Readonly<Record<string, Handler>> = {
+  br: append("\n"),
+  // Hacker News separates paragraphs with a bare `<p>` and never closes it.
+  p: append("\n\n"),
+  li: append("\n- "),
+  img: (flat, source) => append(/\balt="([^"]*)"/iu.exec(source)?.[1] ?? "")(flat, source),
+  a: (flat, source) => {
+    const href = /\bhref="([^"]*)"/iu.exec(source)?.[1];
+    return { ...flat, link: href === undefined ? undefined : { href, start: flat.text.length } };
+  },
+};
+
+const BLOCKS = [
+  "p",
+  "div",
+  "tr",
+  "table",
+  "ul",
+  "ol",
+  "blockquote",
+  "pre",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+];
+
+const CLOSING: Readonly<Record<string, Handler>> = {
+  a: closeLink,
+  ...Object.fromEntries(BLOCKS.map((name): [string, Handler] => [name, append("\n")])),
+};
+
+/** Elements whose contents are code, not text. */
+const RAW: readonly string[] = ["script", "style"];
+
+/**
+ * Reads the tag or comment that opens at `open`.
+ *
+ * @param fragment - The HTML.
+ * @param open - Index of a `<`.
+ * @returns {Tag | undefined} The tag, or nothing when it never closes.
+ */
+function readTag(fragment: string, open: number): Tag | undefined {
+  const comment = fragment.startsWith("<!--", open);
+  const close = fragment.indexOf(comment ? "-->" : ">", open);
+  if (close === -1) return undefined;
+  if (comment) return { name: "", closing: false, source: "", end: close + 3 };
+  const source = fragment.slice(open + 1, close);
+  const name = /^\/?([a-z][a-z\d]*)/iu.exec(source)?.[1] ?? "";
+  return { name: name.toLowerCase(), closing: source.startsWith("/"), source, end: close + 1 };
+}
+
+/**
+ * Finds where text resumes after a tag, jumping over the contents of a script or a style.
+ *
+ * @param lowered - The HTML in lowercase, for the search.
+ * @param tag - The tag just read.
+ * @returns {number} The index to continue from, or -1 when the element never ends.
+ */
+function resume(lowered: string, tag: Tag): number {
+  if (tag.closing || !RAW.includes(tag.name)) return tag.end;
+  const end = lowered.indexOf(`</${tag.name}`, tag.end);
+  const after = end === -1 ? -1 : lowered.indexOf(">", end);
+  return after === -1 ? -1 : after + 1;
+}
+
+/**
+ * Flattens an HTML fragment into plain text: line breaks for block ends, `- ` for list items,
+ * a link's address after its label when the two differ, references resolved last.
+ *
+ * One pass over the input, tag by tag. The input is whatever a stranger posted, and a pattern
+ * that rescans from every `<a` or `<!--` goes quadratic on a post built to make it. An unclosed
+ * tag, comment or script swallows the rest, as it would in a browser.
+ *
+ * @param fragment - HTML of one post.
+ * @returns {string} Plain text, trimmed, with at most one blank line in a row.
+ */
+export function htmlToText(fragment: string): string {
+  let flat: Flat = { text: "", link: undefined };
+  const lowered = fragment.toLowerCase();
+  let index = 0;
+  while (index !== -1 && index < fragment.length) {
+    const open = fragment.indexOf("<", index);
+    const tag = open === -1 ? undefined : readTag(fragment, open);
+    flat = { ...flat, text: flat.text + fragment.slice(index, open === -1 ? undefined : open) };
+    if (!tag) break;
+    const handler = (tag.closing ? CLOSING : OPENING)[tag.name];
+    if (handler) flat = handler(flat, tag.source);
+    index = resume(lowered, tag);
+  }
+  return decodeEntities(flat.text)
+    .replaceAll(NBSP, " ")
+    .replaceAll(/[ \t]+\n/gu, "\n")
+    .replaceAll(/\n{3,}/gu, "\n\n")
+    .trim();
+}
+
+/**
+ * Reads a Unix timestamp in seconds as ISO 8601.
+ *
+ * @param seconds - Seconds since the epoch.
+ * @returns {string | undefined} The instant, or nothing for a value that isn't one.
+ */
+export function isoFromSeconds(seconds: unknown): string | undefined {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds)) return undefined;
+  const date = new Date(seconds * 1000);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
+/**
+ * Reads a date string in any format `Date` understands as ISO 8601.
+ *
+ * @param value - A date as the source wrote it.
+ * @returns {string | undefined} The instant, or nothing for a value that isn't one.
+ */
+export function isoFromDate(value: unknown): string | undefined {
+  if (typeof value !== "string" || value === "") return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
+/**
+ * Settles how many posts a call asks for.
+ *
+ * @param limit - The caller's wish.
+ * @param bounds - The source's default and its ceiling.
+ * @returns {number} A whole number from 1 to the ceiling.
+ */
+export function clampLimit(
+  limit: number | undefined,
+  bounds: Readonly<{ fallback: number; max: number }>,
+): number {
+  if (limit === undefined || !Number.isFinite(limit)) return bounds.fallback;
+  return Math.min(Math.max(Math.trunc(limit), 1), bounds.max);
+}
+
+/**
+ * Reads a cursor that is a plain non-negative whole number: an offset or a page.
+ *
+ * @param cursor - `nextCursor` of an earlier slice.
+ * @returns {number | undefined} The number, or nothing without a usable cursor.
+ */
+export function numericCursor(cursor: string | undefined): number | undefined {
+  return cursor !== undefined && /^\d{1,9}$/u.test(cursor) ? Number(cursor) : undefined;
+}
+
+/**
+ * Narrows parsed JSON to an object whose fields can be read one by one.
+ *
+ * @param value - Parsed JSON.
+ * @returns {Record<string, unknown> | undefined} The object, or nothing for anything else.
+ */
+export function record(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+/**
+ * Walks parsed JSON down a path of keys.
+ *
+ * @param value - Parsed JSON.
+ * @param path - Keys to follow, outermost first.
+ * @returns {unknown} What sits at the end, or `undefined` when the path leaves the objects.
+ */
+export function at(value: unknown, ...path: readonly string[]): unknown {
+  let current = value;
+  for (const key of path) current = record(current)?.[key];
+  return current;
+}
+
+/**
+ * Reads a field as a string, taking a number as its decimal form.
+ *
+ * @param value - A field of parsed JSON.
+ * @returns {string | undefined} The string, or nothing for an empty or missing one.
+ */
+export function string(value: unknown): string | undefined {
+  if (typeof value === "string") return value === "" ? undefined : value;
+  return typeof value === "number" && Number.isFinite(value) ? String(value) : undefined;
+}
+
+/**
+ * Reads a field as a string that may be empty.
+ *
+ * @param value - A field of parsed JSON.
+ * @returns {string} The string, empty when the field holds none.
+ */
+export function text(value: unknown): string {
+  return string(value) ?? "";
+}
+
+/**
+ * Reads a field as a finite number.
+ *
+ * @param value - A field of parsed JSON.
+ * @returns {number | undefined} The number, or nothing.
+ */
+export function number(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+/**
+ * Reads a field as a list of objects, dropping anything else in it.
+ *
+ * @param value - A field of parsed JSON.
+ * @returns {Record<string, unknown>[]} The objects, possibly none.
+ */
+export function records(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item: unknown): Record<string, unknown>[] => {
+    const entry = record(item);
+    return entry ? [entry] : [];
+  });
+}
+
+/**
+ * Keeps a value only under a condition, for optional fields of a result.
+ *
+ * @param condition - Anything; truthy keeps the value.
+ * @param value - The value.
+ * @returns {T | undefined} The value, or nothing.
+ */
+export function when<T>(condition: unknown, value: T): T | undefined {
+  return condition ? value : undefined;
+}
+
+/**
+ * Keeps a list only when it has entries.
+ *
+ * @param list - The list.
+ * @returns {T[] | undefined} The list, or nothing for an empty one.
+ */
+export function filled<T>(list: readonly T[]): T[] | undefined {
+  return list.length > 0 ? [...list] : undefined;
+}
+
+/**
+ * Drops fields that are `undefined`, so a result reads the same through JSON and through code.
+ *
+ * @param value - An object with optional fields spelled out.
+ * @returns {T} The same object without the empty ones.
+ */
+export function compact<const T extends object>(value: T): T {
+  for (const key of Object.keys(value) as (keyof T)[]) {
+    if (value[key] === undefined) delete value[key];
+  }
+  return value;
+}

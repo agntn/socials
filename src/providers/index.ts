@@ -1,0 +1,83 @@
+/** Built-in providers: registry metadata plus the import that brings in each implementation. */
+
+import type { ProviderEntry } from "../core/provider.ts";
+
+/**
+ * Every provider shipped with the package. The order is the fallback order within a platform:
+ * the source closest to live data first, archives and thinner proxies after it.
+ *
+ * A provider missing here is invisible to `create()`. Capabilities are declared here and nowhere
+ * else; the class receives this entry, and a test checks every declared method exists.
+ */
+export const builtins: readonly ProviderEntry[] = [
+  {
+    key: "fxtwitter",
+    platforms: ["x"],
+    capabilities: ["post", "thread", "account", "accountPosts", "search"],
+    defaultURL: "https://api.fxtwitter.com",
+    load: () => import("./fxtwitter.ts").then((module) => module.FxTwitter),
+  },
+  {
+    key: "vxtwitter",
+    platforms: ["x"],
+    capabilities: ["post", "account"],
+    defaultURL: "https://api.vxtwitter.com",
+    load: () => import("./vxtwitter.ts").then((module) => module.VxTwitter),
+  },
+  {
+    key: "syndication",
+    platforms: ["x"],
+    capabilities: ["post"],
+    defaultURL: "https://cdn.syndication.twimg.com",
+    load: () => import("./syndication.ts").then((module) => module.Syndication),
+  },
+  {
+    key: "redditrss",
+    platforms: ["reddit"],
+    capabilities: ["post", "thread", "accountPosts", "search"],
+    defaultURL: "https://www.reddit.com",
+    load: () => import("./redditrss.ts").then((module) => module.RedditRss),
+  },
+  {
+    key: "arcticshift",
+    platforms: ["reddit"],
+    capabilities: ["post", "thread", "account", "accountPosts"],
+    defaultURL: "https://arctic-shift.photon-reddit.com",
+    load: () => import("./arcticshift.ts").then((module) => module.ArcticShift),
+  },
+  {
+    key: "bitcointalk",
+    platforms: ["bitcointalk"],
+    capabilities: ["post", "thread", "account", "accountPosts"],
+    defaultURL: "https://bitcointalk.org",
+    load: () => import("./bitcointalk.ts").then((module) => module.Bitcointalk),
+  },
+  {
+    key: "ninjastic",
+    platforms: ["bitcointalk"],
+    capabilities: ["post", "thread", "account", "accountPosts", "search"],
+    defaultURL: "https://api.ninjastic.space",
+    load: () => import("./ninjastic.ts").then((module) => module.Ninjastic),
+  },
+  {
+    key: "stackernews",
+    platforms: ["stackernews"],
+    capabilities: ["post", "thread", "account", "accountPosts", "search"],
+    defaultURL: "https://stacker.news",
+    load: () => import("./stackernews.ts").then((module) => module.StackerNews),
+  },
+  {
+    key: "hackernews",
+    platforms: ["hackernews"],
+    capabilities: ["post", "account", "accountPosts"],
+    defaultURL: "https://hacker-news.firebaseio.com",
+    load: () => import("./hackernews.ts").then((module) => module.HackerNews),
+  },
+  {
+    key: "hnalgolia",
+    platforms: ["hackernews"],
+    capabilities: ["post", "thread", "account", "accountPosts", "search"],
+    defaultURL: "https://hn.algolia.com",
+    load: () => import("./hnalgolia.ts").then((module) => module.HnAlgolia),
+  },
+];

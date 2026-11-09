@@ -1,0 +1,384 @@
+{
+  "data": [
+    {
+      "_meta": {
+        "retrieved_2nd_on": 1794232704
+      },
+      "all_awardings": [],
+      "allow_live_comments": false,
+      "approved_at_utc": null,
+      "approved_by": null,
+      "archived": false,
+      "author": "JuxtaposeLife",
+      "author_flair_background_color": null,
+      "author_flair_css_class": null,
+      "author_flair_richtext": [],
+      "author_flair_template_id": null,
+      "author_flair_text": null,
+      "author_flair_text_color": null,
+      "author_flair_type": "text",
+      "author_fullname": "t2_8j2qt22",
+      "author_is_blocked": false,
+      "author_patreon_flair": false,
+      "author_premium": false,
+      "awarders": [],
+      "banned_at_utc": null,
+      "banned_by": null,
+      "can_gild": false,
+      "can_mod_post": false,
+      "category": null,
+      "clicked": false,
+      "content_categories": null,
+      "contest_mode": false,
+      "created": 1794180487,
+      "created_utc": 1794180487,
+      "discussion_type": null,
+      "distinguished": null,
+      "domain": "i.redd.it",
+      "downs": 0,
+      "edited": false,
+      "gilded": 0,
+      "gildings": {},
+      "hidden": false,
+      "hide_score": false,
+      "id": "1xrcbqi",
+      "is_created_from_ads_ui": false,
+      "is_crosspostable": false,
+      "is_meta": false,
+      "is_original_content": false,
+      "is_reddit_media_domain": true,
+      "is_robot_indexable": true,
+      "is_self": false,
+      "is_video": false,
+      "likes": null,
+      "link_flair_background_color": "",
+      "link_flair_css_class": null,
+      "link_flair_richtext": [],
+      "link_flair_text": null,
+      "link_flair_text_color": "dark",
+      "link_flair_type": "text",
+      "locked": false,
+      "media": null,
+      "media_embed": {},
+      "media_only": false,
+      "mod_note": null,
+      "mod_reason_by": null,
+      "mod_reason_title": null,
+      "mod_reports": [],
+      "name": "t3_1xrcbqi",
+      "no_follow": false,
+      "num_comments": 18,
+      "num_crossposts": 0,
+      "num_reports": null,
+      "outbound_link": {
+        "created": null,
+        "expiration": null,
+        "url": "https://i.redd.it/vdiemu1z2h0i1.png"
+      },
+      "over_18": false,
+      "permalink": "/r/Bitcoin/comments/1xrcbqi/long_term_holders_just_set_a_multiyear_record_low/",
+      "pinned": false,
+      "post_hint": "image",
+      "preview": {
+        "enabled": true,
+        "images": [
+          {
+            "id": "vdiemu1z2h0i1",
+            "resolutions": [
+              {
+                "height": 60,
+                "url": "https://preview.redd.it/vdiemu1z2h0i1.png?width=108&auto=webp&s=6a2c7db8cfce42f285e1842c419ababc56dc9461",
+                "width": 108
+              },
+              {
+                "height": 121,
+                "url": "https://preview.redd.it/vdiemu1z2h0i1.png?width=216&auto=webp&s=e9ecd73033de0b1ccda428984f359f37367643bc",
+                "width": 216
+              },
+              {
+                "height": 180,
+                "url": "https://preview.redd.it/vdiemu1z2h0i1.png?width=320&auto=webp&s=48dd901de29e5030efcc3bacb8a50b358eb6c65d",
+                "width": 320
+              },
+              {
+                "height": 360,
+                "url": "https://preview.redd.it/vdiemu1z2h0i1.png?width=640&auto=webp&s=ee24def627d8c54def0e936364bf9e57f6fd67b5",
+                "width": 640
+              },
+              {
+                "height": 540,
+                "url": "https://preview.redd.it/vdiemu1z2h0i1.png?width=960&auto=webp&s=83fb642a8f471d3e3f6661182b57c49faed96ff5",
+                "width": 960
+              },
+              {
+                "height": 607,
+                "url": "https://preview.redd.it/vdiemu1z2h0i1.png?width=1080&auto=webp&s=e2b6f7e3f723eb952cc4060a7e2bcb00d7ed118a",
+                "width": 1080
+              }
+            ],
+            "source": {
+              "height": 900,
+              "url": "https://preview.redd.it/vdiemu1z2h0i1.png?auto=webp&s=094b1fc7b9826befaa634bcdd47ebcad3a2e40b1",
+              "width": 1600
+            },
+            "variants": {}
+          }
+        ]
+      },
+      "pwls": 6,
+      "quarantine": false,
+      "removal_reason": null,
+      "removed_by": null,
+      "removed_by_category": null,
+      "report_reasons": null,
+      "retrieved_on": 1794180503,
+      "saved": false,
+      "score": 78,
+      "secure_media": null,
+      "secure_media_embed": {},
+      "selftext": "Volume activity (movement) of Bitcoin held longer than 3 years dropped 6x below it's weekend average (updated as of 45 minutes ago: block 975,103) This is the lowest acvitity we've seen from the over 50% of the market that makes up 3+ year held Bitcoin, since June 2023.\n\nWhat's really fascinating about this, is it's happening on a weekend where price is moving significantly. Meaning Long Term Holders are not only ignoring this activity, but going silent completely. Silence doesn't mean accumulation, but it does mean the supply hitting the market is limited.\n\nOpinion: This is a weekend flush, and we might be on the doorstep of the next major leg higher here. The data itself here has me excited.",
+      "send_replies": true,
+      "spoiler": false,
+      "stickied": false,
+      "subreddit": "Bitcoin",
+      "subreddit_id": "t5_2s3qj",
+      "subreddit_name_prefixed": "r/Bitcoin",
+      "subreddit_subscribers": 8198579,
+      "subreddit_type": "public",
+      "suggested_sort": "confidence",
+      "thumbnail": "https://preview.redd.it/vdiemu1z2h0i1.png?width=140&height=78&auto=webp&s=000a4c7cac150e4ce295dffd30fea55053625644",
+      "thumbnail_height": 78,
+      "thumbnail_width": 140,
+      "title": "Long Term Holders Just Set a Multi-Year Record Low For Volume This Weekend",
+      "top_awarded_type": null,
+      "total_awards_received": 0,
+      "treatment_tags": [],
+      "ups": 78,
+      "upvote_ratio": 0.9148936170212766,
+      "url": "https://i.redd.it/vdiemu1z2h0i1.png",
+      "url_overridden_by_dest": "https://i.redd.it/vdiemu1z2h0i1.png",
+      "user_reports": [],
+      "view_count": null,
+      "visited": false,
+      "wls": 6
+    },
+    {
+      "_meta": {
+        "retrieved_2nd_on": 1793972144
+      },
+      "all_awardings": [],
+      "allow_live_comments": false,
+      "approved_at_utc": null,
+      "approved_by": null,
+      "archived": false,
+      "author": "JuxtaposeLife",
+      "author_flair_background_color": null,
+      "author_flair_css_class": null,
+      "author_flair_richtext": [],
+      "author_flair_template_id": null,
+      "author_flair_text": null,
+      "author_flair_text_color": null,
+      "author_flair_type": "text",
+      "author_fullname": "t2_8j2qt22",
+      "author_is_blocked": false,
+      "author_patreon_flair": false,
+      "author_premium": false,
+      "awarders": [],
+      "banned_at_utc": null,
+      "banned_by": null,
+      "can_gild": false,
+      "can_mod_post": false,
+      "category": null,
+      "clicked": false,
+      "content_categories": null,
+      "contest_mode": false,
+      "created": 1793799343,
+      "created_utc": 1793799343,
+      "discussion_type": null,
+      "distinguished": null,
+      "domain": "reddit.com",
+      "downs": 0,
+      "edited": false,
+      "gallery_data": {
+        "items": [
+          {
+            "id": 1087881062,
+            "is_deleted": false,
+            "media_id": "4p8ulnqemlzh1"
+          },
+          {
+            "id": 1087881063,
+            "is_deleted": false,
+            "media_id": "kz0erpsemlzh1"
+          }
+        ]
+      },
+      "gilded": 0,
+      "gildings": {},
+      "hidden": false,
+      "hide_score": false,
+      "id": "1xnocue",
+      "is_created_from_ads_ui": false,
+      "is_crosspostable": false,
+      "is_gallery": true,
+      "is_meta": false,
+      "is_original_content": false,
+      "is_reddit_media_domain": false,
+      "is_robot_indexable": true,
+      "is_self": false,
+      "is_video": false,
+      "likes": null,
+      "link_flair_background_color": "",
+      "link_flair_css_class": null,
+      "link_flair_richtext": [],
+      "link_flair_text": null,
+      "link_flair_text_color": "dark",
+      "link_flair_type": "text",
+      "locked": false,
+      "media": null,
+      "media_embed": {},
+      "media_metadata": {
+        "4p8ulnqemlzh1": {
+          "e": "Image",
+          "id": "4p8ulnqemlzh1",
+          "m": "image/png",
+          "p": [
+            {
+              "u": "https://preview.redd.it/4p8ulnqemlzh1.png?width=108&auto=webp&s=617fc7feb5883c5bc0687e63b0886d28ce3eacac",
+              "x": 108,
+              "y": 60
+            },
+            {
+              "u": "https://preview.redd.it/4p8ulnqemlzh1.png?width=216&auto=webp&s=80f10eb5b11a5879ceba2bb43aabaac035b77cfe",
+              "x": 216,
+              "y": 121
+            },
+            {
+              "u": "https://preview.redd.it/4p8ulnqemlzh1.png?width=320&auto=webp&s=e203c988a03646b4c0ad11a890e2e0eb095aeab0",
+              "x": 320,
+              "y": 180
+            },
+            {
+              "u": "https://preview.redd.it/4p8ulnqemlzh1.png?width=640&auto=webp&s=20e816b679ba7e86a1341c5f47d69edf13d82a95",
+              "x": 640,
+              "y": 360
+            },
+            {
+              "u": "https://preview.redd.it/4p8ulnqemlzh1.png?width=960&auto=webp&s=cee82acbed7bf67546e78b17fc9a8cbaac37a2d0",
+              "x": 960,
+              "y": 540
+            },
+            {
+              "u": "https://preview.redd.it/4p8ulnqemlzh1.png?width=1080&auto=webp&s=3b73f1e100879246368cd27073a9f918a40c82f7",
+              "x": 1080,
+              "y": 607
+            }
+          ],
+          "s": {
+            "u": "https://i.redd.it/4p8ulnqemlzh1.png",
+            "x": 1600,
+            "y": 900
+          },
+          "status": "valid"
+        },
+        "kz0erpsemlzh1": {
+          "e": "Image",
+          "id": "kz0erpsemlzh1",
+          "m": "image/png",
+          "p": [
+            {
+              "u": "https://preview.redd.it/kz0erpsemlzh1.png?width=108&auto=webp&s=673951e4f5c279ca1e59a1b8e199ad737cb42617",
+              "x": 108,
+              "y": 60
+            },
+            {
+              "u": "https://preview.redd.it/kz0erpsemlzh1.png?width=216&auto=webp&s=a80a51319e83e39c11f672c8bdf0a4fab1f49b87",
+              "x": 216,
+              "y": 121
+            },
+            {
+              "u": "https://preview.redd.it/kz0erpsemlzh1.png?width=320&auto=webp&s=3bd9ee3c6890e934403c6b57e2df3c36e36437c5",
+              "x": 320,
+              "y": 180
+            },
+            {
+              "u": "https://preview.redd.it/kz0erpsemlzh1.png?width=640&auto=webp&s=0ca088f08c8cf65f71fa9ada11461faa078059e2",
+              "x": 640,
+              "y": 360
+            },
+            {
+              "u": "https://preview.redd.it/kz0erpsemlzh1.png?width=960&auto=webp&s=f76281a2d563646dac4523ca8a1ba715999280b8",
+              "x": 960,
+              "y": 540
+            },
+            {
+              "u": "https://preview.redd.it/kz0erpsemlzh1.png?width=1080&auto=webp&s=27b5b167b98367903a9922fc4122058b7eac4d14",
+              "x": 1080,
+              "y": 607
+            }
+          ],
+          "s": {
+            "u": "https://i.redd.it/kz0erpsemlzh1.png",
+            "x": 1600,
+            "y": 900
+          },
+          "status": "valid"
+        }
+      },
+      "media_only": false,
+      "mod_note": null,
+      "mod_reason_by": null,
+      "mod_reason_title": null,
+      "mod_reports": [],
+      "name": "t3_1xnocue",
+      "no_follow": false,
+      "num_comments": 3,
+      "num_crossposts": 0,
+      "num_reports": null,
+      "outbound_link": {
+        "created": null,
+        "expiration": null,
+        "url": "https://www.reddit.com/gallery/1xnocue"
+      },
+      "over_18": false,
+      "permalink": "/r/Bitcoin/comments/1xnocue/339k_btc_moved_at_a_loss_last_week_twice_a_normal/",
+      "pinned": false,
+      "pwls": 6,
+      "quarantine": false,
+      "removal_reason": null,
+      "removed_by": null,
+      "removed_by_category": null,
+      "report_reasons": null,
+      "retrieved_on": 1793799347,
+      "saved": false,
+      "score": 19,
+      "secure_media": null,
+      "secure_media_embed": {},
+      "selftext": "339k BTC moved at a loss in the last 7 days (Oct 28–Nov 3), about twice a normal week. 134k moved in profit.\n\nHalf of the coins that moved at a loss had last moved between $82k and $86k. Bitcoin closed Nov 3 at $77.3k.\n\nCoins held a week or more, counted on my own node. Moved ≠ sold. Not a forecast.\n\nA normal week (median of the 52 before) is 165k BTC at a loss and 116k in profit. Coins that moved again within the same week (6.6M BTC, 92% of everything that moved) are excluded; without change returned to the same address the week’s total is 376k BTC, not 557k.\n\nThe second image shows the same coins over the last 52 weeks.\n\n(That's the data, here is my read)\n\nOpinion: We're in a bull market, for sure. But this last week was certainly a test of conviction from newer holders, once the shakeout is complete I'm quite certain we'll see north of $90k fast.",
+      "send_replies": true,
+      "spoiler": false,
+      "stickied": false,
+      "subreddit": "Bitcoin",
+      "subreddit_id": "t5_2s3qj",
+      "subreddit_name_prefixed": "r/Bitcoin",
+      "subreddit_subscribers": 8197276,
+      "subreddit_type": "public",
+      "suggested_sort": "confidence",
+      "thumbnail": "https://preview.redd.it/4p8ulnqemlzh1.png?width=140&height=78&auto=webp&s=d7b92c3987c31fb73595b837228cf1f4bb6d9a42",
+      "thumbnail_height": 78,
+      "thumbnail_width": 140,
+      "title": "339k BTC moved at a loss last week... twice a normal week.",
+      "top_awarded_type": null,
+      "total_awards_received": 0,
+      "treatment_tags": [],
+      "ups": 19,
+      "upvote_ratio": 0.8518518518518519,
+      "url": "https://www.reddit.com/gallery/1xnocue",
+      "url_overridden_by_dest": "https://www.reddit.com/gallery/1xnocue",
+      "user_reports": [],
+      "view_count": null,
+      "visited": false,
+      "wls": 6
+    }
+  ]
+}

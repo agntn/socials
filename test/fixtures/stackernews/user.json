@@ -1,0 +1,13 @@
+{
+  "data": {
+    "user": {
+      "id": "616",
+      "name": "k00b",
+      "createdAt": "2021-06-07T18:37:01.191Z",
+      "nitems": 27866,
+      "bio": {
+        "text": "I have the best job on Earth.\n\nI used to work on distributed systems but now I do web stuff."
+      }
+    }
+  }
+}

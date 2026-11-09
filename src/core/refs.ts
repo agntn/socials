@@ -1,0 +1,317 @@
+/** Turns what a person pastes, a URL or a bare id, into a reference a provider can use. */
+
+import { InvalidReferenceError } from "./errors.ts";
+import {
+  platforms,
+  type AccountRef,
+  type Platform,
+  type PostRef,
+  type ThreadRef,
+} from "./types.ts";
+
+/** What a URL points at, as far as its shape tells. */
+interface Target {
+  post?: { id: string; threadId?: string };
+  thread?: string;
+  account?: { handle?: string; id?: string };
+}
+
+/** A target together with the platform its host belongs to. */
+interface Located extends Target {
+  platform: Platform;
+}
+
+/** Hostnames per platform, proxies included: a link through fxtwitter.com is still an X post. */
+const HOSTS: Readonly<Record<string, Platform>> = {
+  "x.com": "x",
+  "twitter.com": "x",
+  "fxtwitter.com": "x",
+  "fixupx.com": "x",
+  "vxtwitter.com": "x",
+  "fixvx.com": "x",
+  "reddit.com": "reddit",
+  "redd.it": "reddit",
+  "bitcointalk.org": "bitcointalk",
+  "stacker.news": "stackernews",
+  "news.ycombinator.com": "hackernews",
+};
+
+/** First path segments that are pages of the site, not accounts. */
+const RESERVED: readonly string[] = [
+  "i",
+  "home",
+  "explore",
+  "search",
+  "settings",
+  "notifications",
+  "messages",
+  "hashtag",
+  "items",
+  "top",
+  "recent",
+  "random",
+  "rewards",
+  "territory",
+  "stackers",
+];
+
+/** What a handle may look like, so one can go into a URL path without a second look. */
+const HANDLE: Readonly<Record<Platform, RegExp>> = {
+  x: /^\w{1,15}$/u,
+  reddit: /^[\w-]{2,32}$/u,
+  /** Forum names carry spaces, dots and non-Latin letters; providers percent-encode them. */
+  bitcointalk: /^[^\s/?#][^/?#\n]{0,63}$/u,
+  stackernews: /^\w{1,32}$/u,
+  hackernews: /^[\w-]{1,32}$/u,
+};
+
+const DIGITS = /^\d+$/u;
+const REDDIT_ID = /^[a-z\d]+$/u;
+
+/**
+ * Checks a platform name that came from outside.
+ *
+ * @param value - Anything.
+ * @returns {boolean} Whether it names a known platform.
+ */
+export function isPlatform(value: unknown): value is Platform {
+  return typeof value === "string" && (platforms as readonly string[]).includes(value);
+}
+
+/**
+ * Reads the account a single-segment path names, unless the segment is a page of the site.
+ *
+ * @param segments - Path segments of the URL.
+ * @returns {Target} The account, or nothing.
+ */
+function profilePath(segments: readonly string[]): Target {
+  const [first = ""] = segments;
+  const handle = first.replace(/^@/u, "");
+  if (segments.length !== 1 || first.startsWith("~") || RESERVED.includes(handle.toLowerCase())) {
+    return {};
+  }
+  return { account: { handle } };
+}
+
+/**
+ * Reads an item id as both the post and the thread it opens.
+ *
+ * @param id - The id, if the URL had one.
+ * @returns {Target | undefined} The target, or nothing for a missing or malformed id.
+ */
+function item(id: string | null | undefined): Target | undefined {
+  return id && DIGITS.test(id) ? { post: { id }, thread: id } : undefined;
+}
+
+/**
+ * Finds the submission and comment ids in a Reddit path.
+ *
+ * @param url - The URL.
+ * @param segments - Its path segments.
+ * @returns {(string | undefined)[]} Submission id, then comment id; either may be absent.
+ */
+function redditIds(url: URL, segments: readonly string[]): (string | undefined)[] {
+  const [first, second, third, fourth, , sixth] = segments;
+  if (first === "r" && third === "comments") return [fourth, sixth];
+  if (first === "comments") return [second, fourth];
+  return url.hostname.toLowerCase().endsWith("redd.it") ? [first] : [];
+}
+
+const LOCATORS: Readonly<Record<Platform, (url: URL, segments: readonly string[]) => Target>> = {
+  x: (_, segments) => {
+    const [, second, third] = segments;
+    const status = second === "status" ? item(third) : undefined;
+    return status
+      ? { ...status, post: { id: third ?? "", threadId: third } }
+      : profilePath(segments);
+  },
+  reddit: (url, segments) => {
+    const [submission = "", comment = ""] = redditIds(url, segments);
+    const [first, second] = segments;
+    if (!REDDIT_ID.test(submission)) {
+      return (first === "user" || first === "u") && second ? { account: { handle: second } } : {};
+    }
+    const threadId = `t3_${submission}`;
+    const id = REDDIT_ID.test(comment) ? `t1_${comment}` : threadId;
+    return { thread: threadId, post: { id, threadId } };
+  },
+  bitcointalk: (url) => {
+    // SMF separates parameters with `;`, which `URLSearchParams` doesn't split on.
+    const [, topic, message] = /[?;&]topic=(\d+)(?:\.msg(\d+))?/u.exec(url.search) ?? [];
+    const profile = /[?;&]u=(\d+)/u.exec(url.search)?.[1];
+    if (!topic) return profile ? { account: { id: profile } } : {};
+    return message ? { thread: topic, post: { id: message, threadId: topic } } : { thread: topic };
+  },
+  stackernews: (_, segments) => {
+    const [first, second] = segments;
+    return (first === "items" ? item(second) : undefined) ?? profilePath(segments);
+  },
+  hackernews: (url, segments) => {
+    const id = url.searchParams.get("id");
+    if (segments[0] === "user" && id) return { account: { handle: id } };
+    return (segments[0] === "item" ? item(id) : undefined) ?? {};
+  },
+};
+
+/**
+ * Parses input as a URL on a known platform.
+ *
+ * @param input - Whatever the caller passed.
+ * @returns {Located | undefined} What the URL points at, or nothing when it isn't such a URL.
+ */
+function fromUrl(input: string): Located | undefined {
+  if (!/^https?:\/\//iu.test(input) || !URL.canParse(input)) return undefined;
+  const url = new URL(input);
+  const host = url.hostname.toLowerCase().replace(/^(?:www|old|new|mobile|m|api)\./u, "");
+  const platform = HOSTS[host];
+  if (!platform) return undefined;
+  return { platform, ...LOCATORS[platform](url, url.pathname.split("/").filter(Boolean)) };
+}
+
+/**
+ * Refuses input that is neither a known URL nor accompanied by a platform.
+ *
+ * @param input - The bare id or handle.
+ * @param wanted - What the caller asked for and the platform option.
+ * @returns {Platform} The platform.
+ * @throws {InvalidReferenceError} When the URL points at something else, or the platform is missing.
+ */
+function bareInput(
+  input: string,
+  wanted: Readonly<{ kind: string; found: Platform | undefined; platform: Platform | undefined }>,
+): Platform {
+  const { kind, found, platform } = wanted;
+  if (found) {
+    throw new InvalidReferenceError(
+      `${input} is on ${found} but doesn't point at ${kind === "account" ? "an" : "a"} ${kind}`,
+    );
+  }
+  if (platform) return platform;
+  throw new InvalidReferenceError(
+    `${JSON.stringify(input)} isn't ${kind === "account" ? "a profile" : `a ${kind}`} URL on a known platform. Pass a full URL, or the id with \`platform\` (${platforms.join(", ")}).`,
+  );
+}
+
+/** How each platform writes a bare post id, and what the match yields. */
+const BARE_POST: Readonly<
+  Record<Platform, (id: string) => { id: string; threadId?: string } | undefined>
+> = {
+  x: (id) => item(id)?.post,
+  stackernews: (id) => item(id)?.post,
+  hackernews: (id) => item(id)?.post,
+  reddit: (id) => {
+    const [, kind = "t3", bare] = /^(?:(t[13])_)?([a-z\d]+)$/u.exec(id) ?? [];
+    return bare ? { id: `${kind}_${bare}` } : undefined;
+  },
+  // `5218972.msg53649803` as the forum writes it, or the message id alone.
+  bitcointalk: (id) => {
+    const [, topic, message] = /^(?:(\d+)\.)?(?:msg)?(\d+)$/u.exec(id) ?? [];
+    if (!message) return undefined;
+    return topic ? { id: message, threadId: topic } : { id: message };
+  },
+};
+
+/**
+ * Shapes a bare post id the way the platform writes it.
+ *
+ * @param id - The id as typed.
+ * @param platform - The platform it belongs to.
+ * @returns {{ id: string; threadId?: string }} The id, and the thread when the input carried one.
+ * @throws {InvalidReferenceError} When the id can't be one of this platform's.
+ */
+function barePost(id: string, platform: Platform): { id: string; threadId?: string } {
+  const post = BARE_POST[platform](id);
+  if (!post)
+    throw new InvalidReferenceError(`${JSON.stringify(id)} isn't a post id on ${platform}`);
+  return post;
+}
+
+/**
+ * Resolves a post reference from a URL, a bare id or a ready reference.
+ *
+ * @param input - URL, id or reference.
+ * @param platform - Platform of a bare id.
+ * @returns {PostRef} The reference.
+ * @throws {InvalidReferenceError} When the input doesn't name a post.
+ */
+export function parsePostRef(input: string | Readonly<PostRef>, platform?: Platform): PostRef {
+  if (typeof input !== "string") {
+    const post = barePost(input.id, input.platform);
+    return { ...post, ...input, id: post.id };
+  }
+  const text = input.trim();
+  const located = fromUrl(text);
+  if (located?.post) return { platform: located.platform, ...located.post };
+  const on = bareInput(text, { kind: "post", found: located?.platform, platform });
+  return { platform: on, ...barePost(text, on) };
+}
+
+/**
+ * Resolves a thread reference. A post URL stands for the thread that post belongs to.
+ *
+ * @param input - URL, id or reference.
+ * @param platform - Platform of a bare id.
+ * @returns {ThreadRef} The reference.
+ * @throws {InvalidReferenceError} When the input doesn't name a thread.
+ */
+export function parseThreadRef(
+  input: string | Readonly<ThreadRef>,
+  platform?: Platform,
+): ThreadRef {
+  if (typeof input !== "string") return parseThreadRef(input.id, input.platform);
+  const text = input.trim();
+  const located = fromUrl(text);
+  if (located?.thread) return { platform: located.platform, id: located.thread };
+  const on = bareInput(text, { kind: "thread", found: located?.platform, platform });
+  if (on !== "bitcointalk") return { platform: on, id: barePost(text, on).id };
+  // A topic id may carry the page offset the forum appends, `5218972.40`.
+  const topic = /^(\d+)(?:\.\d+)?$/u.exec(text)?.[1];
+  if (topic) return { platform: on, id: topic };
+  throw new InvalidReferenceError(`${JSON.stringify(text)} isn't a topic id on bitcointalk`);
+}
+
+/**
+ * Checks an account reference before it reaches a URL.
+ *
+ * @param ref - The reference.
+ * @returns {AccountRef} The same reference.
+ * @throws {InvalidReferenceError} When it names nothing, or carries a name or id that can't be one.
+ */
+function checkedAccount(ref: Readonly<AccountRef>): AccountRef {
+  const { handle, id, platform } = ref;
+  if (handle === undefined && id === undefined) {
+    throw new InvalidReferenceError("An account reference needs a handle or an id");
+  }
+  if (handle !== undefined && !HANDLE[platform].test(handle)) {
+    throw new InvalidReferenceError(
+      `${JSON.stringify(handle)} isn't an account name on ${platform}`,
+    );
+  }
+  if (id !== undefined && !/^[\w-]{1,32}$/u.test(id)) {
+    throw new InvalidReferenceError(`${JSON.stringify(id)} isn't an account id`);
+  }
+  return { ...ref };
+}
+
+/**
+ * Resolves an account reference from a profile URL, a handle or a ready reference.
+ *
+ * @param input - URL, handle (`@name` and `u/name` included) or reference.
+ * @param platform - Platform of a bare handle.
+ * @returns {AccountRef} The reference.
+ * @throws {InvalidReferenceError} When the input doesn't name an account.
+ */
+export function parseAccountRef(
+  input: string | Readonly<AccountRef>,
+  platform?: Platform,
+): AccountRef {
+  if (typeof input !== "string") return checkedAccount(input);
+  const text = input.trim();
+  const located = fromUrl(text);
+  if (located?.account) return checkedAccount({ platform: located.platform, ...located.account });
+  const on = bareInput(text, { kind: "account", found: located?.platform, platform });
+  const name = text.replace(/^(?:@|\/?u\/)/u, "");
+  // A Bitcointalk profile is `u=<number>`; a name there is only good for the archive.
+  const numbered = on === "bitcointalk" && DIGITS.test(name);
+  return checkedAccount(numbered ? { platform: on, id: name } : { platform: on, handle: name });
+}

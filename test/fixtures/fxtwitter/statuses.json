@@ -1,0 +1,412 @@
+{
+  "code": 200,
+  "results": [
+    {
+      "type": "status",
+      "url": "https://x.com/alistairmcleay/status/2119224368048026002",
+      "id": "2119224368048026002",
+      "text": "San Francisco has one of my favorite surf spots in the world. Just took this shot",
+      "raw_text": {
+        "text": "San Francisco has one of my favorite surf spots in the world. Just took this shot https://t.co/kDL7UCSmCS",
+        "display_text_range": [
+          0,
+          81
+        ],
+        "facets": [
+          {
+            "type": "media",
+            "indices": [
+              82,
+              105
+            ],
+            "id": "2119224352256512000",
+            "display": "pic.x.com/kDL7UCSmCS",
+            "original": "https://t.co/kDL7UCSmCS",
+            "replacement": "https://x.com/alistairmcleay/status/2119224368048026002/photo/1"
+          }
+        ]
+      },
+      "author": {
+        "screen_name": "alistairmcleay",
+        "url": "https://x.com/alistairmcleay",
+        "id": "3322064744",
+        "followers": 3809,
+        "following": 1434,
+        "likes": 3553,
+        "media_count": 543,
+        "statuses": 5378,
+        "name": "Alistair McLeay",
+        "description": "Co-CEO of http://Grw.ai: AI infra for sales and CS, scaleups to Fortune 500. Posting what I see as AI hits real companies. Prev RL for LLM agents @Cambridge_uni",
+        "raw_description": {
+          "text": "Co-CEO of https://t.co/Au0nTm3ICh: AI infra for sales and CS, scaleups to Fortune 500. Posting what I see as AI hits real companies. Prev RL for LLM agents @Cambridge_uni",
+          "facets": [
+            {
+              "type": "url",
+              "indices": [
+                10,
+                33
+              ],
+              "original": "https://t.co/Au0nTm3ICh",
+              "replacement": "http://Grw.ai",
+              "display": "Grw.ai"
+            },
+            {
+              "type": "mention",
+              "indices": [
+                156,
+                170
+              ],
+              "original": "Cambridge_uni",
+              "id": ""
+            }
+          ]
+        },
+        "location": "San Francisco",
+        "banner_url": "https://pbs.twimg.com/profile_banners/3322064744/1794011506",
+        "avatar_url": "https://pbs.twimg.com/profile_images/1975849634498281472/oji_XaR__200x200.jpg",
+        "joined": "Fri Aug 21 06:28:02 +0000 2015",
+        "protected": false,
+        "website": {
+          "url": "https://alistairmcleay.com",
+          "display_url": "alistairmcleay.com"
+        },
+        "verification": {
+          "verified": true,
+          "verified_at": null,
+          "type": "individual"
+        },
+        "type": "profile"
+      },
+      "replies": 43,
+      "reposts": 32,
+      "likes": 820,
+      "bookmarks": 53,
+      "quotes": 8,
+      "embed_card": "summary_large_image",
+      "created_at": "Sun Nov 08 00:23:57 +0000 2026",
+      "created_timestamp": 1794097437,
+      "possibly_sensitive": false,
+      "views": 77111,
+      "is_note_tweet": false,
+      "community_note": null,
+      "lang": "en",
+      "replying_to": null,
+      "media": {
+        "all": [
+          {
+            "type": "photo",
+            "id": "2119224352256512000",
+            "url": "https://pbs.twimg.com/media/HWj_UfubUAAPbFo.jpg?name=orig",
+            "width": 1536,
+            "height": 2048
+          }
+        ],
+        "photos": [
+          {
+            "type": "photo",
+            "id": "2119224352256512000",
+            "url": "https://pbs.twimg.com/media/HWj_UfubUAAPbFo.jpg?name=orig",
+            "width": 1536,
+            "height": 2048
+          }
+        ]
+      },
+      "provider": "twitter",
+      "reposted_by": {
+        "id": "12",
+        "name": "jack",
+        "screen_name": "jack",
+        "avatar_url": "https://pbs.twimg.com/profile_images/1661201415899951105/azNjKOSH_200x200.jpg",
+        "url": "https://x.com/jack"
+      }
+    },
+    {
+      "type": "status",
+      "url": "https://x.com/shingaithornton/status/2119121748281241792",
+      "id": "2119121748281241792",
+      "text": "Having fun with @buzzdotxyz's new plugin system, giving agents crypto wallets with on-chain spending limits and using them to help me find and fund science on @ResearchHub \n\nImagining what an effective on-chain agentic research org might look like.",
+      "raw_text": {
+        "text": "Having fun with @buzzdotxyz's new plugin system, giving agents crypto wallets with on-chain spending limits and using them to help me find and fund science on @ResearchHub \n\nImagining what an effective on-chain agentic research org might look like. https://t.co/1xS8eaGhvH",
+        "display_text_range": [
+          0,
+          248
+        ],
+        "facets": [
+          {
+            "type": "mention",
+            "indices": [
+              16,
+              27
+            ],
+            "original": "buzzdotxyz",
+            "id": "2087252168323510274"
+          },
+          {
+            "type": "mention",
+            "indices": [
+              159,
+              171
+            ],
+            "original": "ResearchHub",
+            "id": "1087793160409903105"
+          },
+          {
+            "type": "media",
+            "indices": [
+              249,
+              272
+            ],
+            "id": "2119121177067028481",
+            "display": "pic.x.com/1xS8eaGhvH",
+            "original": "https://t.co/1xS8eaGhvH",
+            "replacement": "https://x.com/shingaithornton/status/2119121748281241792/video/1"
+          }
+        ]
+      },
+      "author": {
+        "screen_name": "shingaithornton",
+        "url": "https://x.com/shingaithornton",
+        "id": "365249100",
+        "followers": 1005,
+        "following": 264,
+        "likes": 17073,
+        "media_count": 160,
+        "statuses": 2610,
+        "name": "Shingai",
+        "description": "Systems",
+        "raw_description": {
+          "text": "Systems",
+          "facets": []
+        },
+        "location": "Earth",
+        "banner_url": "",
+        "avatar_url": "https://pbs.twimg.com/profile_images/1655728544037863424/-N5XILeF_200x200.jpg",
+        "joined": "Wed Aug 31 03:16:41 +0000 2011",
+        "protected": false,
+        "website": {
+          "url": "http://shingai.xyz",
+          "display_url": "shingai.xyz"
+        },
+        "verification": {
+          "verified": true,
+          "verified_at": null,
+          "type": "individual"
+        },
+        "type": "profile"
+      },
+      "replies": 6,
+      "reposts": 9,
+      "likes": 60,
+      "bookmarks": 15,
+      "quotes": 1,
+      "embed_card": "player",
+      "created_at": "Sat Nov 07 17:36:10 +0000 2026",
+      "created_timestamp": 1794072970,
+      "possibly_sensitive": false,
+      "views": 38404,
+      "is_note_tweet": false,
+      "community_note": null,
+      "lang": "en",
+      "replying_to": null,
+      "media": {
+        "all": [
+          {
+            "id": "2119121177067028481",
+            "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/1920x1080/cyioHzwCgDss5FDN.mp4?tag=29",
+            "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2119121177067028481/img/UHR-FPJ3epEiOdGD.jpg",
+            "duration": 61,
+            "width": 1920,
+            "height": 1080,
+            "format": "video/mp4",
+            "type": "video",
+            "formats": [
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/pl/qNrMjFO0rMdzgLtY.m3u8?tag=29",
+                "container": "m3u8"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/480x270/2KUC2Qu-WOiajRtr.mp4?tag=29",
+                "bitrate": 256000,
+                "container": "mp4",
+                "codec": "h264"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/640x360/9w-PHFD3Y-QOXHOv.mp4?tag=29",
+                "bitrate": 832000,
+                "container": "mp4",
+                "codec": "h264"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/1280x720/ul8DQIW2jhYW9dGo.mp4?tag=29",
+                "bitrate": 2176000,
+                "container": "mp4",
+                "codec": "h264"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/1920x1080/cyioHzwCgDss5FDN.mp4?tag=29",
+                "bitrate": 10368000,
+                "container": "mp4",
+                "codec": "h264"
+              }
+            ],
+            "publisher": null
+          }
+        ],
+        "videos": [
+          {
+            "id": "2119121177067028481",
+            "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/1920x1080/cyioHzwCgDss5FDN.mp4?tag=29",
+            "thumbnail_url": "https://pbs.twimg.com/amplify_video_thumb/2119121177067028481/img/UHR-FPJ3epEiOdGD.jpg",
+            "duration": 61,
+            "width": 1920,
+            "height": 1080,
+            "format": "video/mp4",
+            "type": "video",
+            "formats": [
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/pl/qNrMjFO0rMdzgLtY.m3u8?tag=29",
+                "container": "m3u8"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/480x270/2KUC2Qu-WOiajRtr.mp4?tag=29",
+                "bitrate": 256000,
+                "container": "mp4",
+                "codec": "h264"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/640x360/9w-PHFD3Y-QOXHOv.mp4?tag=29",
+                "bitrate": 832000,
+                "container": "mp4",
+                "codec": "h264"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/1280x720/ul8DQIW2jhYW9dGo.mp4?tag=29",
+                "bitrate": 2176000,
+                "container": "mp4",
+                "codec": "h264"
+              },
+              {
+                "url": "https://video.twimg.com/amplify_video/2119121177067028481/vid/avc1/1920x1080/cyioHzwCgDss5FDN.mp4?tag=29",
+                "bitrate": 10368000,
+                "container": "mp4",
+                "codec": "h264"
+              }
+            ],
+            "publisher": null
+          }
+        ]
+      },
+      "provider": "twitter",
+      "reposted_by": {
+        "id": "12",
+        "name": "jack",
+        "screen_name": "jack",
+        "avatar_url": "https://pbs.twimg.com/profile_images/1661201415899951105/azNjKOSH_200x200.jpg",
+        "url": "https://x.com/jack"
+      }
+    },
+    {
+      "type": "status",
+      "url": "https://x.com/visacashapprb/status/2119199970821652894",
+      "id": "2119199970821652894",
+      "text": "“SKRRRR”",
+      "raw_text": {
+        "text": "“SKRRRR” https://t.co/Z34Uep24xu",
+        "display_text_range": [
+          0,
+          8
+        ],
+        "facets": [
+          {
+            "type": "media",
+            "indices": [
+              9,
+              32
+            ],
+            "id": "2119199958335135744",
+            "display": "pic.x.com/Z34Uep24xu",
+            "original": "https://t.co/Z34Uep24xu",
+            "replacement": "https://x.com/visacashapprb/status/2119199970821652894/photo/1"
+          }
+        ]
+      },
+      "author": {
+        "screen_name": "visacashapprb",
+        "url": "https://x.com/visacashapprb",
+        "id": "82322622",
+        "followers": 1797135,
+        "following": 364,
+        "likes": 10186,
+        "media_count": 19900,
+        "statuses": 31261,
+        "name": "Visa Cash App Racing Bulls F1 Team",
+        "description": "The Official Visa Cash App Racing Bulls F1 Team X account",
+        "raw_description": {
+          "text": "The Official Visa Cash App Racing Bulls F1 Team X account",
+          "facets": []
+        },
+        "location": "Faenza / F1 Paddock",
+        "banner_url": "https://pbs.twimg.com/profile_banners/82322622/1792798930",
+        "avatar_url": "https://pbs.twimg.com/profile_images/2113777987518697473/P7jzME33_200x200.jpg",
+        "joined": "Wed Oct 14 09:49:50 +0000 2009",
+        "protected": false,
+        "website": {
+          "url": "https://onein.bio/visacashapprb",
+          "display_url": "onein.bio/visacashapprb"
+        },
+        "verification": {
+          "verified": true,
+          "verified_at": null,
+          "type": "individual"
+        },
+        "type": "profile"
+      },
+      "replies": 64,
+      "reposts": 527,
+      "likes": 7688,
+      "bookmarks": 58,
+      "quotes": 59,
+      "embed_card": "summary_large_image",
+      "created_at": "Sat Nov 07 22:47:00 +0000 2026",
+      "created_timestamp": 1794091620,
+      "possibly_sensitive": false,
+      "views": 119252,
+      "is_note_tweet": false,
+      "community_note": null,
+      "lang": null,
+      "replying_to": null,
+      "media": {
+        "all": [
+          {
+            "type": "photo",
+            "id": "2119199958335135744",
+            "url": "https://pbs.twimg.com/media/HWjpIlSWoAA521l.jpg?name=orig",
+            "width": 1206,
+            "height": 1507
+          }
+        ],
+        "photos": [
+          {
+            "type": "photo",
+            "id": "2119199958335135744",
+            "url": "https://pbs.twimg.com/media/HWjpIlSWoAA521l.jpg?name=orig",
+            "width": 1206,
+            "height": 1507
+          }
+        ]
+      },
+      "provider": "twitter",
+      "reposted_by": {
+        "id": "12",
+        "name": "jack",
+        "screen_name": "jack",
+        "avatar_url": "https://pbs.twimg.com/profile_images/1661201415899951105/azNjKOSH_200x200.jpg",
+        "url": "https://x.com/jack"
+      }
+    }
+  ],
+  "cursor": {
+    "top": "DAAHCgABHWtga-mAJxELAAIAAAATMjExOTU4NjkwODc0MTQ2MDQxNggAAwAAAAEAAA",
+    "bottom": "DAAHCgABHWtga-l__-oLAAIAAAATMjExODAyMzc4MjcwMzI0MzUzNQgAAwAAAAIAAA"
+  }
+}
