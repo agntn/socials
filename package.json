@@ -1,7 +1,7 @@
 {
   "name": "@agntn/socials",
   "version": "0.0.0",
-  "description": "Posts, threads and accounts from X, Reddit and Bitcointalk through one provider interface",
+  "description": "Posts, threads and accounts from X, Reddit, Bitcointalk, Stacker News and Hacker News through one provider interface",
   "keywords": [
     "agents",
     "bitcointalk",
