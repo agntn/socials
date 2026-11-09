@@ -175,7 +175,9 @@ export class Bitcointalk extends Provider {
     const id = /id="subject_(\d+)"/u.exec(block)?.[1];
     const body = block.indexOf('<div class="post"');
     if (!id || body === -1) return [];
-    const subject = /id="subject_\d+"><a [^>]*>([^<]*)<\/a>/u.exec(block)?.[1] ?? "";
+    // A message opened by its own link gets an arrow in a `<span>` before the subject.
+    const subject =
+      /id="subject_\d+">(?:<span[^>]*>[^<]*<\/span>)?<a [^>]*>([^<]*)<\/a>/u.exec(block)?.[1] ?? "";
     const dates = block.slice(block.indexOf(`id="subject_${id}"`), body);
     const edited = /Last edit: ([^<"]*)/u.exec(dates)?.[1] ?? "";
     const html = innerDiv(block, body);
