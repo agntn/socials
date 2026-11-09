@@ -1,0 +1,116 @@
+{
+  "recordedAt": "2026-11-09",
+  "samples": [
+    {
+      "platform": "x",
+      "input": "https://x.com/jack/status/20",
+      "post": {
+        "platform": "x",
+        "provider": "fxtwitter",
+        "id": "20",
+        "url": "https://x.com/jack/status/20",
+        "author": {
+          "handle": "jack",
+          "id": "12",
+          "name": "jack",
+          "url": "https://x.com/jack"
+        },
+        "text": "just setting up my twttr",
+        "createdAt": "2006-03-21T20:50:14.000Z",
+        "replies": 19254,
+        "reposts": 126458,
+        "likes": 324943,
+        "quotes": 8009
+      },
+      "text": "@jack id 12 · 2006-03-21T20:50:14.000Z · x via fxtwitter\nhttps://x.com/jack/status/20\nid 20 · 19254 replies · 126458 reposts · 324943 likes · 8009 quotes\n\njust setting up my twttr"
+    },
+    {
+      "platform": "reddit",
+      "input": "https://www.reddit.com/r/IAmA/comments/z1c9z/i_am_barack_obama_president_of_the_united_states/",
+      "post": {
+        "platform": "reddit",
+        "provider": "redditrss",
+        "id": "t3_z1c9z",
+        "url": "https://www.reddit.com/r/IAmA/comments/z1c9z/i_am_barack_obama_president_of_the_united_states/",
+        "author": {
+          "handle": "PresidentObama",
+          "url": "https://www.reddit.com/user/PresidentObama"
+        },
+        "text": "Hi, I’m Barack Obama, President of the United States. Ask me anything. I’ll be taking your questions for half an hour starting at about 4:30 ET.\n\nProof it's me: https://twitter.com/BarackObama/status/240903767350968320\n\nWe're running early and will get started soon.\n\nUPDATE: Hey everybody - this is barack. Just finished a great rally in Charlottesville, and am looking forward to your questions. At the top, I do want to say that our thoughts and prayers are with folks who are dealing with Hurricane Isaac in the Gulf, and to let them know that we are going to be coordinating with state and local officials to make sure that we give families everything they need to recover.\n\nVerification photo: http://i.imgur.com/oz0a7.jpg\n\nLAST UPDATE: I need to get going so I'm back in DC in time for dinner. But I want to thank everybody at reddit for participating - this is an example of how technology and the internet can empower the sorts of conversations that strengthen our democracy over the long run. AND REMEMBER TO VOTE IN NOVEMBER - if you need to know how to register, go to http://gottaregister.com. By the way, if you want to know what I think about this whole reddit experience - NOT BAD!\n\nhttp://www.barackobama.com/reddit [edit: link fixed by staff]",
+        "title": "I am Barack Obama, President of the United States -- AMA",
+        "createdAt": "2012-08-29T20:01:36.000Z",
+        "threadId": "t3_z1c9z",
+        "community": "IAmA"
+      },
+      "text": "@PresidentObama · 2012-08-29T20:01:36.000Z · reddit via redditrss\nhttps://www.reddit.com/r/IAmA/comments/z1c9z/i_am_barack_obama_president_of_the_united_states/\nid t3_z1c9z · in IAmA\nTitle: I am Barack Obama, President of the United States -- AMA\n\nHi, I’m Barack Obama, President of the United States. Ask me anything. I’ll be taking your questions for half an hour starting at about 4:30 ET.\n\nProof it's me: https://twitter.com/BarackObama/status/240903767350968320\n\nWe're running early and will get started soon.\n\nUPDATE: Hey everybody - this is barack. Just finished a great rally in Charlottesville, and am looking forward to your questions. At the top, I do want to say that our thoughts and prayers are with folks who are dealing with Hurricane Isaac in the Gulf, and to let them know that we are going to be coordinating with state and local officials to make sure that we give families everything they need to recover.\n\nVerification photo: http://i.imgur.com/oz0a7.jpg\n\nLAST UPDATE: I need to get going so I'm back in DC in time for dinner. But I want to thank everybody at reddit for participating - this is an example of how technology and the internet can empower the sorts of conversations that strengthen our democracy over the long run. AND REMEMBER TO VOTE IN NOVEMBER - if you need to know how to register, go to http://gottaregister.com. By the way, if you want to know what I think about this whole reddit experience - NOT BAD!\n\nhttp://www.barackobama.com/reddit [edit: link fixed by staff]"
+    },
+    {
+      "platform": "bitcointalk",
+      "input": "https://bitcointalk.org/index.php?topic=2228.msg29479#msg29479",
+      "post": {
+        "platform": "bitcointalk",
+        "provider": "bitcointalk",
+        "id": "29479",
+        "url": "https://bitcointalk.org/index.php?topic=2228.msg29479#msg29479",
+        "author": {
+          "handle": "satoshi",
+          "id": "3",
+          "url": "https://bitcointalk.org/index.php?action=profile;u=3"
+        },
+        "text": "There's more work to do on DoS, but I'm doing a quick build of what I have so far in case it's needed, before venturing into more complex ideas.  The build for this is version 0.3.19.\n\n- Added some DoS controls\nAs Gavin and I have said clearly before, the software is not at all resistant to DoS attack.  This is one improvement, but there are still more ways to attack than I can count.\n\nI'm leaving the -limitfreerelay part as a switch for now and it's there if you need it.\n\n- Removed \"safe mode\" alerts\n\"safe mode\" alerts was a temporary measure after the 0.3.9 overflow bug.  We can say all we want that users can just run with \"-disablesafemode\", but it's better just not to have it for the sake of appearances.  It was never intended as a long term feature.  Safe mode can still be triggered by seeing a longer (greater total PoW) invalid block chain.\n\nBuilds:\nhttp://sourceforge.net/projects/bitcoin/files/Bitcoin/bitcoin-0.3.19/",
+        "title": "Added some DoS limits, removed safe mode (0.3.19)",
+        "createdAt": "2010-12-12T18:22:33.000Z",
+        "editedAt": "2010-12-13T16:45:48.000Z",
+        "threadId": "2228"
+      },
+      "text": "@satoshi id 3 · 2010-12-12T18:22:33.000Z · bitcointalk via bitcointalk\nhttps://bitcointalk.org/index.php?topic=2228.msg29479#msg29479\nid 29479 · thread 2228 · edited 2010-12-13T16:45:48.000Z\nTitle: Added some DoS limits, removed safe mode (0.3.19)\n\nThere's more work to do on DoS, but I'm doing a quick build of what I have so far in case it's needed, before venturing into more complex ideas.  The build for this is version 0.3.19.\n\n- Added some DoS controls\nAs Gavin and I have said clearly before, the software is not at all resistant to DoS attack.  This is one improvement, but there are still more ways to attack than I can count.\n\nI'm leaving the -limitfreerelay part as a switch for now and it's there if you need it.\n\n- Removed \"safe mode\" alerts\n\"safe mode\" alerts was a temporary measure after the 0.3.9 overflow bug.  We can say all we want that users can just run with \"-disablesafemode\", but it's better just not to have it for the sake of appearances.  It was never intended as a long term feature.  Safe mode can still be triggered by seeing a longer (greater total PoW) invalid block chain.\n\nBuilds:\nhttp://sourceforge.net/projects/bitcoin/files/Bitcoin/bitcoin-0.3.19/",
+      "html": "There&#039;s more work to do on DoS, but I&#039;m doing a quick build of what I have so far in case it&#039;s needed, before venturing into more complex ideas. &nbsp;The build for this is version 0.3.19.<br /><br />- Added some DoS controls<br />As Gavin and I have said clearly before, the software is not at all resistant to DoS attack. &nbsp;This is one improvement, but there are still more ways to attack than I can count. &nbsp;<br /><br />I&#039;m leaving the -limitfreerelay part as a switch for now and it&#039;s there if you need it.<br /><br />- Removed &quot;safe mode&quot; alerts<br />&quot;safe mode&quot; alerts was a temporary measure after the 0.3.9 overflow bug. &nbsp;We can say all we want that users can just run with &quot;-disablesafemode&quot;, but it&#039;s better just not to have it for the sake of appearances. &nbsp;It was never intended as a long term feature. &nbsp;Safe mode can still be triggered by seeing a longer (greater total PoW) invalid block chain.<br /><br />Builds:<br /><a class=\"ul\" href=\"http://sourceforge.net/projects/bitcoin/files/Bitcoin/bitcoin-0.3.19/\">http://sourceforge.net/projects/bitcoin/files/Bitcoin/bitcoin-0.3.19/</a>"
+    },
+    {
+      "platform": "stackernews",
+      "input": "https://stacker.news/items/1",
+      "post": {
+        "platform": "stackernews",
+        "provider": "stackernews",
+        "id": "1",
+        "url": "https://stacker.news/items/1",
+        "author": {
+          "handle": "k00b",
+          "id": "616",
+          "url": "https://stacker.news/k00b"
+        },
+        "text": "",
+        "title": "El Salvador Makes Bitcoin Legal Tender",
+        "createdAt": "2021-06-11T19:26:02.662Z",
+        "threadId": "1",
+        "community": "bitcoin",
+        "link": "https://bitcoinmagazine.com/business/el-salvador-approves-bitcoin-legal-tender",
+        "replies": 36,
+        "likes": 17149
+      },
+      "text": "@k00b id 616 · 2021-06-11T19:26:02.662Z · stackernews via stackernews\nhttps://stacker.news/items/1\nid 1 · in bitcoin · 36 replies · 17149 likes\nTitle: El Salvador Makes Bitcoin Legal Tender\nLink: https://bitcoinmagazine.com/business/el-salvador-approves-bitcoin-legal-tender"
+    },
+    {
+      "platform": "hackernews",
+      "input": "https://news.ycombinator.com/item?id=8863",
+      "post": {
+        "platform": "hackernews",
+        "provider": "hackernews",
+        "id": "8863",
+        "url": "https://news.ycombinator.com/item?id=8863",
+        "author": {
+          "handle": "dhouston",
+          "url": "https://news.ycombinator.com/user?id=dhouston"
+        },
+        "text": "",
+        "title": "My YC app: Dropbox - Throw away your USB drive",
+        "createdAt": "2007-04-04T19:16:40.000Z",
+        "threadId": "8863",
+        "link": "http://www.getdropbox.com/u/2/screencast.html",
+        "replies": 71,
+        "likes": 104
+      },
+      "text": "@dhouston · 2007-04-04T19:16:40.000Z · hackernews via hackernews\nhttps://news.ycombinator.com/item?id=8863\nid 8863 · 71 replies · 104 likes\nTitle: My YC app: Dropbox - Throw away your USB drive\nLink: http://www.getdropbox.com/u/2/screencast.html"
+    }
+  ]
+}

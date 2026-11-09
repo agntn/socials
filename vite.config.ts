@@ -13,8 +13,8 @@ export default defineConfig({
     ...oxfmt,
     // changelogen writes two spaces after the warning sign of a breaking entry and oxfmt wants one.
     // Anchored, so a nested `CHANGELOG.md` is still formatted. Recorded responses stay byte for
-    // byte as the source sent them.
-    ignorePatterns: ["/CHANGELOG.md", "test/fixtures/*/**"],
+    // byte as the source sent them. The site in docs/ is formatted by its own rules.
+    ignorePatterns: ["/CHANGELOG.md", "test/fixtures/*/**", "docs"],
   },
   lint: {
     ...oxlint,
@@ -62,6 +62,7 @@ export default defineConfig({
         },
       ],
     },
-    ignorePatterns: [],
+    /** The site has its own toolchain: Nuxt and Vue files this config knows nothing about. */
+    ignorePatterns: ["docs"],
   },
 });

@@ -61,7 +61,9 @@
     "test": "vp test run",
     "test:watch": "vp test watch",
     "prepack": "pnpm run build",
-    "release": "pnpm build && pnpm test && changelogen --release --push"
+    "release": "pnpm build && pnpm test && changelogen --release --push",
+    "docs": "pnpm --dir docs dev",
+    "docs:build": "pnpm --dir docs build"
   },
   "dependencies": {
     "@agntn/encodings": "0.2.0",
