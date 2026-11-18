@@ -19,6 +19,37 @@ const env = {
   TERM: "xterm-256color",
 } as Record<string, string>;
 
+type Era = "legacy" | Readonly<{ pin: string }>;
+
+async function connect(mode: Era, extra: Readonly<Record<string, string>>) {
+  const client = new Client(
+    { name: "socials-cli-test", version: "1.0.0" },
+    { versionNegotiation: { mode } },
+  );
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ["dist/cli.mjs", "mcp"],
+      cwd: root,
+      env: { ...env, ...extra },
+    }),
+  );
+  return client;
+}
+
+const builds = [
+  { from: "source", extra: {} },
+  { from: "bundle", extra: { SOCIALS_DIST: "1" } },
+] as const;
+const toolNames = [
+  "socials_post_get",
+  "socials_thread_get",
+  "socials_account_get",
+  "socials_account_posts",
+  "socials_post_search",
+  "socials_providers",
+];
+
 function run(...args: readonly string[]) {
   const { status, stderr, stdout } = spawnSync(process.execPath, ["src/cli.ts", ...args], {
     cwd: root,
@@ -111,4 +142,34 @@ describe("socials CLI", () => {
       await client.close();
     }
   });
+
+  describe.skipIf(!existsSync(new URL("../dist/cli.mjs", import.meta.url)))(
+    "socials mcp from the built bin",
+    () => {
+      it.each(builds)("lets a client pinned to 2026 listen, from the $from", async ({ extra }) => {
+        const client = await connect({ pin: "2026-07-28" }, extra);
+        try {
+          expect(client.getNegotiatedProtocolVersion()).toBe("2026-07-28");
+          const subscription = await client.listen({ toolsListChanged: true });
+          expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(toolNames);
+          await subscription.close();
+        } finally {
+          await client.close();
+        }
+      });
+
+      it.each(builds)(
+        "still opens a 2025 client with initialize, from the $from",
+        async ({ extra }) => {
+          const client = await connect("legacy", extra);
+          try {
+            expect(client.getNegotiatedProtocolVersion()).toMatch(/^2025-/u);
+            expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(toolNames);
+          } finally {
+            await client.close();
+          }
+        },
+      );
+    },
+  );
 });
