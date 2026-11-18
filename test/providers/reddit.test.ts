@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+  create,
   getAccount,
   getAccountPosts,
   getPost,
   getThread,
+  HTTPError,
   InvalidReferenceError,
   NotFoundError,
   RateLimitError,
@@ -13,7 +15,15 @@ import { serve } from "../helpers.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
+
+/** What Arctic Shift sends for a query it gave up on (seen 2026-11-18, with these headers). */
+const GAVE_UP = {
+  status: 422,
+  headers: { "x-ratelimit-reset": "8" },
+  body: '{"data":null,"error":"Timeout. Maybe slow down a bit"}',
+} as const;
 
 describe("redditrss", () => {
   it("maps a submission and the comments its feed lists", async () => {
@@ -222,7 +232,105 @@ describe("arcticshift", () => {
   });
 });
 
+describe("arcticshift on a bad day", () => {
+  it("asks again when the archive gave up, and returns what the second try brings", async () => {
+    vi.useFakeTimers();
+    const seen = serve({
+      "/api/posts/ids": "arcticshift/post.json",
+      "/api/comments/search": [GAVE_UP, "arcticshift/comments.json"],
+    });
+
+    const pending = getThread("t3_1xs0coa", { platform: "reddit", provider: "arcticshift" });
+    await vi.advanceTimersByTimeAsync(1000);
+    const thread = await pending;
+
+    expect(thread.posts.length).toBeGreaterThan(0);
+    expect(seen.filter(({ url }) => url.includes("/api/comments/search"))).toHaveLength(2);
+  });
+
+  it("calls two timeouts in a row a rate limit, in the archive's own words", async () => {
+    vi.useFakeTimers();
+    const seen = serve({ "/api/posts/search": GAVE_UP });
+
+    const pending = getAccountPosts("JuxtaposeLife", {
+      platform: "reddit",
+      provider: "arcticshift",
+    }).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(1000);
+    const failure = await pending;
+
+    expect(failure).toBeInstanceOf(RateLimitError);
+    expect(failure).toMatchObject({
+      message: "arcticshift is rate limiting, retry in 8s: Timeout. Maybe slow down a bit",
+      provider: "arcticshift",
+      retryAfter: 8,
+    });
+    expect((failure as Error).cause).toBeInstanceOf(HTTPError);
+    expect(seen).toHaveLength(2);
+  });
+
+  it("leaves a real validation error alone, with the archive's complaint in the message", async () => {
+    const seen = serve({
+      "/api/posts/search": {
+        status: 422,
+        body: `{"data":null,"error":"'limit' must be a number"}`,
+      },
+    });
+
+    const failure = await getAccountPosts("JuxtaposeLife", {
+      platform: "reddit",
+      provider: "arcticshift",
+    }).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(HTTPError);
+    expect(failure).toMatchObject({ statusCode: 422, reason: "'limit' must be a number" });
+    expect((failure as Error).message).toMatch(
+      /^arcticshift answered HTTP 422 for .+: 'limit' must be a number$/u,
+    );
+    expect(seen).toHaveLength(1);
+  });
+
+  it.each(["call", "instance"] as const)(
+    "stops waiting when the %s signal aborts",
+    async (holder) => {
+      const seen = serve({ "/api/posts/ids": GAVE_UP });
+      const controller = new AbortController();
+      const { signal } = controller;
+      const archive = await create("arcticshift", holder === "instance" ? { signal } : {});
+
+      const pending = archive.getPost?.(
+        { platform: "reddit", id: "t3_1xs0coa" },
+        holder === "call" ? { signal } : {},
+      );
+      setTimeout(() => {
+        controller.abort();
+      }, 20);
+
+      await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+      expect(seen).toHaveLength(1);
+    },
+  );
+});
+
 describe("reddit fallback", () => {
+  it("names both waits when the feed and the archive are throttled at once", async () => {
+    vi.useFakeTimers();
+    serve({
+      "www.reddit.com": { status: 429, headers: { "x-ratelimit-reset": "13" } },
+      "/api/posts/search": GAVE_UP,
+    });
+
+    const pending = getAccountPosts("https://www.reddit.com/user/JuxtaposeLife").catch(
+      (error: unknown) => error,
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    const failure = await pending;
+
+    expect((failure as Error).message).toBe(
+      "Every provider failed. redditrss: redditrss is rate limiting, retry in 13s; arcticshift: arcticshift is rate limiting, retry in 8s: Timeout. Maybe slow down a bit",
+    );
+  });
+
   it("serves an account's posts from the archive while the feed is throttled", async () => {
     serve({
       "www.reddit.com": { status: 429, headers: { "x-ratelimit-reset": "13" } },

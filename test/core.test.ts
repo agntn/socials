@@ -212,6 +212,44 @@ describe("the client", () => {
     await expect(request("https://a.example/x", { provider: "test" })).rejects.toThrow(kind);
   });
 
+  it.each([
+    ['{"data":null,"error":"\'limit\' must be a number"}', "'limit' must be a number"],
+    ['{"error":{"message":"No such tweet"}}', "No such tweet"],
+    ['{"message":"Slow\\n\\u001b[31mdown"}', "Slow down"],
+    ['{"error":"a\\u2028b\\u202ec\\u0085d"}', "a b c d"],
+    ['{"detail":"see https://a.example/?token=abc"}', "see https://a.example/?token=REDACTED"],
+  ])("quotes the reason from %s", async (body, reason) => {
+    serve({ "a.example": { status: 400, body } });
+
+    const failure = await request("https://a.example/x", { provider: "test" }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toMatchObject({
+      message: `test answered HTTP 400 for https://a.example/x: ${reason}`,
+      reason,
+    });
+  });
+
+  it.each([["<html><body>502 Bad Gateway</body></html>"], [""], ['{"error":{"code":7}}'], ["[]"]])(
+    "quotes nothing from a body without a reason: %s",
+    async (body) => {
+      serve({ "a.example": { status: 502, body } });
+
+      await expect(request("https://a.example/x", { provider: "test" })).rejects.toThrow(
+        /^test answered HTTP 502 for https:\/\/a\.example\/x$/u,
+      );
+    },
+  );
+
+  it("cuts a reason that goes on and on", async () => {
+    serve({ "a.example": { status: 400, body: JSON.stringify({ error: "é".repeat(900) }) } });
+
+    const failure = await request("https://a.example/x").catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ reason: "é".repeat(200) });
+  });
+
   it("keeps a key in the query out of the error", async () => {
     serve({ "a.example": { status: 500 } });
 

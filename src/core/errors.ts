@@ -27,16 +27,32 @@ export class SocialsError extends Error {
   }
 }
 
+/** What a failed answer said besides its status. */
+export interface FailureDetails {
+  readonly provider?: string;
+  /** What went wrong, in the source's own words. */
+  readonly reason?: string;
+  /** Seconds the source asked the caller to wait. */
+  readonly retryAfter?: number;
+  readonly cause?: unknown;
+}
+
 /** The source answered with a status the provider didn't expect. */
 export class HTTPError extends SocialsError {
   readonly statusCode: number;
   readonly url: string;
+  readonly reason: string | undefined;
+  readonly retryAfter: number | undefined;
 
-  constructor(statusCode: number, url: string, provider?: string) {
+  constructor(statusCode: number, url: string, details: FailureDetails = {}) {
+    const { provider, reason } = details;
     const clean = sanitizeUrl(url);
-    super(`${provider ?? "request"} answered HTTP ${statusCode} for ${clean}`, { provider });
+    const why = reason === undefined ? "" : `: ${reason}`;
+    super(`${provider ?? "request"} answered HTTP ${statusCode} for ${clean}${why}`, { provider });
     this.statusCode = statusCode;
     this.url = clean;
+    this.reason = reason;
+    this.retryAfter = details.retryAfter;
   }
 }
 
@@ -47,9 +63,11 @@ export class AuthError extends SocialsError {}
 export class RateLimitError extends SocialsError {
   readonly retryAfter: number | undefined;
 
-  constructor(provider?: string, retryAfter?: number) {
+  constructor(provider?: string, details: Omit<FailureDetails, "provider"> = {}) {
+    const { retryAfter, reason, cause } = details;
     const wait = retryAfter === undefined ? "" : `, retry in ${retryAfter}s`;
-    super(`${provider ?? "provider"} is rate limiting${wait}`, { provider });
+    const why = reason === undefined ? "" : `: ${reason}`;
+    super(`${provider ?? "provider"} is rate limiting${wait}${why}`, { provider, cause });
     this.retryAfter = retryAfter;
   }
 }
