@@ -10,6 +10,7 @@ import {
   sanitizeUrl,
   SocialsError,
 } from "./errors.ts";
+import { at } from "./text.ts";
 import { version } from "../version.ts";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -46,17 +47,61 @@ function retryAfter(headers: Headers): number | undefined {
   return Math.ceil(Number(value));
 }
 
+/** Past this a body is a page, not an error message. */
+const MAX_REASON_BODY_BYTES = 64 * 1024;
+const MAX_REASON_LENGTH = 200;
+
+/** Terminal escape sequences, then whatever else would break out of one line. */
+/* oxlint-disable-next-line no-control-regex */
+const ESCAPES = /\u001B\[[0-?]*[ -/]*[@-~]/gu;
+const UNPRINTABLE = /[\p{Cc}\p{Cf}\s]+/gu;
+
+/** Where JSON error bodies keep their sentence, most specific first. */
+const REASON_PATHS = [["error", "message"], ["error"], ["message"], ["detail"]] as const;
+
+/**
+ * Picks the sentence a JSON error body explains itself with, as one safe line.
+ *
+ * @param body - The body of a failed answer, as text.
+ * @returns {string | undefined} The reason, or nothing when the body has none.
+ */
+function reason(body: string): string | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+  const said = REASON_PATHS.map((path) => at(parsed, ...path)).find(
+    (field) => typeof field === "string" && field.trim() !== "",
+  );
+  if (typeof said !== "string") return undefined;
+  const line = said.slice(0, MAX_REASON_LENGTH * 8).replaceAll(ESCAPES, "");
+  const clean = sanitizeUrl(line.replaceAll(UNPRINTABLE, " ").trim());
+  return Array.from(clean).slice(0, MAX_REASON_LENGTH).join("");
+}
+
+/** What a failed answer came with besides status and headers. */
+interface Failure {
+  readonly provider?: string;
+  /** The body as text, empty when it was too long to quote. */
+  readonly body: string;
+}
+
 /**
  * Turns a failed status into the error a caller can branch on.
  *
  * @param response - The response with a 4xx or 5xx status.
  * @param url - The request URL.
- * @param provider - The provider that sent it.
+ * @param failure - Who sent it, and the body that came back.
  * @returns {SocialsError} The typed error.
  */
-function statusError(response: Response, url: string, provider?: string): SocialsError {
+function statusError(response: Response, url: string, failure: Failure): SocialsError {
   const { status } = response;
-  if (status === 429) return new RateLimitError(provider, retryAfter(response.headers));
+  const { provider } = failure;
+  if (status === 429) {
+    return new RateLimitError(provider, { retryAfter: retryAfter(response.headers) });
+  }
   if (status === 404 || status === 410) {
     return new NotFoundError(`${provider ?? "source"} has nothing at ${sanitizeUrl(url)}`, {
       provider,
@@ -67,7 +112,11 @@ function statusError(response: Response, url: string, provider?: string): Social
       provider,
     });
   }
-  return new HTTPError(status, url, provider);
+  return new HTTPError(status, url, {
+    provider,
+    reason: reason(failure.body),
+    retryAfter: retryAfter(response.headers),
+  });
 }
 
 /**
@@ -163,8 +212,34 @@ export async function request(url: string, options: ClientRequest = {}): Promise
       cause: error,
     });
   });
-  if (response.status >= 400) throw statusError(response, url, provider);
+  if (response.status >= 400) {
+    const body = bytes.length > MAX_REASON_BODY_BYTES ? "" : new TextDecoder().decode(bytes);
+    throw statusError(response, url, { provider, body });
+  }
   return { status: response.status, headers: response.headers, bytes };
+}
+
+/**
+ * Waits before a second try, unless the caller gives up first.
+ *
+ * @param ms - How long.
+ * @param signal - The caller's signal.
+ * @returns {Promise<void>} Settles after the wait, rejects on an abort.
+ */
+export async function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted();
+  const { promise, resolve, reject } = Promise.withResolvers<void>();
+  const stop = (): void => {
+    reject(signal?.reason as Error);
+  };
+  const timer = setTimeout(resolve, ms);
+  signal?.addEventListener("abort", stop, { once: true });
+  try {
+    await promise;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
+  }
 }
 
 /**

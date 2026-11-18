@@ -3,9 +3,9 @@
  * parents among them. It trails live Reddit by minutes to hours, so it comes second.
  */
 
-import { query } from "../core/client.ts";
-import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { Provider } from "../core/provider.ts";
+import { pause, query } from "../core/client.ts";
+import { HTTPError, InvalidReferenceError, NotFoundError, RateLimitError } from "../core/errors.ts";
+import { Provider, type ProviderMeta } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -24,6 +24,7 @@ import type {
   Post,
   PostPage,
   PostRef,
+  ProviderConfig,
   RequestOptions,
   Thread,
   ThreadOptions,
@@ -31,6 +32,22 @@ import type {
 } from "../core/types.ts";
 
 const LIMITS = { fallback: 25, max: 100 } as const;
+
+/** The archive's words for a query that ran out of time. */
+const GAVE_UP = /timeout|timed out|slow down/iu;
+
+/** Its docs say a second try often lands. */
+const RETRY_PAUSE_MS = 1000;
+
+/**
+ * Tells a busy archive from a bad request.
+ *
+ * @param error - Anything a request threw.
+ * @returns {boolean} True for the 422 the archive sends when a query ran out of time.
+ */
+function gaveUp(error: unknown): error is HTTPError {
+  return error instanceof HTTPError && error.statusCode === 422 && GAVE_UP.test(error.reason ?? "");
+}
 
 /**
  * Strips the `t3_` or `t1_` prefix a fullname carries.
@@ -55,6 +72,14 @@ function timeCursor(posts: readonly Post[], limit: number): string | undefined {
 }
 
 export class ArcticShift extends Provider {
+  /** The instance's own signal, so the pause before a second try hears it too. */
+  readonly #signal: AbortSignal | undefined;
+
+  constructor(meta: ProviderMeta, config: Readonly<ProviderConfig> = {}) {
+    super(meta, config);
+    this.#signal = config.signal;
+  }
+
   /**
    * Maps the fields a submission and a comment share.
    *
@@ -121,6 +146,31 @@ export class ArcticShift extends Provider {
   }
 
   /**
+   * Asks the archive, and once more when it gave up.
+   *
+   * @param url - Absolute URL.
+   * @param options - Deadline and signal.
+   * @returns {Promise<unknown>} The parsed body.
+   * @throws {RateLimitError} When the second try ran out of time too.
+   */
+  private async ask(url: string, options: Readonly<RequestOptions>): Promise<unknown> {
+    try {
+      return await this.json(url, options);
+    } catch (error) {
+      if (!gaveUp(error)) throw error;
+    }
+    const signals = [options.signal, this.#signal].filter((signal) => signal !== undefined);
+    await pause(RETRY_PAUSE_MS, signals.length > 0 ? AbortSignal.any(signals) : undefined);
+    try {
+      return await this.json(url, options);
+    } catch (error) {
+      if (!gaveUp(error)) throw error;
+      const { reason, retryAfter } = error;
+      throw new RateLimitError(this.name, { reason, retryAfter, cause: error });
+    }
+  }
+
+  /**
    * Requests one archive endpoint and maps its `data` list.
    *
    * @param path - Path and query under `/api`.
@@ -128,7 +178,7 @@ export class ArcticShift extends Provider {
    * @returns {Promise<Post[]>} The posts, in the archive's order.
    */
   private async posts(path: string, options: Readonly<RequestOptions>): Promise<Post[]> {
-    const body = await this.json(`${this.baseURL}/api${path}`, options);
+    const body = await this.ask(`${this.baseURL}/api${path}`, options);
     return records(at(body, "data")).flatMap((item) => this.toPost(item, options.raw));
   }
 
@@ -187,7 +237,7 @@ export class ArcticShift extends Provider {
     const wanted = this.handle(ref);
     const url = `${this.baseURL}/api/users/search${query({ author: wanted, limit: 10 })}`;
     // The endpoint matches by prefix, so the exact name has to be picked out.
-    const user = records(at(await this.json(url, options), "data")).find(
+    const user = records(at(await this.ask(url, options), "data")).find(
       (item) => text(item["author"]).toLowerCase() === wanted.toLowerCase(),
     );
     const handle = string(at(user, "author"));

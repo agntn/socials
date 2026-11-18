@@ -19,7 +19,7 @@ export {
   UnknownProviderError,
   UnsupportedOperationError,
 } from "./core/errors.ts";
-export type { ProviderAttempt } from "./core/errors.ts";
+export type { FailureDetails, ProviderAttempt } from "./core/errors.ts";
 export { capabilities, platforms } from "./core/types.ts";
 export type {
   Account,
