@@ -26,6 +26,7 @@ import type {
   RequestOptions,
   SearchQuery,
   Thread,
+  ThreadOptions,
   ThreadRef,
 } from "../core/types.ts";
 
@@ -109,28 +110,61 @@ export class FxTwitter extends Provider {
   }
 
   /**
-   * Fetches the author's own chain of replies around a status. Other people's replies aren't in it:
-   * no keyless source serves those.
+   * Fetches the chain up to a status, then everyone's replies under it.
+   * The last page comes back empty and still carries a cursor.
    *
    * @param ref - Any status of the thread.
-   * @param options - Deadline, signal and `raw`.
-   * @returns {Promise<Thread>} The first status as root and the rest of the chain.
+   * @param options - `cursor` for more replies, `newestFirst` to rank them by time, not likes.
+   * @returns {Promise<Thread>} The status, with the chain's first post as root on the first page.
    */
   override async getThread(
     ref: Readonly<ThreadRef>,
-    options: Readonly<RequestOptions> = {},
+    options: Readonly<ThreadOptions> = {},
   ): Promise<Thread> {
-    const body = await this.json(`${this.baseURL}/2/thread/${encodeURIComponent(ref.id)}`, options);
-    const chain = records(at(body, "thread")).map((status) => this.toPost(status, options.raw));
-    const root = chain[0] ?? this.toPost(at(body, "status"), options.raw);
-    return {
+    const params = {
+      ranking_mode: when(options.newestFirst === true, "recency"),
+      cursor: options.cursor,
+    };
+    const path = `/2/conversation/${encodeURIComponent(ref.id)}${query(params)}`;
+    const body = await this.json(`${this.baseURL}${path}`, options);
+    const focal = this.toPost(at(body, "status"), options.raw);
+    const sent = records(at(body, "replies"));
+    const [root, ...chain] = options.cursor ? [] : this.chain(body, focal, options.raw);
+    return compact({
       platform: "x",
       provider: this.name,
-      id: root.id,
-      url: root.url,
+      id: focal.id,
+      url: focal.url,
       root,
-      posts: chain.slice(1),
-    };
+      posts: [...chain, ...this.statuses(sent, options.raw)],
+      nextCursor: when(sent.length > 0, string(at(body, "cursor", "bottom"))),
+    });
+  }
+
+  /**
+   * Takes the chain from the first post down to the status.
+   *
+   * @param body - The conversation answer.
+   * @param focal - The status, for an answer without a chain.
+   * @param raw - Whether to keep each status on its post.
+   * @returns {Post[]} The chain, at least the status itself.
+   */
+  private chain(body: unknown, focal: Post, raw?: boolean): Post[] {
+    const chain = this.statuses(at(body, "thread"), raw);
+    return chain.length > 0 ? chain : [focal];
+  }
+
+  /**
+   * Maps a list of statuses, leaving out the placeholders for deleted or withheld ones.
+   *
+   * @param list - The list as the API sent it.
+   * @param raw - Whether to keep each status on its post.
+   * @returns {Post[]} The posts.
+   */
+  private statuses(list: unknown, raw?: boolean): Post[] {
+    return records(list)
+      .filter((status) => status["type"] !== "tombstone")
+      .map((status) => this.toPost(status, raw));
   }
 
   override async getAccount(
