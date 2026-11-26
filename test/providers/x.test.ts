@@ -48,17 +48,81 @@ describe("fxtwitter", () => {
     expect(post.raw).toMatchObject({ id: "1585341984679469056", type: "status" });
   });
 
-  it("returns the author's chain with the first status as root", async () => {
-    serve({ "/2/thread/1585341984679469056": "fxtwitter/thread.json" });
+  it("returns the chain up to a reply and the replies under it", async () => {
+    const seen = serve({ "/2/conversation/2084746558822654078": "fxtwitter/conversation.json" });
 
-    const thread = await getThread("https://x.com/elonmusk/status/1585341984679469056", {
+    const thread = await getThread("https://x.com/LazyChillZone/status/2084746558822654078", {
       provider: "fxtwitter",
     });
 
-    expect(thread.root?.id).toBe("1585341984679469056");
-    expect(thread.posts.map((post) => [post.id, post.replyToId])).toEqual([
-      ["1585385664606269440", "1585341984679469056"],
+    expect(seen[0]?.url).toBe("https://api.fxtwitter.com/2/conversation/2084746558822654078");
+    expect(thread).toMatchObject({
+      id: "2084746558822654078",
+      url: "https://x.com/LazyChillZone/status/2084746558822654078",
+      root: { id: "2084735816346018131", author: { handle: "KobeissiLetter" } },
+    });
+    expect(thread.posts.map((post) => [post.author.handle, post.replyToId])).toEqual([
+      ["LazyChillZone", "2084735816346018131"],
+      ["tizianocprea", "2084746558822654078"],
+      ["Is_it_1984", "2084746558822654078"],
+      ["sh4ckl3f0rd", "2084746558822654078"],
+      ["GN", "2084746558822654078"],
     ]);
+    expect(thread.nextCursor).toMatch(/^DAAK/u);
+  });
+
+  it("pages replies with the cursor and stops on the empty page", async () => {
+    const seen = serve({ "/2/conversation/": "fxtwitter/conversation-end.json" });
+
+    const thread = await getThread("2084746558822654078", {
+      platform: "x",
+      provider: "fxtwitter",
+      cursor: "DAAK+/=",
+    });
+
+    expect(seen[0]?.url).toBe(
+      "https://api.fxtwitter.com/2/conversation/2084746558822654078?cursor=DAAK%2B%2F%3D",
+    );
+    expect(thread).toMatchObject({ id: "2084746558822654078", posts: [] });
+    expect(thread).not.toHaveProperty("root");
+    expect(thread).not.toHaveProperty("nextCursor");
+  });
+
+  it("ranks replies by time with newestFirst", async () => {
+    const seen = serve({ "/2/conversation/": "fxtwitter/conversation.json" });
+
+    await getThread("2084746558822654078", { platform: "x", newestFirst: true });
+
+    expect(seen[0]?.url).toBe(
+      "https://api.fxtwitter.com/2/conversation/2084746558822654078?ranking_mode=recency",
+    );
+  });
+
+  it("skips the placeholder of a deleted reply", async () => {
+    const status = {
+      id: "20",
+      url: "https://x.com/jack/status/20",
+      author: { screen_name: "jack" },
+    };
+    const reply = {
+      ...status,
+      id: "21",
+      url: "https://x.com/biz/status/21",
+      replying_to: { status: "20" },
+    };
+    const body = {
+      code: 200,
+      status,
+      thread: [status],
+      replies: [{ type: "tombstone", reason: "deleted", message: "This post was deleted" }, reply],
+      cursor: { bottom: "next" },
+    };
+    serve({ "/2/conversation/20": { status: 200, body: JSON.stringify(body) } });
+
+    const thread = await getThread("20", { platform: "x", provider: "fxtwitter" });
+
+    expect(thread.posts.map((post) => post.id)).toEqual(["21"]);
+    expect(thread.nextCursor).toBe("next");
   });
 
   it("maps a profile", async () => {

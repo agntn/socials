@@ -149,7 +149,7 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `hackernews`  | Hacker News  | ✓    |        | ✓       | ✓             |        | The official Firebase API                   |
 | `hnalgolia`   | Hacker News  | ✓    | ✓      | ✓       | ✓             | ✓      | HN Search, with whole comment trees         |
 
-Fallback walks this order within a platform. An X thread is the author's own chain of replies. Other people's replies to a post aren't available from any of these. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
+Fallback walks this order within a platform. An X thread gives you the chain and everyone's replies under it. The old gap is gone. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
 
 Reddit's feeds allow about one request every half minute. Past that you get a `RateLimitError` with `retryAfter`, or the archive answers instead. FxTwitter sometimes says 404 for an account that exists. That's what the second proxy is for.
 
