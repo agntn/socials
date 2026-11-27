@@ -105,6 +105,7 @@ function statusError(response: Response, url: string, failure: Failure): Socials
   if (status === 404 || status === 410) {
     return new NotFoundError(`${provider ?? "source"} has nothing at ${sanitizeUrl(url)}`, {
       provider,
+      statusCode: status,
     });
   }
   if (status === 401 || status === 403) {

@@ -49,6 +49,16 @@ function toMedia(list: readonly Readonly<Record<string, unknown>>[]): PostMedia[
   });
 }
 
+/**
+ * Tells this proxy's passing 404 from a 410, which means gone for good.
+ *
+ * @param error - Anything a request threw.
+ * @returns {boolean} True for a `NotFoundError` from a 404.
+ */
+function flapped(error: unknown): error is NotFoundError {
+  return error instanceof NotFoundError && error.statusCode === 404;
+}
+
 export class FxTwitter extends Provider {
   /**
    * Maps a v2 `status` object.
@@ -232,13 +242,13 @@ export class FxTwitter extends Provider {
    *
    * @param path - Path and query under `/2/profile`.
    * @param options - Deadline and signal.
-   * @returns {Promise<unknown>} The parsed body, or the `NotFoundError`.
+   * @returns {Promise<unknown>} The parsed body, or the 404 as a `NotFoundError`.
    */
   private async timeline(path: string, options: Readonly<RequestOptions>): Promise<unknown> {
     try {
       return await this.json(`${this.baseURL}/2/profile${path}`, options);
     } catch (error) {
-      if (error instanceof NotFoundError) return error;
+      if (flapped(error)) return error;
       throw error;
     }
   }
@@ -257,7 +267,7 @@ export class FxTwitter extends Provider {
   ): Promise<PostPage> {
     const url = `${this.baseURL}/2/search${query({ q: search.text, cursor: options.cursor })}`;
     const body = await this.json(url, options).catch((error: unknown) => {
-      if (!(error instanceof NotFoundError)) throw error;
+      if (!flapped(error)) throw error;
       throw new ResponseError("fxtwitter answered HTTP 404 for a search, so it failed. Try again", {
         provider: this.name,
         cause: error,

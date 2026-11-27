@@ -242,6 +242,16 @@ describe("fxtwitter", () => {
     });
   });
 
+  it("leaves a 410 as gone, without a second ask", async () => {
+    const seen = serve({ "/2/": { status: 410 } });
+
+    await expect(getAccountPosts("jack", { platform: "x" })).rejects.toThrow(
+      "fxtwitter has nothing at https://api.fxtwitter.com/2/profile/jack/statuses",
+    );
+    await expect(searchPosts("bitcoin", { platform: "x" })).rejects.toThrow(NotFoundError);
+    expect(seen).toHaveLength(2);
+  });
+
   it("reads a 404 as a missing post", async () => {
     serve({
       "/2/status/": { status: 404, body: '{"status":null,"thread":null,"author":null,"code":404}' },
