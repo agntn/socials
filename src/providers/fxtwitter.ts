@@ -1,7 +1,7 @@
 /** FxTwitter (FixTweet): a public proxy that answers X reads as JSON, no key needed. */
 
 import { query } from "../core/client.ts";
-import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
+import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
 import { Provider } from "../core/provider.ts";
 import {
   at,
@@ -47,6 +47,16 @@ function toMedia(list: readonly Readonly<Record<string, unknown>>[]): PostMedia[
     const url = string(media["url"]);
     return url ? [{ type: MEDIA[text(media["type"])] ?? "link", url }] : [];
   });
+}
+
+/**
+ * Tells this proxy's passing 404 from a 410, which means gone for good.
+ *
+ * @param error - Anything a request threw.
+ * @returns {boolean} True for a `NotFoundError` from a 404.
+ */
+function flapped(error: unknown): error is NotFoundError {
+  return error instanceof NotFoundError && error.statusCode === 404;
 }
 
 export class FxTwitter extends Provider {
@@ -194,20 +204,76 @@ export class FxTwitter extends Provider {
     });
   }
 
+  /**
+   * Lists an account's posts. A 404 here is often a hiccup, so the profile settles it.
+   *
+   * @param ref - The account reference.
+   * @param options - Window, deadline, signal and `raw`.
+   * @returns {Promise<PostPage>} A slice of the timeline, replies left out.
+   * @throws {NotFoundError} When the profile 404s too.
+   * @throws {ResponseError} When the account exists and its timeline still 404s.
+   */
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
     options: Readonly<PageOptions> = {},
   ): Promise<PostPage> {
-    const path = `/2/profile/${this.handle(ref)}/statuses${query({ cursor: options.cursor })}`;
-    return this.toPage(await this.json(`${this.baseURL}${path}`, options), options.raw);
+    const cursor = query({ cursor: options.cursor });
+    const byHandle = await this.timeline(`/${this.handle(ref)}/statuses${cursor}`, options);
+    if (!(byHandle instanceof NotFoundError)) return this.toPage(byHandle, options.raw);
+    const { id } = await this.getAccount(ref, options).catch((error: unknown) => {
+      if (!(error instanceof NotFoundError)) throw error;
+      throw new NotFoundError(
+        `fxtwitter knows no account @${ref.handle}, though it says that of real ones too. Try again`,
+        { provider: this.name, cause: error },
+      );
+    });
+    const byId = id
+      ? await this.timeline(`/id:${encodeURIComponent(id)}/statuses${cursor}`, options)
+      : byHandle;
+    if (!(byId instanceof NotFoundError)) return this.toPage(byId, options.raw);
+    throw new ResponseError(
+      `fxtwitter knows @${ref.handle} but answered HTTP 404 for its timeline. Try again`,
+      { provider: this.name, cause: byId },
+    );
   }
 
+  /**
+   * Requests a timeline, handing a 404 back instead of throwing it.
+   *
+   * @param path - Path and query under `/2/profile`.
+   * @param options - Deadline and signal.
+   * @returns {Promise<unknown>} The parsed body, or the 404 as a `NotFoundError`.
+   */
+  private async timeline(path: string, options: Readonly<RequestOptions>): Promise<unknown> {
+    try {
+      return await this.json(`${this.baseURL}/2/profile${path}`, options);
+    } catch (error) {
+      if (flapped(error)) return error;
+      throw error;
+    }
+  }
+
+  /**
+   * Searches statuses. No matches is a 200, so a 404 means the search broke.
+   *
+   * @param search - The text.
+   * @param options - Window, deadline, signal and `raw`.
+   * @returns {Promise<PostPage>} A slice of the matches.
+   * @throws {ResponseError} On a 404.
+   */
   override async searchPosts(
     search: Readonly<SearchQuery>,
     options: Readonly<PageOptions> = {},
   ): Promise<PostPage> {
     const url = `${this.baseURL}/2/search${query({ q: search.text, cursor: options.cursor })}`;
-    return this.toPage(await this.json(url, options), options.raw);
+    const body = await this.json(url, options).catch((error: unknown) => {
+      if (!flapped(error)) throw error;
+      throw new ResponseError("fxtwitter answered HTTP 404 for a search, so it failed. Try again", {
+        provider: this.name,
+        cause: error,
+      });
+    });
+    return this.toPage(body, options.raw);
   }
 
   /**

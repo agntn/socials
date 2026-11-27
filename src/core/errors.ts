@@ -73,7 +73,18 @@ export class RateLimitError extends SocialsError {
 }
 
 /** The post, thread or account doesn't exist, or this source doesn't hold it. */
-export class NotFoundError extends SocialsError {}
+export class NotFoundError extends SocialsError {
+  /** The 404 or 410 behind it, when a status said so. */
+  readonly statusCode: number | undefined;
+
+  constructor(
+    message: string,
+    options?: Readonly<{ provider?: string; cause?: unknown; statusCode?: number }>,
+  ) {
+    super(message, options);
+    this.statusCode = options?.statusCode;
+  }
+}
 
 /** The request never produced a usable answer: network failure, timeout, or a body that isn't the format expected. */
 export class ResponseError extends SocialsError {}

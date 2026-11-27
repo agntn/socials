@@ -5,9 +5,13 @@ import {
   getPost,
   getThread,
   NotFoundError,
+  ResponseError,
   searchPosts,
 } from "../../src/index.ts";
 import { serve } from "../helpers.ts";
+
+/* What a timeline or search answers when it fails, and when the account is missing (2026-11-27). */
+const TIMELINE_404 = '{"code":404,"results":[],"cursor":{"top":null,"bottom":null}}';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -149,6 +153,69 @@ describe("fxtwitter", () => {
     expect(page.nextCursor).toMatch(/^DAAH/u);
   });
 
+  it("asks by id when the handle path flaps to a 404", async () => {
+    const seen = serve({
+      "/2/profile/jack/statuses": { status: 404, body: TIMELINE_404 },
+      "/2/profile/id:12/statuses": "fxtwitter/statuses.json",
+      "/2/profile/jack": "fxtwitter/profile.json",
+    });
+
+    const page = await getAccountPosts("jack", { platform: "x", cursor: "abc" });
+
+    expect(page.posts).toHaveLength(3);
+    expect(seen.map(({ url }) => url)).toEqual([
+      "https://api.fxtwitter.com/2/profile/jack/statuses?cursor=abc",
+      "https://api.fxtwitter.com/2/profile/jack",
+      "https://api.fxtwitter.com/2/profile/id:12/statuses?cursor=abc",
+    ]);
+  });
+
+  it("calls a timeline that fails both ways a failure, not a missing account", async () => {
+    serve({
+      "/statuses": { status: 404, body: TIMELINE_404 },
+      "/2/profile/jack": "fxtwitter/profile.json",
+    });
+
+    const failure = await getAccountPosts("jack", { platform: "x" }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(ResponseError);
+    expect(failure).toMatchObject({
+      message: "fxtwitter knows @jack but answered HTTP 404 for its timeline. Try again",
+      provider: "fxtwitter",
+    });
+    expect((failure as Error).cause).toBeInstanceOf(NotFoundError);
+  });
+
+  it("still answers not found when the profile is missing too", async () => {
+    serve({
+      "/statuses": { status: 404, body: TIMELINE_404 },
+      "/2/profile/": { status: 404, body: '{"code":404,"message":"User not found"}' },
+    });
+
+    const failure = await getAccountPosts("nobody", { platform: "x" }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(NotFoundError);
+    expect(failure).toMatchObject({
+      message:
+        "fxtwitter knows no account @nobody, though it says that of real ones too. Try again",
+    });
+  });
+
+  it("ends an empty timeline without asking about the account", async () => {
+    const seen = serve({
+      "/2/profile/jack/statuses": { status: 200, body: '{"code":200,"results":[],"cursor":{}}' },
+    });
+
+    const page = await getAccountPosts("jack", { platform: "x" });
+
+    expect(page).toEqual({ posts: [] });
+    expect(seen).toHaveLength(1);
+  });
+
   it("searches, carrying who a match answers", async () => {
     const seen = serve({ "/2/search": "fxtwitter/search.json" });
 
@@ -160,6 +227,29 @@ describe("fxtwitter", () => {
       "2119856285327765814",
       undefined,
     ]);
+  });
+
+  it("reads a 404 from search as a failed search, not zero matches", async () => {
+    serve({ "/2/search": { status: 404, body: TIMELINE_404 } });
+
+    const failure = await searchPosts("bitcoin", { platform: "x" }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(ResponseError);
+    expect(failure).toMatchObject({
+      message: "fxtwitter answered HTTP 404 for a search, so it failed. Try again",
+    });
+  });
+
+  it("leaves a 410 as gone, without a second ask", async () => {
+    const seen = serve({ "/2/": { status: 410 } });
+
+    await expect(getAccountPosts("jack", { platform: "x" })).rejects.toThrow(
+      "fxtwitter has nothing at https://api.fxtwitter.com/2/profile/jack/statuses",
+    );
+    await expect(searchPosts("bitcoin", { platform: "x" })).rejects.toThrow(NotFoundError);
+    expect(seen).toHaveLength(2);
   });
 
   it("reads a 404 as a missing post", async () => {

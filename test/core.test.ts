@@ -212,6 +212,14 @@ describe("the client", () => {
     await expect(request("https://a.example/x", { provider: "test" })).rejects.toThrow(kind);
   });
 
+  it.each([404, 410])("keeps the status of a %i on the not found error", async (status) => {
+    serve({ "a.example": { status } });
+
+    await expect(request("https://a.example/x", { provider: "test" })).rejects.toMatchObject({
+      statusCode: status,
+    });
+  });
+
   it.each([
     ['{"data":null,"error":"\'limit\' must be a number"}', "'limit' must be a number"],
     ['{"error":{"message":"No such tweet"}}', "No such tweet"],
