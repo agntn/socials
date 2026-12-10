@@ -11,10 +11,9 @@ const [severity, options] = readonlyParams as [string, { allow?: unknown[] } | u
 export default defineConfig({
   fmt: {
     ...oxfmt,
-    // changelogen writes two spaces after the warning sign of a breaking entry and oxfmt wants one.
-    // Anchored, so a nested `CHANGELOG.md` is still formatted. Recorded responses stay byte for
-    // byte as the source sent them. The site in docs/ is formatted by its own rules.
-    ignorePatterns: ["/CHANGELOG.md", "test/fixtures/*/**", "docs"],
+    // Recorded responses stay byte for byte as the source sent them. The site in docs/ is
+    // formatted by its own rules.
+    ignorePatterns: ["test/fixtures/*/**", "docs"],
   },
   lint: {
     ...oxlint,
