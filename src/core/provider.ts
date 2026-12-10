@@ -62,8 +62,8 @@ export abstract class Provider {
   readonly capabilities: Readonly<ProviderCapabilities>;
   protected readonly baseURL: string;
   protected readonly apiKey: string | undefined;
-  private readonly timeout: number | undefined;
-  private readonly signal: AbortSignal | undefined;
+  protected readonly timeout: number | undefined;
+  protected readonly signal: AbortSignal | undefined;
 
   constructor(meta: ProviderMeta, config: Readonly<ProviderConfig> = {}) {
     const has = (capability: ProviderCapability) => meta.capabilities.includes(capability);

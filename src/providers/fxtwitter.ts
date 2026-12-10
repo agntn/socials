@@ -1,7 +1,8 @@
 /** FxTwitter (FixTweet): a public proxy that answers X reads as JSON, no key needed. */
 
 import { query } from "../core/client.ts";
-import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
+import { InvalidReferenceError, isAbort, NotFoundError, ResponseError } from "../core/errors.ts";
+import { getAccount } from "../core/operations.ts";
 import { Provider } from "../core/provider.ts";
 import {
   at,
@@ -210,7 +211,7 @@ export class FxTwitter extends Provider {
    * @param ref - The account reference.
    * @param options - Window, deadline, signal and `raw`.
    * @returns {Promise<PostPage>} A slice of the timeline, replies left out.
-   * @throws {NotFoundError} When the profile 404s too.
+   * @throws {NotFoundError} When no proxy finds the account either.
    * @throws {ResponseError} When the account exists and its timeline still 404s.
    */
   override async getAccountPosts(
@@ -220,21 +221,50 @@ export class FxTwitter extends Provider {
     const cursor = query({ cursor: options.cursor });
     const byHandle = await this.timeline(`/${this.handle(ref)}/statuses${cursor}`, options);
     if (!(byHandle instanceof NotFoundError)) return this.toPage(byHandle, options.raw);
-    const { id } = await this.getAccount(ref, options).catch((error: unknown) => {
-      if (!(error instanceof NotFoundError)) throw error;
-      throw new NotFoundError(
-        `fxtwitter knows no account @${ref.handle}, though it says that of real ones too. Try again`,
-        { provider: this.name, cause: error },
-      );
-    });
+    const { id } = await this.lookup(ref, options);
     const byId = id
       ? await this.timeline(`/id:${encodeURIComponent(id)}/statuses${cursor}`, options)
       : byHandle;
     if (!(byId instanceof NotFoundError)) return this.toPage(byId, options.raw);
     throw new ResponseError(
-      `fxtwitter knows @${ref.handle} but answered HTTP 404 for its timeline. Try again`,
+      `@${ref.handle} exists, but fxtwitter answered HTTP 404 for its timeline. Try again`,
       { provider: this.name, cause: byId },
     );
+  }
+
+  /**
+   * Finds the account behind a handle. This proxy's profiles 404 for real accounts too, so
+   * VxTwitter gets the second ask.
+   *
+   * @param ref - The account reference.
+   * @param options - Deadline and signal.
+   * @returns {Promise<Account>} The account, from whichever proxy found it.
+   * @throws {NotFoundError} When neither proxy finds it, or VxTwitter fails to say.
+   */
+  private async lookup(
+    ref: Readonly<AccountRef>,
+    options: Readonly<RequestOptions>,
+  ): Promise<Account> {
+    try {
+      return await this.getAccount(ref, options);
+    } catch (error) {
+      if (!(error instanceof NotFoundError)) throw error;
+    }
+    /** An endpoint override belongs to FxTwitter; the deadline and both signals carry over. */
+    const pinned = {
+      signal: options.signal,
+      timeout: options.timeout,
+      provider: "vxtwitter",
+      config: { signal: this.signal, timeout: this.timeout },
+    };
+    return getAccount(ref, pinned).catch((error: unknown) => {
+      if (isAbort(error)) throw error;
+      const message =
+        error instanceof NotFoundError
+          ? `Neither fxtwitter nor vxtwitter knows an account @${ref.handle}`
+          : `fxtwitter knows no account @${ref.handle}, though it says that of real ones too. Try again`;
+      throw new NotFoundError(message, { provider: this.name, cause: error });
+    });
   }
 
   /**
