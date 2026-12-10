@@ -66,7 +66,7 @@
   },
   "dependencies": {
     "@agntn/encodings": "0.2.0",
-    "@agntn/tools": "0.3.1",
+    "@agntn/tools": "0.4.2",
     "@modelcontextprotocol/server": "2.4.0"
   },
   "devDependencies": {
@@ -83,7 +83,7 @@
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": ">=0.84.2 <2",
-    "@oh-my-pi/pi-coding-agent": ">=18.0.0 <19",
+    "@oh-my-pi/pi-coding-agent": ">=18.0.0 <20",
     "ai": ">=7.0.0"
   },
   "peerDependenciesMeta": {
