@@ -244,11 +244,27 @@ export async function pause(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /**
+ * Keeps an integer too big for a double as the digits the source sent, since X ids live past 2^53.
+ *
+ * @param _key - Unused.
+ * @param value - What `JSON.parse` made of the token.
+ * @param context - The token's source text.
+ * @returns {unknown} The value, or the exact digits as a string.
+ */
+function exact(_key: string, value: unknown, context?: Readonly<{ source?: string }>): unknown {
+  const source = context?.source ?? "";
+  return typeof value === "number" && !Number.isSafeInteger(value) && /^-?\d+$/u.test(source)
+    ? source
+    : value;
+}
+
+/**
  * Requests a JSON document.
  *
  * @param url - Absolute URL.
  * @param options - Provider name, deadline, headers and an optional JSON body.
- * @returns {Promise<unknown>} The parsed body, for the provider to narrow.
+ * @returns {Promise<unknown>} The parsed body, for the provider to narrow; integers past 2^53 come
+ *   back as strings holding their exact digits.
  * @throws {ResponseError} When the body isn't JSON, which is how a proxy's HTML error page shows up.
  */
 export async function requestJSON(url: string, options: ClientRequest = {}): Promise<unknown> {
@@ -257,7 +273,7 @@ export async function requestJSON(url: string, options: ClientRequest = {}): Pro
     headers: { accept: "application/json", ...options.headers },
   });
   try {
-    return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+    return JSON.parse(new TextDecoder().decode(bytes), exact) as unknown;
   } catch (error) {
     throw new ResponseError(
       `${options.provider ?? "source"} answered ${sanitizeUrl(url)} with something that isn't JSON`,

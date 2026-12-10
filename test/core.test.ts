@@ -295,6 +295,23 @@ describe("the client", () => {
     );
   });
 
+  it("hands back integers past 2^53 as their digits and leaves other numbers alone", async () => {
+    serve({
+      "a.example": {
+        status: 200,
+        body: '{"safe":12,"big":9007199254740993,"low":-9007199254740993,"half":1.5,"huge":1e300}',
+      },
+    });
+
+    expect(await requestJSON("https://a.example/x")).toStrictEqual({
+      safe: 12,
+      big: "9007199254740993",
+      low: "-9007199254740993",
+      half: 1.5,
+      huge: 1e300,
+    });
+  });
+
   it("refuses a body past the size limit by its declared length", async () => {
     serve({
       "a.example": {

@@ -292,6 +292,15 @@ describe("vxtwitter", () => {
     });
   });
 
+  it("keeps every digit of an account id past 2^53", async () => {
+    serve({ "api.vxtwitter.com/vite_js": "vxtwitter/user-snowflake.json" });
+
+    expect(await getAccount("https://x.com/vite_js", { provider: "vxtwitter" })).toMatchObject({
+      handle: "vite_js",
+      id: "1356332745895587841",
+    });
+  });
+
   /** A status it can't find comes back as an HTML page with a 200 (seen 2026-11-09). */
   it("reads an HTML page as a missing post", async () => {
     serve({
