@@ -182,16 +182,36 @@ describe("fxtwitter", () => {
 
     expect(failure).toBeInstanceOf(ResponseError);
     expect(failure).toMatchObject({
-      message: "fxtwitter knows @jack but answered HTTP 404 for its timeline. Try again",
+      message: "@jack exists, but fxtwitter answered HTTP 404 for its timeline. Try again",
       provider: "fxtwitter",
     });
     expect((failure as Error).cause).toBeInstanceOf(NotFoundError);
   });
 
-  it("still answers not found when the profile is missing too", async () => {
+  it("takes the id from vxtwitter when fxtwitter 404s the profile too", async () => {
+    const seen = serve({
+      "/2/profile/vite_js/statuses": { status: 404, body: TIMELINE_404 },
+      "/2/profile/id:1356332745895587841/statuses": "fxtwitter/statuses.json",
+      "/2/profile/vite_js": { status: 404, body: '{"code":404,"message":"User not found"}' },
+      "api.vxtwitter.com/vite_js": "vxtwitter/user-snowflake.json",
+    });
+
+    const page = await getAccountPosts("vite_js", { platform: "x" });
+
+    expect(page.posts).toHaveLength(3);
+    expect(seen.map(({ url }) => url)).toEqual([
+      "https://api.fxtwitter.com/2/profile/vite_js/statuses",
+      "https://api.fxtwitter.com/2/profile/vite_js",
+      "https://api.vxtwitter.com/vite_js",
+      "https://api.fxtwitter.com/2/profile/id:1356332745895587841/statuses",
+    ]);
+  });
+
+  it("answers not found when neither proxy knows the account", async () => {
     serve({
       "/statuses": { status: 404, body: TIMELINE_404 },
       "/2/profile/": { status: 404, body: '{"code":404,"message":"User not found"}' },
+      "api.vxtwitter.com/nobody": { status: 404, fixture: "vxtwitter/missing.json" },
     });
 
     const failure = await getAccountPosts("nobody", { platform: "x" }).catch(
@@ -200,8 +220,24 @@ describe("fxtwitter", () => {
 
     expect(failure).toBeInstanceOf(NotFoundError);
     expect(failure).toMatchObject({
-      message:
-        "fxtwitter knows no account @nobody, though it says that of real ones too. Try again",
+      message: "Neither fxtwitter nor vxtwitter knows an account @nobody",
+    });
+  });
+
+  it("keeps saying try again when vxtwitter can't settle it", async () => {
+    serve({
+      "/statuses": { status: 404, body: TIMELINE_404 },
+      "/2/profile/": { status: 404, body: '{"code":404,"message":"User not found"}' },
+      "api.vxtwitter.com/jack": { status: 503 },
+    });
+
+    const failure = await getAccountPosts("jack", { platform: "x" }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(NotFoundError);
+    expect(failure).toMatchObject({
+      message: "fxtwitter knows no account @jack, though it says that of real ones too. Try again",
     });
   });
 
