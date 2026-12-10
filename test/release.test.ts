@@ -7,29 +7,40 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-const manifest = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+const workflow = read(".github/workflows/release.yml");
 
-/** Each way a release runs the tests, whose `socials mcp` checks start the built bin. */
-const releaseSteps: Record<string, readonly string[]> = {
-  "the Publish workflow": [
-    ...read(".github/workflows/publish.yml").matchAll(/^\s*- run: (.+)$/gmu),
-  ].map((match) => match[1] ?? ""),
-  "pnpm release": manifest.scripts.release?.split(" && ") ?? [],
-};
+/* One job of `release.yml`, up to the next header. */
+const job = (name: string) =>
+  workflow.match(new RegExp(String.raw`^  ${name}:\n(?:(?:    .*)?\n)+`, "mu"))?.[0] ?? "";
+
+const steps = (name: string) =>
+  [...job(name).matchAll(/^\s*run: (.+)$/gmu)].map((match) => match[1] ?? "");
+
+const needs = (name: string) => /^ {4}needs: (.+)$/mu.exec(job(name))?.[1];
 
 describe("a release", () => {
-  it.each(Object.entries(releaseSteps))("builds before the tests in %s", (_, steps) => {
-    expect(steps).toContain("pnpm build");
-    expect(steps.indexOf("pnpm build")).toBeLessThan(steps.indexOf("pnpm test"));
+  /** The `socials mcp` tests start the built bin. */
+  it("builds before the tests on the tag", () => {
+    expect(steps("test")).toContain("pnpm build");
+    expect(steps("test").indexOf("pnpm build")).toBeLessThan(steps("test").indexOf("pnpm test"));
   });
 
-  /** A bare `inputs.tag` would also check out a branch, such as `main` after the version bump. */
-  it("checks out only a tag on a manual dispatch", () => {
-    const refs = [...read(".github/workflows/publish.yml").matchAll(/^\s*ref: (.+)$/gmu)];
+  /** uppt runs no tests, so npm waits for the tag's suite. */
+  it("packs only after the tests and publishes only after the pack", () => {
+    expect(needs("pack")).toBe("test");
+    expect(needs("publish")).toBe("pack");
+  });
 
-    expect(refs.map((match) => match[1])).toEqual([
-      "${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}",
-    ]);
+  /** The repo is private, and the tag's checkout in pack can't read it otherwise. */
+  it("lets the pack job read the repository", () => {
+    expect(job("pack")).toMatch(/^ {4}permissions:\n {6}contents: read$/mu);
+  });
+
+  /** `uppt/pack` builds nothing, so `dist/` comes from prepack. */
+  it("builds dist through prepack", () => {
+    const manifest = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+
+    expect(manifest.scripts.prepack).toMatch(/build/u);
   });
 
   /** obuild's remove-comments leaves every map pointing at the wrong line, worse than no map. */
