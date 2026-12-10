@@ -47,8 +47,6 @@ export default async function socialsExtension(pi: ExtensionAPI): Promise<void> 
   pi.setLabel("Socials");
   const { socialsTools } = await loadTools();
   registerOmpTools(pi, socialsTools, {
-    // Compiled OMP injects no `/tui`, so the extension imports nothing from the host at runtime.
-    Text: pi.pi.Text,
     renderers: {
       socials_post_get: { describeCall: preview("post") },
       socials_thread_get: { describeCall: preview("thread") },

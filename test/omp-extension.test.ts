@@ -19,12 +19,11 @@ import {
 // oxlint-disable-next-line no-control-regex -- These are the bytes the test looks for.
 const CONTROL_BYTES = /[\u0000-\u001F\u007F-\u009F]/u;
 
+/** Wide enough that no call row wraps. */
+const WIDTH = 200;
+
 async function registerTool(name: string): Promise<ToolDefinition> {
   return (await registerOmpExtension(socialsExtension)).tool(name);
-}
-
-function renderedText(component: unknown): string {
-  return (component as { text: string }).text;
 }
 
 afterEach(() => {
@@ -92,28 +91,30 @@ describe("omp socials extension", () => {
   it("draws the call with the platform and what it is about", async () => {
     const tool = await registerTool("socials_account_get");
 
-    const text = renderedText(
-      tool.renderCall?.(
+    const text = tool
+      .renderCall?.(
         { account: "pg", platform: "hackernews" },
         { expanded: false, isPartial: false },
         theme,
-      ),
-    );
+      )
+      .render(WIDTH)
+      .join("\n");
 
-    expect(text).toBe("success:status.done accent(Get Account): muted(hackernews pg)");
+    expect(text).toBe("success(status.done) accent(Get Account): muted(hackernews pg)");
   });
 
   it("sanitizes model arguments in renderCall and cuts a long one first", async () => {
     const tool = await registerTool("socials_post_search");
     const started = performance.now();
 
-    const text = renderedText(
-      tool.renderCall?.(
+    const text = tool
+      .renderCall?.(
         { query: "\u001B]0;evil\u0007bit\u001B[31mcoin\nnext" },
         { expanded: false, isPartial: false },
         theme,
-      ),
-    );
+      )
+      .render(WIDTH)
+      .join("\n");
     tool.renderCall?.(
       { query: "\u001B]".repeat(100_000) },
       { expanded: false, isPartial: true },
@@ -121,7 +122,7 @@ describe("omp socials extension", () => {
     );
 
     expect(text).not.toMatch(CONTROL_BYTES);
-    expect(text).toBe("success:status.done accent(Search Posts): muted(bitcoin next)");
+    expect(text).toBe("success(status.done) accent(Search Posts): muted(bitcoin next)");
     expect(performance.now() - started).toBeLessThan(500);
   });
 });
