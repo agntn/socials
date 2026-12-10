@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+  create,
   getAccount,
   getAccountPosts,
   getPost,
@@ -238,6 +239,41 @@ describe("fxtwitter", () => {
     expect(failure).toBeInstanceOf(NotFoundError);
     expect(failure).toMatchObject({
       message: "fxtwitter knows no account @jack, though it says that of real ones too. Try again",
+    });
+  });
+
+  it("asks vxtwitter at its own address when fxtwitter runs on a mirror", async () => {
+    const seen = serve({
+      "fx.mirror.test/2/profile/vite_js/statuses": { status: 404, body: TIMELINE_404 },
+      "fx.mirror.test/2/profile/id:1356332745895587841/statuses": "fxtwitter/statuses.json",
+      "fx.mirror.test/2/profile/vite_js": { status: 404, body: '{"code":404}' },
+      "api.vxtwitter.com/vite_js": "vxtwitter/user-snowflake.json",
+    });
+
+    await getAccountPosts("vite_js", {
+      platform: "x",
+      provider: "fxtwitter",
+      config: { baseURL: "https://fx.mirror.test" },
+    });
+
+    expect(seen[2]?.url).toBe("https://api.vxtwitter.com/vite_js");
+  });
+
+  it("cancels the vxtwitter ask with the instance's signal", async () => {
+    const controller = new AbortController();
+    vi.stubGlobal("fetch", (input: string | URL, init: RequestInit = {}): Promise<Response> => {
+      if (!String(input).includes("api.vxtwitter.com")) {
+        return Promise.resolve(new Response(TIMELINE_404, { status: 404 }));
+      }
+      controller.abort();
+      return init.signal?.aborted === true
+        ? Promise.reject(init.signal.reason as Error)
+        : Promise.resolve(new Response('{"screen_name":"jack","id":12}'));
+    });
+    const fx = await create("fxtwitter", { signal: controller.signal });
+
+    await expect(fx.getAccountPosts?.({ platform: "x", handle: "jack" })).rejects.toMatchObject({
+      name: "AbortError",
     });
   });
 

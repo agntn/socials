@@ -250,7 +250,13 @@ export class FxTwitter extends Provider {
     } catch (error) {
       if (!(error instanceof NotFoundError)) throw error;
     }
-    const pinned = { ...options, provider: "vxtwitter" };
+    /** An endpoint override belongs to FxTwitter; the deadline and both signals carry over. */
+    const pinned = {
+      signal: options.signal,
+      timeout: options.timeout,
+      provider: "vxtwitter",
+      config: { signal: this.signal, timeout: this.timeout },
+    };
     return getAccount(ref, pinned).catch((error: unknown) => {
       if (isAbort(error)) throw error;
       const message =
