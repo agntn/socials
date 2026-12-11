@@ -2,11 +2,7 @@ import oxfmt from "@agntn/ox/oxfmt";
 import oxlint from "@agntn/ox/oxlint";
 import { defineConfig } from "vite-plus";
 
-const readonlyParams = oxlint.rules?.["typescript/prefer-readonly-parameter-types"];
-if (!Array.isArray(readonlyParams)) {
-  throw new TypeError("@agntn/ox no longer configures typescript/prefer-readonly-parameter-types");
-}
-const [severity, options] = readonlyParams as [string, { allow?: unknown[] } | undefined];
+const [severity, options] = oxlint.rules["typescript/prefer-readonly-parameter-types"];
 
 export default defineConfig({
   fmt: {
@@ -36,7 +32,7 @@ export default defineConfig({
         {
           ...options,
           allow: [
-            ...(options?.allow ?? []),
+            ...options.allow,
             /** Public result and option types only; an internal type gets `readonly`. */
             {
               from: "file",
@@ -54,9 +50,7 @@ export default defineConfig({
                 "ThreadOptions",
               ],
             },
-            /** Lib types the rule reads as mutable whatever wraps them. */
-            { from: "lib", name: ["AbortSignal", "Headers", "RequestInit", "Response", "URL"] },
-            { from: "package", name: "ToolDefinition", package: "@agntn/tools" },
+            { from: "lib", name: "RequestInit" },
           ],
         },
       ],
