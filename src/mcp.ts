@@ -6,9 +6,9 @@ import { version } from "./version.ts";
 
 const restart = "src/ changed under this server, restart it to load the new code";
 
-/** Taken as `src/` loads, so a server built later can't adopt a pull its cached modules missed. */
+/** Counted from process start, so a pull racing the first imports still counts. */
 const changed = import.meta.url.endsWith(".ts")
-  ? sourceChangeCheck(import.meta.dirname)
+  ? sourceChangeCheck(import.meta.dirname, performance.timeOrigin)
   : undefined;
 
 /**
