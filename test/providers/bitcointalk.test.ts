@@ -7,7 +7,7 @@ import {
   NotFoundError,
   searchPosts,
 } from "../../src/index.ts";
-import { serve } from "../helpers.ts";
+import { fixture, serve } from "../helpers.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -127,6 +127,27 @@ describe("bitcointalk", () => {
     });
     expect(page.posts[0]?.text).toMatch(/^There's more work to do on DoS/u);
     expect(page.nextCursor).toBe("20");
+  });
+
+  it("dates a history entry the forum marks as posted today", async () => {
+    vi.useFakeTimers({ now: new Date("2010-12-12T21:00:00Z"), toFake: ["Date"] });
+    const page = new TextDecoder().decode(fixture("bitcointalk/posts.html"));
+    serve({
+      "sa=showPosts": {
+        status: 200,
+        body: page.replace("on: December 12, 2010, 06:22:33 PM", "on: <b>Today</b> at 06:22:33 PM"),
+      },
+    });
+
+    const { posts } = await getAccountPosts("3", {
+      platform: "bitcointalk",
+      provider: "bitcointalk",
+    });
+
+    expect(posts.slice(0, 2).map((post) => post.createdAt)).toEqual([
+      "2010-12-12T18:22:33.000Z",
+      "2010-12-11T23:39:16.000Z",
+    ]);
   });
 
   it("reads the forum's 404 as a missing topic", async () => {
