@@ -1,7 +1,14 @@
 /** FxTwitter (FixTweet): a public proxy that answers X reads as JSON, no key needed. */
 
 import { query } from "../core/client.ts";
-import { InvalidReferenceError, isAbort, NotFoundError, ResponseError } from "../core/errors.ts";
+import {
+  HTTPError,
+  InvalidReferenceError,
+  isAbort,
+  NotFoundError,
+  ResponseError,
+  SearchUnavailableError,
+} from "../core/errors.ts";
 import { getAccount } from "../core/operations.ts";
 import { Provider } from "../core/provider.ts";
 import {
@@ -290,6 +297,7 @@ export class FxTwitter extends Provider {
    * @param options - Window, deadline, signal and `raw`.
    * @returns {Promise<PostPage>} A slice of the matches.
    * @throws {ResponseError} On a 404.
+   * @throws {SearchUnavailableError} When FxTwitter says search is off.
    */
   override async searchPosts(
     search: Readonly<SearchQuery>,
@@ -297,6 +305,13 @@ export class FxTwitter extends Provider {
   ): Promise<PostPage> {
     const url = `${this.baseURL}/2/search${query({ q: search.text, cursor: options.cursor })}`;
     const body = await this.json(url, options).catch((error: unknown) => {
+      if (
+        error instanceof HTTPError &&
+        error.statusCode === 503 &&
+        error.reason === "X/Twitter search is unavailable due to current API limitations."
+      ) {
+        throw new SearchUnavailableError(error.statusCode, error.url, error);
+      }
       if (!flapped(error)) throw error;
       throw new ResponseError("fxtwitter answered HTTP 404 for a search, so it failed. Try again", {
         provider: this.name,

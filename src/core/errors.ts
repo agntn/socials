@@ -56,6 +56,9 @@ export class HTTPError extends SocialsError {
   }
 }
 
+/** The source has switched search off. Changing the query won't help. */
+export class SearchUnavailableError extends HTTPError {}
+
 /** The source wants a key, or refused the one it got. */
 export class AuthError extends SocialsError {}
 

@@ -15,6 +15,7 @@ export {
   ProvidersFailedError,
   RateLimitError,
   ResponseError,
+  SearchUnavailableError,
   SocialsError,
   UnknownProviderError,
   UnsupportedOperationError,
