@@ -5,9 +5,11 @@ import {
   getAccountPosts,
   getPost,
   getThread,
+  HTTPError,
   NotFoundError,
   ResponseError,
   searchPosts,
+  SearchUnavailableError,
 } from "../../src/index.ts";
 import { serve } from "../helpers.ts";
 
@@ -299,6 +301,45 @@ describe("fxtwitter", () => {
       "2119856285327765814",
       undefined,
     ]);
+  });
+
+  it("tells callers when FxTwitter has switched search off", async () => {
+    const message = "X/Twitter search is unavailable due to current API limitations.";
+    serve({
+      "/2/search": {
+        status: 503,
+        body: JSON.stringify({ code: 503, message }),
+        headers: { "Retry-After": "60" },
+      },
+    });
+
+    const failure = await searchPosts("bitcoin", { platform: "x" }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(SearchUnavailableError);
+    expect(failure).toHaveProperty("message", expect.stringContaining(message));
+    expect(failure).toBeInstanceOf(HTTPError);
+    expect(failure).toMatchObject({
+      provider: "fxtwitter",
+      statusCode: 503,
+      url: "https://api.fxtwitter.com/2/search?q=bitcoin",
+      reason: message,
+      retryAfter: 60,
+    });
+  });
+
+  it.each([
+    [503, "Service temporarily unavailable"],
+    [502, "X/Twitter search is unavailable due to current API limitations."],
+  ])("keeps an ordinary HTTP error for %i: %s", async (status, message) => {
+    serve({ "/2/search": { status, body: JSON.stringify({ message }) } });
+
+    await expect(searchPosts("bitcoin", { platform: "x" })).rejects.toMatchObject({
+      name: "HTTPError",
+      statusCode: status,
+      reason: message,
+    });
   });
 
   it("reads a 404 from search as a failed search, not zero matches", async () => {
