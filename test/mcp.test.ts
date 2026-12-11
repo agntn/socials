@@ -1,22 +1,10 @@
-import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createMcpServer } from "../src/mcp.ts";
 import { serve } from "./helpers.ts";
-
-const openConnections: Array<{ close(): Promise<void> }> = [];
-
-async function connectTestClient(): Promise<Client> {
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const server = createMcpServer();
-  const client = new Client({ name: "socials-test", version: "1.0.0" });
-  openConnections.push(client, server);
-  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
-  return client;
-}
+import { closeTestClients, connectTestClient } from "./mcp-client.ts";
 
 afterEach(async () => {
   vi.unstubAllGlobals();
-  await Promise.all(openConnections.splice(0).map((connection) => connection.close()));
+  await closeTestClients();
 });
 
 describe("socials MCP server", () => {

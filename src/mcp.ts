@@ -1,5 +1,4 @@
-import { indexTools, invokeTool, ToolInputError } from "@agntn/tools";
-import { createMcpServer as createToolServer, errorResult } from "@agntn/tools/mcp";
+import { createMcpServer as createToolServer } from "@agntn/tools/mcp";
 import type { Server } from "@modelcontextprotocol/server";
 import { sourceChangeCheck } from "./source-change.ts";
 import { socialsTools } from "./tools.ts";
@@ -13,36 +12,15 @@ const changed = import.meta.url.endsWith(".ts")
   : undefined;
 
 /**
- * Creates an unconnected MCP server exposing the socials tools. Run from `src/`, it answers a call
- * with a restart line once that tree changed, checked before the name and the schema and again when
- * the tool fails. A call that succeeds while a pull lands keeps its answer; the next one refuses.
+ * Creates an unconnected MCP server exposing the socials tools. Run from `src/`, it answers every
+ * call with a restart line once that tree changed, even a call that succeeded while a pull landed.
  *
  * @returns {Server} Unconnected MCP server.
  */
 export function createMcpServer(): Server {
-  const server = createToolServer({ name: "socials", version }, socialsTools);
-  if (!changed) return server;
-
-  const byName = indexTools(socialsTools);
-  server.setRequestHandler("tools/call", async (request, ctx) => {
-    if (changed()) return errorResult(restart);
-    const tool = byName.get(request.params.name);
-    if (!tool) return errorResult(`Unknown socials tool: ${JSON.stringify(request.params.name)}`);
-    try {
-      const result = await invokeTool(tool, request.params.arguments ?? {}, {
-        signal: ctx.mcpReq.signal,
-      });
-      return {
-        content: result.content,
-        ...(result.isError === undefined ? {} : { isError: result.isError }),
-      };
-    } catch (error) {
-      if (changed()) return errorResult(restart);
-      if (error instanceof ToolInputError) return errorResult(...error.lines);
-      return errorResult(
-        `${tool.name} failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+  const info = { name: "socials", version };
+  if (!changed) return createToolServer(info, socialsTools);
+  return createToolServer(info, socialsTools, {
+    refuse: () => (changed() ? restart : undefined),
   });
-  return server;
 }
