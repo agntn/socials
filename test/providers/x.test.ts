@@ -398,6 +398,7 @@ describe("syndication", () => {
     expect(seen[0]?.url).toBe(
       "https://cdn.syndication.twimg.com/tweet-result?id=1585341984679469056&token=3uchycv2wqc&lang=en",
     );
+    expect(post).not.toHaveProperty("isPreview");
     expect(post).toMatchObject({
       provider: "syndication",
       author: { handle: "elonmusk", id: "44196397", name: "Elon Musk" },
@@ -405,6 +406,22 @@ describe("syndication", () => {
       likes: 1222988,
       media: [{ type: "video" }],
     });
+  });
+
+  it("takes the whole note over the embed's teaser", async () => {
+    const body = JSON.stringify({
+      __typename: "Tweet",
+      id_str: "20",
+      user: { screen_name: "example" },
+      text: "First part https://t.co/example",
+      note_tweet: { id: "123", text: "First part and the rest." },
+    });
+    serve({ "tweet-result": { status: 200, body } });
+
+    const post = await getPost("20", { platform: "x", provider: "syndication" });
+
+    expect(post.text).toBe("First part and the rest.");
+    expect(post).not.toHaveProperty("isPreview");
   });
 
   it("reads an empty object as a missing post", async () => {

@@ -41,6 +41,27 @@ describe("the socials tools", () => {
     expect(answer.endsWith("\n\nEntering Twitter HQ – let that sink in!")).toBe(true);
   });
 
+  it("warns when X sends the note's id but keeps the rest of the text", async () => {
+    const preview = "First part https://t.co/example";
+    const body = JSON.stringify({
+      __typename: "Tweet",
+      id_str: "20",
+      user: { screen_name: "example" },
+      text: preview,
+      note_tweet: { id: "123" },
+    });
+    serve({ "tweet-result": { status: 200, body } });
+
+    const result = await invokeTool(postGetTool, {
+      post: "20",
+      platform: "x",
+      provider: "syndication",
+    });
+
+    expect(result.details).toMatchObject({ result: { text: preview, isPreview: true } });
+    expect(result.content.find((part) => part.type === "text")?.text).toContain("preview only");
+  });
+
   it("puts the structured result under `result`, where the AI SDK adapter can't collide with it", async () => {
     serve({ "/2/status/": "fxtwitter/status.json" });
 
