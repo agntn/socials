@@ -1,5 +1,6 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -35,6 +36,41 @@ async function connect(mode: Era, extra: Readonly<Record<string, string>>) {
     }),
   );
   return client;
+}
+
+const envelope = {
+  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+  "io.modelcontextprotocol/clientInfo": { name: "raw", version: "0" },
+  "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } },
+};
+
+/**
+ * Antigravity's opening: a 2026 discover, a notification without the envelope, a 2026 request.
+ * @param extra - Env on top of the clean one.
+ * @returns {Promise<unknown>} The result of that request.
+ */
+async function answerPastBareNotification(extra: Readonly<Record<string, string>>) {
+  const child = spawn(process.execPath, ["dist/cli.mjs", "mcp"], {
+    cwd: root,
+    env: { ...env, ...extra },
+    stdio: ["pipe", "pipe", "ignore"],
+  });
+  for (const message of [
+    { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: envelope } },
+    { jsonrpc: "2.0", method: "notifications/roots/list_changed", params: {} },
+    { jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: envelope } },
+  ]) {
+    child.stdin.write(`${JSON.stringify(message)}\n`);
+  }
+  try {
+    for await (const line of createInterface({ input: child.stdout })) {
+      const message = JSON.parse(line) as { id?: number; result?: unknown };
+      if (message.id === 2) return message.result;
+    }
+    throw new Error("The server hung up before answering tools/list");
+  } finally {
+    child.kill();
+  }
 }
 
 const builds = [
@@ -157,6 +193,15 @@ describe("socials CLI", () => {
           await client.close();
         }
       });
+
+      it.each(builds)(
+        "keeps a 2026 client on 2026 past a bare notification, from the $from",
+        async ({ extra }) => {
+          expect(await answerPastBareNotification(extra)).toMatchObject({
+            resultType: "complete",
+          });
+        },
+      );
 
       it.each(builds)(
         "still opens a 2025 client with initialize, from the $from",
