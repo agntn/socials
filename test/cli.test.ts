@@ -1,5 +1,15 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
@@ -215,6 +225,48 @@ describe("socials CLI", () => {
           }
         },
       );
+
+      it("refuses a pull that lands while src/ is still loading", async () => {
+        const checkout = mkdtempSync(join(tmpdir(), "socials-cli-"));
+        for (const entry of ["dist", "src", "package.json"]) {
+          cpSync(join(root, entry), join(checkout, entry), { recursive: true });
+        }
+        symlinkSync(join(root, "node_modules"), join(checkout, "node_modules"), "dir");
+        /** Loads before `src/mcp.ts` builds its check, and writes into `src/` like a pull. */
+        const version = join(checkout, "src/version.ts");
+        writeFileSync(
+          version,
+          `import { writeFileSync } from "node:fs";\nwriteFileSync(new URL("./pulled.ts", import.meta.url), "export {};\\n");\n${readFileSync(version, "utf8")}`,
+        );
+        const client = new Client({ name: "socials-cli-test", version: "1.0.0" });
+        await client.connect(
+          new StdioClientTransport({
+            command: process.execPath,
+            args: ["dist/cli.mjs", "mcp"],
+            cwd: checkout,
+            env,
+          }),
+        );
+        try {
+          expect(
+            await client.callTool({
+              name: "socials_providers",
+              arguments: { platform: "stackernews" },
+            }),
+          ).toMatchObject({
+            isError: true,
+            content: [
+              {
+                type: "text",
+                text: "src/ changed under this server, restart it to load the new code",
+              },
+            ],
+          });
+        } finally {
+          await client.close();
+          rmSync(checkout, { recursive: true, force: true });
+        }
+      });
     },
   );
 });
