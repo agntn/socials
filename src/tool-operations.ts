@@ -158,6 +158,7 @@ function header(post: Post): string[] {
       [who, fact("id", author.id)].filter(Boolean).join(" "),
       post.createdAt ?? "no date",
       `${post.platform} via ${post.provider}`,
+      post.isPreview ? "preview only" : undefined,
     ]),
     sanitizeLine(post.url),
     line([

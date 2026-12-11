@@ -58,6 +58,8 @@ export class Syndication extends Provider {
       throw new NotFoundError("syndication has no such post", { provider: this.name });
     }
     const handle = text(at(body, "user", "screen_name"));
+    const note = at(body, "note_tweet");
+    const noteText = string(at(note, "text"));
     return compact({
       platform: "x",
       provider: this.name,
@@ -69,7 +71,8 @@ export class Syndication extends Provider {
         name: string(at(body, "user", "name")),
         url: when(handle, `https://x.com/${handle}`),
       }),
-      text: text(at(body, "text")),
+      text: noteText ?? text(at(body, "text")),
+      isPreview: when(!noteText && string(at(note, "id")), true),
       createdAt: isoFromDate(at(body, "created_at")),
       replyToId: string(at(body, "in_reply_to_status_id_str")),
       replies: number(at(body, "conversation_count")),

@@ -62,6 +62,8 @@ export interface Post {
   author: PostAuthor;
   /** Plain text. HTML sources are flattened, Markdown sources stay as written. */
   text: string;
+  /** Set when the source gives us a preview and keeps the rest. */
+  isPreview?: boolean;
   /** Title of a submission, story or topic; a reply usually has none. */
   title?: string;
   /** ISO 8601, UTC. */
