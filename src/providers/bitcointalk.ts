@@ -319,7 +319,7 @@ export class Bitcointalk extends Provider {
     const body = block.indexOf('<div class="post"');
     if (!topic || !id || body === -1) return [];
     const html = innerDiv(block, body);
-    const posted = /\bon: ([^<]*)/u.exec(block.slice(0, body))?.[1] ?? "";
+    const posted = /\bon: (.*)/u.exec(block.slice(0, body))?.[1] ?? "";
     return [
       compact({
         platform: "bitcointalk",
