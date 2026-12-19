@@ -79,13 +79,13 @@ describe("the registry", () => {
   it("points a provider at another endpoint", async () => {
     const seen = serve({ "fx.example": "fxtwitter/status.json" });
 
-    await getPost("20", {
+    await getPost("1585341984679469056", {
       platform: "x",
       provider: "fxtwitter",
       config: { baseURL: "https://fx.example/" },
     });
 
-    expect(seen[0]?.url).toBe("https://fx.example/2/status/20");
+    expect(seen[0]?.url).toBe("https://fx.example/2/status/1585341984679469056");
   });
 });
 

@@ -475,6 +475,48 @@ describe("syndication", () => {
 });
 
 describe("x fallback", () => {
+  it.each([
+    {
+      provider: "fxtwitter",
+      route: "api.fxtwitter.com",
+      fixture: "fxtwitter/status.json",
+      returned: "1585341984679469056",
+    },
+    {
+      provider: "vxtwitter",
+      route: "api.vxtwitter.com",
+      fixture: "vxtwitter/status.json",
+      returned: "20",
+    },
+    {
+      provider: "syndication",
+      route: "tweet-result",
+      fixture: "syndication/tweet-media.json",
+      returned: "1585341984679469056",
+    },
+  ])("rejects a different post from $provider", async ({ provider, route, fixture, returned }) => {
+    serve({ [route]: fixture });
+
+    const lookup = getPost("1585341984679469057", { platform: "x", provider });
+    await expect(lookup).rejects.toBeInstanceOf(ResponseError);
+    await expect(lookup).rejects.toMatchObject({
+      provider,
+      message: `${provider} returned X post ${returned} instead of 1585341984679469057`,
+    });
+  });
+
+  it("keeps looking when the first source returns a different post", async () => {
+    serve({
+      "api.fxtwitter.com": "fxtwitter/status.json",
+      "api.vxtwitter.com": "vxtwitter/status.json",
+    });
+
+    await expect(getPost("https://x.com/jack/status/20")).resolves.toMatchObject({
+      provider: "vxtwitter",
+      id: "20",
+    });
+  });
+
   it("moves to the next source when the first one is down", async () => {
     const seen = serve({
       "api.fxtwitter.com": { status: 503 },

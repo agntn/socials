@@ -22,6 +22,7 @@ import type {
   PostRef,
   RequestOptions,
 } from "../core/types.ts";
+import { requestedPost } from "./x-post.ts";
 
 const MEDIA: Readonly<Record<string, PostMedia["type"]>> = {
   image: "photo",
@@ -66,7 +67,7 @@ export class VxTwitter extends Provider {
     const id = string(at(body, "tweetID"));
     if (!id) throw new NotFoundError("vxtwitter has no such post", { provider: this.name });
     const handle = text(at(body, "user_screen_name"));
-    return compact({
+    const post = compact({
       platform: "x",
       provider: this.name,
       id,
@@ -86,6 +87,7 @@ export class VxTwitter extends Provider {
       media: filled(toMedia(records(at(body, "media_extended")))),
       raw: when(options.raw, body),
     });
+    return requestedPost(ref.id, post);
   }
 
   override async getAccount(
