@@ -68,6 +68,17 @@ function flapped(error: unknown): error is NotFoundError {
   return error instanceof NotFoundError && error.statusCode === 404;
 }
 
+function onTimeline(
+  status: Readonly<Record<string, unknown>>,
+  owner: Readonly<AccountRef>,
+): boolean {
+  const repost = status["reposted_by"];
+  if (!repost && status["replying_to"]) return false;
+  const actor = repost ?? status["author"];
+  if (owner.id) return string(at(actor, "id")) === owner.id;
+  return text(at(actor, "screen_name")).toLowerCase() === owner.handle?.toLowerCase();
+}
+
 export class FxTwitter extends Provider {
   /**
    * Maps a v2 `status` object.
@@ -109,14 +120,23 @@ export class FxTwitter extends Provider {
    * Maps a timeline or search answer: `results` plus a cursor pair.
    *
    * @param body - The parsed answer.
-   * @param raw - Whether to keep each status on its post.
+   * @param options - Keep raw statuses and, for timelines, pick out the account's posts.
    * @returns {PostPage} The posts and the cursor for older ones.
    */
-  private toPage(body: unknown, raw?: boolean): PostPage {
-    const posts = records(at(body, "results")).map((status) => this.toPost(status, raw));
+  private toPage(
+    body: unknown,
+    options: { readonly raw?: boolean; readonly owner?: Readonly<AccountRef> },
+  ): PostPage {
+    const { owner, raw } = options;
+    const sent = records(at(body, "results"));
+    const posts: Post[] = [];
+    for (const status of sent) {
+      if (owner && !onTimeline(status, owner)) continue;
+      posts.push(this.toPost(status, raw));
+    }
     return compact({
       posts,
-      nextCursor: when(posts.length > 0, string(at(body, "cursor", "bottom"))),
+      nextCursor: when(sent.length > 0, string(at(body, "cursor", "bottom"))),
     });
   }
 
@@ -226,14 +246,22 @@ export class FxTwitter extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<PageOptions> = {},
   ): Promise<PostPage> {
-    const cursor = query({ cursor: options.cursor });
-    const byHandle = await this.timeline(`/${this.handle(ref)}/statuses${cursor}`, options);
-    if (!(byHandle instanceof NotFoundError)) return this.toPage(byHandle, options.raw);
+    /** FxTwitter returns 500 unless we ask for replies too. */
+    const params = query({ with_replies: "true", cursor: options.cursor });
+    const byHandle = await this.timeline(`/${this.handle(ref)}/statuses${params}`, options);
+    if (!(byHandle instanceof NotFoundError)) {
+      return this.toPage(byHandle, {
+        raw: options.raw,
+        owner: { platform: "x", handle: ref.handle },
+      });
+    }
     const { id } = await this.lookup(ref, options);
     const byId = id
-      ? await this.timeline(`/id:${encodeURIComponent(id)}/statuses${cursor}`, options)
+      ? await this.timeline(`/id:${encodeURIComponent(id)}/statuses${params}`, options)
       : byHandle;
-    if (!(byId instanceof NotFoundError)) return this.toPage(byId, options.raw);
+    if (!(byId instanceof NotFoundError)) {
+      return this.toPage(byId, { raw: options.raw, owner: { platform: "x", id } });
+    }
     throw new ResponseError(
       `@${ref.handle} exists, but fxtwitter answered HTTP 404 for its timeline. Try again`,
       { provider: this.name, cause: byId },
@@ -319,7 +347,7 @@ export class FxTwitter extends Provider {
         cause: error,
       });
     });
-    return this.toPage(body, options.raw);
+    return this.toPage(body, { raw: options.raw });
   }
 
   /**
