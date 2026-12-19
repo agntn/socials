@@ -151,7 +151,9 @@ describe("fxtwitter", () => {
 
     const page = await getAccountPosts("jack", { platform: "x", cursor: "abc" });
 
-    expect(seen[0]?.url).toBe("https://api.fxtwitter.com/2/profile/jack/statuses?cursor=abc");
+    expect(seen[0]?.url).toBe(
+      "https://api.fxtwitter.com/2/profile/jack/statuses?with_replies=true&cursor=abc",
+    );
     expect(page.posts).toHaveLength(3);
     expect(page.nextCursor).toMatch(/^DAAH/u);
   });
@@ -167,9 +169,9 @@ describe("fxtwitter", () => {
 
     expect(page.posts).toHaveLength(3);
     expect(seen.map(({ url }) => url)).toEqual([
-      "https://api.fxtwitter.com/2/profile/jack/statuses?cursor=abc",
+      "https://api.fxtwitter.com/2/profile/jack/statuses?with_replies=true&cursor=abc",
       "https://api.fxtwitter.com/2/profile/jack",
-      "https://api.fxtwitter.com/2/profile/id:12/statuses?cursor=abc",
+      "https://api.fxtwitter.com/2/profile/id:12/statuses?with_replies=true&cursor=abc",
     ]);
   });
 
@@ -194,19 +196,27 @@ describe("fxtwitter", () => {
   it("takes the id from vxtwitter when fxtwitter 404s the profile too", async () => {
     const seen = serve({
       "/2/profile/vite_js/statuses": { status: 404, body: TIMELINE_404 },
-      "/2/profile/id:1356332745895587841/statuses": "fxtwitter/statuses.json",
+      "/2/profile/id:1356332745895587841/statuses": {
+        status: 200,
+        body: JSON.stringify({
+          results: [
+            { id: "1", author: { id: "1356332745895587841" } },
+            { id: "2", author: { id: "1356332745895587842", screen_name: "vite_js" } },
+          ],
+        }),
+      },
       "/2/profile/vite_js": { status: 404, body: '{"code":404,"message":"User not found"}' },
       "api.vxtwitter.com/vite_js": "vxtwitter/user-snowflake.json",
     });
 
     const page = await getAccountPosts("vite_js", { platform: "x" });
 
-    expect(page.posts).toHaveLength(3);
+    expect(page.posts.map(({ id }) => id)).toEqual(["1"]);
     expect(seen.map(({ url }) => url)).toEqual([
-      "https://api.fxtwitter.com/2/profile/vite_js/statuses",
+      "https://api.fxtwitter.com/2/profile/vite_js/statuses?with_replies=true",
       "https://api.fxtwitter.com/2/profile/vite_js",
       "https://api.vxtwitter.com/vite_js",
-      "https://api.fxtwitter.com/2/profile/id:1356332745895587841/statuses",
+      "https://api.fxtwitter.com/2/profile/id:1356332745895587841/statuses?with_replies=true",
     ]);
   });
 
@@ -277,6 +287,34 @@ describe("fxtwitter", () => {
     await expect(fx.getAccountPosts?.({ platform: "x", handle: "jack" })).rejects.toMatchObject({
       name: "AbortError",
     });
+  });
+
+  it("keeps posts and reposts but drops replies and their parents", async () => {
+    const author = { id: "12", screen_name: "Jack" };
+    const other = { id: "34", screen_name: "other" };
+    const results = [
+      { id: "1", author: other },
+      { id: "2", author, replying_to: { status: "1" } },
+      { id: "3", author },
+      { id: "4", author: other, reposted_by: author },
+      { id: "5", author, reposted_by: other },
+    ];
+    serve({ "/statuses": { status: 200, body: JSON.stringify({ results }) } });
+
+    const page = await getAccountPosts("jack", { platform: "x", raw: true });
+
+    expect(page.posts.map(({ id }) => id)).toEqual(["3", "4"]);
+    expect(page.posts[1]?.raw).toEqual(results[3]);
+  });
+
+  it("keeps the cursor when every post on the page is a reply", async () => {
+    const results = [{ id: "2", author: { screen_name: "jack" }, replying_to: { status: "1" } }];
+    const body = JSON.stringify({ results, cursor: { bottom: "older" } });
+    serve({ "/statuses": { status: 200, body } });
+
+    const page = await getAccountPosts("jack", { platform: "x" });
+
+    expect(page).toEqual({ posts: [], nextCursor: "older" });
   });
 
   it("ends an empty timeline without asking about the account", async () => {
