@@ -149,8 +149,7 @@ export class FxTwitter extends Provider {
   }
 
   /**
-   * Fetches the chain up to a status, then everyone's replies under it.
-   * The last page comes back empty and still carries a cursor.
+   * Fetches the chain and the replies FxTwitter returns. Even an empty page can carry a cursor.
    *
    * @param ref - Any status of the thread.
    * @param options - `cursor` for more replies, `newestFirst` to rank them by time, not likes.

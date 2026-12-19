@@ -101,7 +101,7 @@ Link: https://motherboard.vice.com/en_us/article/kzpqzz/heres-the-solution-to-th
 Next: the same query, provider hnalgolia, with cursor "1"
 ```
 
-The last line is the next call. Pass that cursor with `--cursor` and the provider with `--provider`. A cursor only works where it was issued. `End of list.` means you have it all.
+The last line is the next call. Pass that cursor with `--cursor` and the provider with `--provider`. A cursor only works where it was issued. `End of list.` means the provider has no next page.
 
 A bare id needs `--platform`. A URL doesn't. Use `-n` for the limit, `--newest-first` on a thread, and `--json` for the record instead of text. See `socials <command> --help`.
 
@@ -149,7 +149,9 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `hackernews`  | Hacker News  | ✓    |        | ✓       | ✓             |        | The official Firebase API                   |
 | `hnalgolia`   | Hacker News  | ✓    | ✓      | ✓       | ✓             | ✓      | HN Search, with whole comment trees         |
 
-Fallback walks this order within a platform. An X thread gives you the chain and everyone's replies under it. The old gap is gone. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
+Fallback walks this order within a platform. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
+
+Missing a reply on X? `thread` shows the replies FxTwitter returns. Try `post` with the reply's URL.
 
 Reddit's feeds allow about one request every half minute. Past that you get a `RateLimitError` with `retryAfter`, or the archive answers instead. FxTwitter sometimes says 404 for an account that exists. That's what the second proxy is for.
 
