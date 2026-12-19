@@ -15,6 +15,7 @@ import {
   when,
 } from "../core/text.ts";
 import type { Post, PostMedia, PostRef, RequestOptions } from "../core/types.ts";
+import { requestedPost } from "./x-post.ts";
 
 const MEDIA: Readonly<Record<string, PostMedia["type"]>> = {
   photo: "photo",
@@ -60,7 +61,7 @@ export class Syndication extends Provider {
     const handle = text(at(body, "user", "screen_name"));
     const note = at(body, "note_tweet");
     const noteText = string(at(note, "text"));
-    return compact({
+    const post = compact({
       platform: "x",
       provider: this.name,
       id,
@@ -80,5 +81,6 @@ export class Syndication extends Provider {
       media: filled(toMedia(records(at(body, "mediaDetails")))),
       raw: when(options.raw, body),
     });
+    return requestedPost(ref.id, post);
   }
 }

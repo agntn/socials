@@ -66,7 +66,7 @@ describe("the socials tools", () => {
     serve({ "/2/status/": "fxtwitter/status.json" });
 
     const result = await invokeTool(postGetTool, {
-      post: "20",
+      post: "1585341984679469056",
       platform: "x",
       provider: "fxtwitter",
     });
@@ -131,11 +131,15 @@ describe("the socials tools", () => {
       newestFirst: false,
     }).catch(() => undefined);
     await postGetTool.execute(
-      { post: "https://x.com/jack/status/20", platform: "" as never, provider: "" },
+      {
+        post: "https://x.com/elonmusk/status/1585341984679469056",
+        platform: "" as never,
+        provider: "",
+      },
       {},
     );
 
-    expect(seen.at(-1)?.url).toBe("https://api.fxtwitter.com/2/status/20");
+    expect(seen.at(-1)?.url).toBe("https://api.fxtwitter.com/2/status/1585341984679469056");
   });
 
   it("strips terminal control sequences out of what a stranger posted", async () => {

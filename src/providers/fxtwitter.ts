@@ -37,6 +37,7 @@ import type {
   ThreadOptions,
   ThreadRef,
 } from "../core/types.ts";
+import { requestedPost } from "./x-post.ts";
 
 const MEDIA: Readonly<Record<string, PostMedia["type"]>> = {
   photo: "photo",
@@ -124,7 +125,7 @@ export class FxTwitter extends Provider {
     options: Readonly<RequestOptions> = {},
   ): Promise<Post> {
     const body = await this.json(`${this.baseURL}/2/status/${encodeURIComponent(ref.id)}`, options);
-    return this.toPost(at(body, "status"), options.raw);
+    return requestedPost(ref.id, this.toPost(at(body, "status"), options.raw));
   }
 
   /**
