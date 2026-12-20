@@ -5,7 +5,7 @@
 
 import { query } from "../core/client.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { Provider } from "../core/provider.ts";
+import { checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -211,6 +211,7 @@ export class HnAlgolia extends Provider {
     search: Readonly<SearchQuery>,
     options: Readonly<PageOptions> = {},
   ): Promise<PostPage> {
+    checkSearchFilters(search, this.name);
     const params = { query: search.text, tags: "(story,comment)" };
     return this.search("search", { params, options });
   }

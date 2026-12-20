@@ -138,8 +138,16 @@ export interface Account {
 export interface SearchQuery {
   platform: Platform;
   text: string;
-  /** Keep to one subreddit, board or territory, where the source can. */
+  /** Keep a Reddit search inside one subreddit. */
   community?: string;
+  /** Bitcointalk username, not the numeric forum id. */
+  author?: string;
+  /** Include posts at this UTC instant and later (ISO 8601 with Z). */
+  since?: string;
+  /** Stop just before this UTC instant (ISO 8601 with Z). */
+  until?: string;
+  /** Start with the earliest Bitcointalk match. */
+  oldestFirst?: boolean;
 }
 
 /** Per-call transport settings. */

@@ -5,7 +5,7 @@
 
 import { query } from "../core/client.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { Provider } from "../core/provider.ts";
+import { checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -36,31 +36,92 @@ const LIMITS = { fallback: 20, max: 100 } as const;
 
 const ORIGIN = "https://bitcointalk.org/index.php";
 
-/** Where a slice starts, as query parameters, and which post the cursor already returned. */
-interface Window {
-  readonly params: Readonly<Record<string, string | number | undefined>>;
-  readonly seen: string | undefined;
+type Filter = Readonly<Record<string, string | undefined>>;
+
+function instant(value: string | undefined, field: string): string | undefined {
+  if (value === undefined) return undefined;
+  const time = Date.parse(value);
+  const iso = Number.isFinite(time) ? new Date(time).toISOString() : undefined;
+  if (
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/u.test(value) ||
+    !iso?.startsWith(value.slice(0, 19))
+  ) {
+    throw new InvalidReferenceError(`${field} needs a UTC timestamp like 2010-01-01T00:00:00Z`);
+  }
+  return iso;
 }
 
-/**
- * Translates a cursor into the archive's paging parameters.
- *
- * Newest first pages by `last`, the id to continue below. Oldest first has only `after_date`,
- * which includes the post at that instant, so that cursor carries the post's id to drop it again
- * and the request asks for one more.
- *
- * @param ascending - Whether the list runs oldest first.
- * @param cursor - `nextCursor` of an earlier slice.
- * @param limit - How many posts the caller wants.
- * @returns {Window} The parameters, and the id to skip.
- */
-function windowOf(ascending: boolean, cursor: string | undefined, limit: number): Window {
+function searchFilter(search: Readonly<SearchQuery>): Filter {
+  const author = search.author?.trim();
+  if (author === "") throw new InvalidReferenceError("Give a Bitcointalk username for author");
+  const since = instant(search.since, "since");
+  const until = instant(search.until, "until");
+  if (since && until && since >= until) throw new InvalidReferenceError("since must precede until");
+  return {
+    content: search.text,
+    author,
+    after_date: since,
+    /** Ninjastic includes both endpoints. */
+    before_date: until && new Date(Date.parse(until) - 1).toISOString(),
+    order: search.oldestFirst ? "ASC" : undefined,
+  };
+}
+
+function searchPosition(filter: Filter, cursor: string | undefined) {
+  const filtered =
+    filter["author"] || filter["after_date"] || filter["before_date"] || filter["order"];
+  const prefix = filtered ? `njs:${JSON.stringify(filter)}:` : "";
+  if (cursor === undefined) return { prefix, position: undefined };
+  const position = cursor.slice(prefix.length);
+  if (!cursor.startsWith(prefix) || !validPosition(filter, position)) {
+    throw new InvalidReferenceError(
+      "Repeat the same Bitcointalk search and filters with this cursor",
+    );
+  }
+  return { prefix, position };
+}
+
+function validPosition(filter: Filter, position: string): boolean {
+  if (!filter["order"]) return /^\d+$/u.test(position);
+  const match = /^([^~]+)~\d+(?:,\d+)*$/u.exec(position);
+  const date = instant(match?.[1], "cursor");
+  if (!date) return false;
+  const since = filter["after_date"];
+  const before = filter["before_date"];
+  return (!since || date >= since) && (!before || date <= before);
+}
+
+function windowOf(filter: Filter, options: Readonly<PageOptions>) {
+  const limit = clampLimit(options.limit, LIMITS);
+  const ascending = filter["order"] === "ASC";
+  const { cursor } = options;
   if (!ascending) {
     const last = cursor !== undefined && /^\d+$/u.test(cursor) ? cursor : undefined;
-    return { params: { last, limit }, seen: undefined };
+    return { params: { last, limit }, limit, seen: undefined };
   }
-  const [, since, seen] = /^(\d{4}-[\d:.TZ-]+)~(\d+)$/u.exec(cursor ?? "") ?? [];
-  return { params: { after_date: since, limit: since ? limit + 1 : limit }, seen };
+  const [, date, ids] = /^(\d{4}-[\d:.TZ-]+)~(\d+(?:,\d+)*)$/u.exec(cursor ?? "") ?? [];
+  /** after_date includes every post tied at the page boundary. */
+  const seen = new Set(ids?.split(","));
+  return {
+    params: { after_date: date ?? filter["after_date"], limit: limit + seen.size },
+    limit,
+    seen,
+  };
+}
+
+function nextPosition(
+  posts: readonly Post[],
+  seen: ReadonlySet<string> | undefined,
+  start?: string,
+) {
+  const tail = posts.at(-1);
+  if (!seen || !tail) return tail?.id;
+  if (!tail.createdAt) return undefined;
+  const ids = tail.createdAt === start ? [...seen] : [];
+  for (const post of posts) {
+    if (post.createdAt === tail.createdAt) ids.push(post.id);
+  }
+  return `${tail.createdAt}~${ids.join(",")}`;
 }
 
 export class Ninjastic extends Provider {
@@ -100,31 +161,24 @@ export class Ninjastic extends Provider {
   /**
    * Requests a slice of `/posts` under one filter.
    *
-   * @param filter - The filter and, for a topic, the sort order.
+   * @param filter - Match and sort order.
    * @param options - Window; see {@link windowOf} for what the cursor holds.
    * @returns {Promise<PostPage>} The posts, the cursor and the size of the whole match.
    */
-  private async list(
-    filter: Readonly<Record<string, string | undefined>>,
-    options: Readonly<PageOptions>,
-  ): Promise<PostPage> {
-    const limit = clampLimit(options.limit, LIMITS);
-    const ascending = filter["order"] === "ASC";
-    const { params, seen } = windowOf(ascending, options.cursor, limit);
+  private async list(filter: Filter, options: Readonly<PageOptions>): Promise<PostPage> {
+    const { params, seen, limit } = windowOf(filter, options);
     const body = await this.json(
       `${this.baseURL}/posts${query({ ...filter, ...params })}`,
       options,
     );
     const posts = records(at(body, "data", "posts"))
       .flatMap((item) => this.toPost(item, options.raw))
-      .filter((post) => post.id !== seen)
+      .filter((post) => !seen?.has(post.id))
       .slice(0, limit);
-    const tail = posts.at(-1);
-    const next = ascending ? `${tail?.createdAt}~${tail?.id}` : tail?.id;
     return compact({
       posts,
       total: number(at(body, "data", "total_results")),
-      nextCursor: when(posts.length >= limit, next),
+      nextCursor: posts.length >= limit ? nextPosition(posts, seen, params.after_date) : undefined,
     });
   }
 
@@ -198,7 +252,12 @@ export class Ninjastic extends Provider {
     search: Readonly<SearchQuery>,
     options: Readonly<PageOptions> = {},
   ): Promise<PostPage> {
-    return this.list({ content: search.text }, options);
+    checkSearchFilters(search, this.name);
+    const filter = searchFilter(search);
+    const { prefix, position } = searchPosition(filter, options.cursor);
+    const page = await this.list(filter, { ...options, cursor: position });
+    if (page.nextCursor) page.nextCursor = prefix + page.nextCursor;
+    return page;
   }
 
   /**

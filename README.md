@@ -105,6 +105,12 @@ The last line is the next call. Pass that cursor with `--cursor` and the provide
 
 A bare id needs `--platform`. A URL doesn't. Use `-n` for the limit, `--newest-first` on a thread, and `--json` for the record instead of text. See `socials <command> --help`.
 
+```bash
+socials search --platform bitcointalk --author satoshi --since 2009-01-01T00:00:00Z --until 2010-01-01T00:00:00Z --oldest-first bitcoin
+```
+
+That's all of 2009. Midnight belongs to the next year. `searchPosts` takes `author`, `since`, `until` and `oldestFirst` on Bitcointalk. Repeat the same search with `cursor` for the next page. Unsupported filters now raise an error, including `community` outside Reddit.
+
 ## 🧠 Library
 
 ```ts

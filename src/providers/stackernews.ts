@@ -1,7 +1,7 @@
 /** Stacker News through its own GraphQL endpoint, the one the site itself calls. No key for reads. */
 
 import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
-import { Provider } from "../core/provider.ts";
+import { checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -205,6 +205,7 @@ export class StackerNews extends Provider {
     search: Readonly<SearchQuery>,
     options: Readonly<PageOptions> = {},
   ): Promise<PostPage> {
+    checkSearchFilters(search, this.name);
     const variables = { q: search.text, cursor: options.cursor };
     const data = await this.graphql("search", { variables, options });
     return this.toPage(at(data, "search"), options.raw);

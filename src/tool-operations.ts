@@ -10,7 +10,7 @@ import { sanitizeLine, sanitizeText } from "@agntn/tools";
 import { getAccount, getAccountPosts, getPost, getThread, searchPosts } from "./core/operations.ts";
 import { isPlatform } from "./core/refs.ts";
 import { environmentKey, listProviders } from "./core/registry.ts";
-import type { Account, Platform, Post, PostPage, Thread } from "./core/types.ts";
+import type { Account, Platform, Post, PostPage, SearchQuery, Thread } from "./core/types.ts";
 
 /** Text for the model plus the structured result, shared by every tool surface. */
 export interface ToolResult<Result> {
@@ -316,12 +316,21 @@ export async function accountPosts(
  * @returns {Promise<ToolResult<PostPage>>} A slice of the matches.
  */
 export async function postSearch(
-  args: Readonly<CommonArguments & { query: string; platform: string; community?: string }>,
+  args: Readonly<
+    CommonArguments & { query: string; platform: string } & Omit<SearchQuery, "text" | "platform">
+  >,
 ): Promise<ToolResult<PostPage>> {
   const { platform, ...options } = routing(args);
   if (!platform) throw new Error("Search needs a platform");
-  const community = given(args.community);
-  const result = await searchPosts(args.query, { ...options, platform, community });
+  const result = await searchPosts(args.query, {
+    ...options,
+    platform,
+    community: given(args.community),
+    author: given(args.author),
+    since: given(args.since),
+    until: given(args.until),
+    oldestFirst: given(args.oldestFirst),
+  });
   return answer(describePage(result, `the same query${issuer(result)}`), result);
 }
 

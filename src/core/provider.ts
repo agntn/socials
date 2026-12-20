@@ -1,6 +1,7 @@
 /** What a provider is: one concrete source serving some operations on some platforms. */
 
 import { requestJSON, requestText, type ClientRequest } from "./client.ts";
+import { InvalidReferenceError } from "./errors.ts";
 import type {
   Account,
   AccountPostsOptions,
@@ -19,6 +20,23 @@ import type {
   ThreadOptions,
   ThreadRef,
 } from "./types.ts";
+
+/**
+ * A provider that drops a filter answers a different question.
+ * @param search - Filters requested by the caller.
+ * @param provider - Source about to run the search.
+ */
+export function checkSearchFilters(search: Readonly<SearchQuery>, provider: string): void {
+  if (search.community !== undefined && provider !== "redditrss") {
+    throw new InvalidReferenceError(`${provider} can't search by community`, { provider });
+  }
+  if (provider === "ninjastic") return;
+  for (const key of ["author", "since", "until", "oldestFirst"] as const) {
+    if (search[key] !== undefined && search[key] !== false) {
+      throw new InvalidReferenceError(`${provider} doesn't support ${key} in search`, { provider });
+    }
+  }
+}
 
 /** What the registry answers about a provider without loading its module. */
 export interface ProviderMeta {

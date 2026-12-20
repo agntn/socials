@@ -214,6 +214,26 @@ export const postSearchTool = defineTool({
     {
       query: Type.String({ description: "Text to search for", minLength: 1, maxLength: 512 }),
       platform: Type.Enum([...PLATFORMS], { description: "Platform to search" }),
+      author: Type.Optional(
+        Type.String({ description: "Bitcointalk username, not a user id", maxLength: 128 }),
+      ),
+      since: Type.Optional(
+        Type.String({
+          description:
+            "Include Bitcointalk posts from this UTC timestamp, e.g. 2010-01-01T00:00:00Z",
+          maxLength: 24,
+        }),
+      ),
+      until: Type.Optional(
+        Type.String({
+          description:
+            "Only Bitcointalk posts before this UTC timestamp, e.g. 2011-01-01T00:00:00Z",
+          maxLength: 24,
+        }),
+      ),
+      oldestFirst: Type.Optional(
+        Type.Boolean({ description: "Start with the oldest Bitcointalk matches" }),
+      ),
       community: Type.Optional(
         Type.String({
           description: "Subreddit name without r/, to keep a Reddit search inside it",

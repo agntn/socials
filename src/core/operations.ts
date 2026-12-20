@@ -14,6 +14,7 @@ import type {
   PostRef,
   ProviderConfig,
   RequestOptions,
+  SearchQuery,
   Thread,
   ThreadOptions,
   ThreadRef,
@@ -134,11 +135,8 @@ export async function getAccountPosts(
 }
 
 /** Search needs its platform spelled out: text alone doesn't say where to look. */
-export interface SearchOptions extends PageOptions, Omit<RouteOptions, "platform"> {
-  platform: Platform;
-  /** Keep to one subreddit, where the source can. */
-  community?: string;
-}
+export interface SearchOptions
+  extends PageOptions, Omit<RouteOptions, "platform">, Omit<SearchQuery, "text"> {}
 
 /**
  * Searches posts by text on one platform.
@@ -151,13 +149,17 @@ export async function searchPosts(
   text: string,
   options: Readonly<SearchOptions>,
 ): Promise<PostPage> {
-  const { platform, community } = options;
+  const { platform, community, author, since, until, oldestFirst } = options;
   return run(
     { platform, capability: "search", provider: options.provider },
     (provider) => {
       const operation = provider[OPERATIONS.search];
       if (!operation) throw new UnsupportedOperationError(provider.name, "search", platform);
-      return operation.call(provider, { platform, text, community }, options);
+      return operation.call(
+        provider,
+        { platform, text, community, author, since, until, oldestFirst },
+        options,
+      );
     },
     options.config,
   );
