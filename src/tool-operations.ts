@@ -331,7 +331,10 @@ export async function postSearch(
     until: given(args.until),
     oldestFirst: given(args.oldestFirst),
   });
-  return answer(describePage(result, `the same query${issuer(result)}`), result);
+  return answer(
+    describePage(result, `the same query, filters and sort order${issuer(result)}`),
+    result,
+  );
 }
 
 /** One provider as the listing tool reports it. */

@@ -200,7 +200,7 @@ export const postSearchTool = defineTool({
   snippet: "Use socials_post_search to search posts on one social platform.",
   guidelines: [
     "Search one platform per call; repeat the call for another.",
-    "Follow the `Next:` line with the same provider for more matches.",
+    "Keep the query, filters and sort order. Use the provider and cursor from `Next:`.",
   ],
   effect: "read",
   openWorld: true,

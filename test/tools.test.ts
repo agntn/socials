@@ -166,6 +166,19 @@ describe("the socials tools", () => {
     });
   });
 
+  it("says which search options to keep with a cursor", async () => {
+    serve({ "/posts?": "ninjastic/search.json" });
+    const answer = await text(postSearchTool, {
+      platform: "bitcointalk",
+      query: "puzzle",
+      oldestFirst: true,
+      limit: 1,
+    });
+    expect(answer).toContain(
+      "Next: the same query, filters and sort order, provider ninjastic, with cursor",
+    );
+  });
+
   it("cuts a long post in a list and counts what is missing", async () => {
     serve({ "/api/graphql": "stackernews/search.json" });
     const long = "PART I: ".padEnd(5000, "x");
