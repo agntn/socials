@@ -81,11 +81,14 @@ function searchPosition(filter: Filter, cursor: string | undefined) {
   return { prefix, position };
 }
 
+const ASCENDING_POSITION = /^(\d{4}-[\d:.TZ-]+)?~(\d+(?:,\d+)*)$/u;
+
 function validPosition(filter: Filter, position: string): boolean {
   if (!filter["order"]) return /^\d+$/u.test(position);
-  const match = /^([^~]+)~\d+(?:,\d+)*$/u.exec(position);
-  const date = instant(match?.[1], "cursor");
-  if (!date) return false;
+  const match = ASCENDING_POSITION.exec(position);
+  if (!match) return false;
+  const date = instant(match[1], "cursor");
+  if (!date) return true;
   const since = filter["after_date"];
   const before = filter["before_date"];
   return (!since || date >= since) && (!before || date <= before);
@@ -99,7 +102,7 @@ function windowOf(filter: Filter, options: Readonly<PageOptions>) {
     const last = cursor !== undefined && /^\d+$/u.test(cursor) ? cursor : undefined;
     return { params: { last, limit }, limit, seen: undefined };
   }
-  const [, date, ids] = /^(\d{4}-[\d:.TZ-]+)~(\d+(?:,\d+)*)$/u.exec(cursor ?? "") ?? [];
+  const [, date, ids] = ASCENDING_POSITION.exec(cursor ?? "") ?? [];
   /** after_date includes every post tied at the page boundary. */
   const seen = new Set(ids?.split(","));
   return {
@@ -115,13 +118,15 @@ function nextPosition(
   start?: string,
 ) {
   const tail = posts.at(-1);
-  if (!seen || !tail) return tail?.id;
-  if (!tail.createdAt) return undefined;
-  const ids = tail.createdAt === start ? [...seen] : [];
+  if (!tail) return undefined;
+  if (!seen) return tail.id;
+  /** Without a tail date, replay the same window and skip the whole page by id. */
+  const boundary = tail.createdAt ?? start;
+  const ids = boundary === start ? [...seen] : [];
   for (const post of posts) {
-    if (post.createdAt === tail.createdAt) ids.push(post.id);
+    if (!tail.createdAt || post.createdAt === boundary) ids.push(post.id);
   }
-  return `${tail.createdAt}~${ids.join(",")}`;
+  return `${boundary ?? ""}~${ids.join(",")}`;
 }
 
 export class Ninjastic extends Provider {

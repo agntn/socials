@@ -274,6 +274,29 @@ describe("ninjastic", () => {
     expect(seen).toHaveLength(3);
   });
 
+  it.each([undefined, "2010-01-01T00:00:00.000Z"])(
+    "continues past an undated match from %s",
+    async (since) => {
+      const posts = [
+        { post_id: 1, topic_id: 42 },
+        { post_id: 2, topic_id: 42, date: "2010-01-02T00:00:00Z" },
+      ];
+      const seen = serve({
+        "/posts?": posts.map((_, index) => ({
+          status: 200,
+          body: JSON.stringify({ data: { total_results: 2, posts: posts.slice(0, index + 1) } }),
+        })),
+      });
+      const options = { platform: "bitcointalk", since, oldestFirst: true, limit: 1 } as const;
+      const first = await searchPosts("test", options);
+      const second = await searchPosts("test", { ...options, cursor: first.nextCursor });
+      expect(second.posts.map((post) => post.id)).toEqual(["2"]);
+      const params = new URL(seen[1]!.url).searchParams;
+      expect(params.get("after_date")).toBe(since ?? null);
+      expect(params.get("limit")).toBe("2");
+    },
+  );
+
   it("keeps the lower bound on newest-first searches", async () => {
     const seen = serve({
       "/posts?": {
