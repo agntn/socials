@@ -110,6 +110,15 @@ describe("the socials tools", () => {
     });
   });
 
+  it("warns when the middle of a numbered X thread comes back alone", async () => {
+    const status = { id: "20", author: { screen_name: "writer" }, text: "2/3" };
+    serve({ "/2/conversation/20": { status: 200, body: JSON.stringify({ status }) } });
+
+    const answer = await text(threadGetTool, { platform: "x", thread: "20" });
+
+    expect(answer).toContain("Numbering suggests 3 parts. On this page: 2.");
+  });
+
   it("ends a slice with the call that fetches the next one", async () => {
     serve({ "topic=5218972": "bitcointalk/topic.html" });
 

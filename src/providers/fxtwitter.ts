@@ -70,6 +70,45 @@ function flapped(error: unknown): error is NotFoundError {
   return error instanceof NotFoundError && error.statusCode === 404;
 }
 
+function partNumber(value: string) {
+  const markers = /(?:^|[\s([])([1-9]\d*)\/([1-9]\d*)(?=$|[\s)\].,:;!?])/gu;
+  const text = value.trim();
+  for (const match of text.matchAll(markers)) {
+    const end = match.index + match[0].length;
+    if (
+      match.index > 0 &&
+      !/[([]/u.test(match[0]) &&
+      !/^(?:[:)\]]|[.!?]?$)/u.test(text.slice(end))
+    ) {
+      continue;
+    }
+    const part = Number(match[1]);
+    const total = Number(match[2]);
+    if (Number.isSafeInteger(total) && part <= total) return { part, total };
+  }
+  return undefined;
+}
+
+type NumberedPost = { readonly author: Readonly<PostAuthor>; readonly text: string };
+
+function gaps(posts: readonly NumberedPost[]): Thread["incomplete"] {
+  let expected = 0;
+  let author = "";
+  const seen = new Set<number>();
+  for (const post of posts) {
+    const marker = partNumber(post.text);
+    if (!marker || marker.total < expected) continue;
+    const handle = post.author.handle.toLowerCase();
+    if (marker.total > expected) {
+      expected = marker.total;
+      author = handle;
+      seen.clear();
+    }
+    if (handle === author) seen.add(marker.part);
+  }
+  return seen.size < expected ? { expected, seen: [...seen].sort((a, b) => a - b) } : undefined;
+}
+
 function toAuthor(user: unknown): PostAuthor {
   return compact({
     handle: text(at(user, "screen_name")),
@@ -190,14 +229,18 @@ export class FxTwitter extends Provider {
     const body = await this.json(`${this.baseURL}${path}`, options);
     const focal = this.toPost(at(body, "status"), options.raw);
     const sent = records(at(body, "replies"));
-    const [root, ...chain] = options.cursor ? [] : this.chain(body, focal, options.raw);
+    const replies = this.statuses(sent, options.raw);
+    const posts = options.cursor ? replies : this.chain(body, focal, options.raw).concat(replies);
+    const incomplete = gaps(posts);
+    const root = options.cursor ? undefined : posts.shift();
     return compact({
       platform: "x",
       provider: this.name,
       id: focal.id,
       url: focal.url,
       root,
-      posts: [...chain, ...this.statuses(sent, options.raw)],
+      posts,
+      incomplete,
       nextCursor: when(sent.length > 0, string(at(body, "cursor", "bottom"))),
     });
   }

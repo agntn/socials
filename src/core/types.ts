@@ -109,6 +109,8 @@ export interface Thread extends PostPage {
   title?: string;
   /** The opening post. Absent when a later slice of a long topic no longer carries it. */
   root?: Post;
+  /** The author's numbering suggests gaps on this page. */
+  incomplete?: { expected: number; seen: number[] };
 }
 
 /** One account. */
