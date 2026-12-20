@@ -295,9 +295,12 @@ export async function accountGet(
  * @returns {Promise<ToolResult<PostPage>>} A slice of the account's posts.
  */
 export async function accountPosts(
-  args: Readonly<CommonArguments & { account: string }>,
+  args: Readonly<CommonArguments & { account: string; includeReplies?: boolean }>,
 ): Promise<ToolResult<PostPage>> {
-  const result = await getAccountPosts(args.account, routing(args));
+  const result = await getAccountPosts(args.account, {
+    ...routing(args),
+    includeReplies: given(args.includeReplies),
+  });
   return answer(describePage(result, `the same account${issuer(result)}`), result);
 }
 

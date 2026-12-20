@@ -29,6 +29,15 @@ describe("the socials tools", () => {
     expect(schema.enum).toEqual([...platforms]);
   });
 
+  it("shows replies written by the requested X handle only on request", async () => {
+    const results = [{ id: "2", author: { screen_name: "Jack" }, replying_to: { status: "1" } }];
+    serve({ "/statuses": { status: 200, body: JSON.stringify({ results }) } });
+    const args = { account: "jack", platform: "x" };
+
+    expect(await text(accountPostsTool, args)).not.toContain("reply to 1");
+    expect(await text(accountPostsTool, { ...args, includeReplies: true })).toContain("reply to 1");
+  });
+
   it("keeps the original author next to the account that reposted on X", async () => {
     serve({ "/2/profile/jack/statuses": "fxtwitter/statuses.json" });
 

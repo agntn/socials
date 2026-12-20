@@ -157,6 +157,12 @@ export interface PageOptions extends RequestOptions {
   cursor?: string;
 }
 
+/** Page options for an account timeline. */
+export interface AccountPostsOptions extends PageOptions {
+  /** Include replies the account wrote on X. Off by default. */
+  includeReplies?: boolean;
+}
+
 /** Page options for a thread. */
 export interface ThreadOptions extends PageOptions {
   /** Start from the latest posts and walk back, where the source can. */

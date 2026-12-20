@@ -5,6 +5,7 @@ import { parseAccountRef, parsePostRef, parseThreadRef } from "./refs.ts";
 import { run } from "./resolve.ts";
 import type {
   Account,
+  AccountPostsOptions,
   AccountRef,
   PageOptions,
   Platform,
@@ -17,7 +18,7 @@ import type {
   ThreadOptions,
   ThreadRef,
 } from "./types.ts";
-import { UnsupportedOperationError } from "./errors.ts";
+import { SocialsError, UnsupportedOperationError } from "./errors.ts";
 
 /** Where a call goes, on top of what it asks for. */
 export interface RouteOptions {
@@ -113,9 +114,12 @@ export async function getAccount(
  */
 export async function getAccountPosts(
   input: string | Readonly<AccountRef>,
-  options: Readonly<PageOptions & RouteOptions> = {},
+  options: Readonly<AccountPostsOptions & RouteOptions> = {},
 ): Promise<PostPage> {
   const ref = parseAccountRef(input, options.platform);
+  if (options.includeReplies && ref.platform !== "x") {
+    throw new SocialsError("includeReplies is only available on X timelines");
+  }
   return run(
     { platform: ref.platform, capability: "accountPosts", provider: options.provider },
     (provider) => {

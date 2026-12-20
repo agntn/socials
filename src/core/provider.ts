@@ -3,6 +3,7 @@
 import { requestJSON, requestText, type ClientRequest } from "./client.ts";
 import type {
   Account,
+  AccountPostsOptions,
   AccountRef,
   PageOptions,
   Platform,
@@ -147,7 +148,10 @@ export interface Provider {
   getAccount?(ref: Readonly<AccountRef>, options?: Readonly<RequestOptions>): Promise<Account>;
 
   /** List what an account posted, newest first. */
-  getAccountPosts?(ref: Readonly<AccountRef>, options?: Readonly<PageOptions>): Promise<PostPage>;
+  getAccountPosts?(
+    ref: Readonly<AccountRef>,
+    options?: Readonly<AccountPostsOptions>,
+  ): Promise<PostPage>;
 
   /** Search posts by text. */
   searchPosts?(query: Readonly<SearchQuery>, options?: Readonly<PageOptions>): Promise<PostPage>;

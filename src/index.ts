@@ -24,6 +24,7 @@ export type { FailureDetails, ProviderAttempt } from "./core/errors.ts";
 export { capabilities, platforms } from "./core/types.ts";
 export type {
   Account,
+  AccountPostsOptions,
   AccountRef,
   PageOptions,
   Platform,
