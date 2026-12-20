@@ -183,14 +183,17 @@ export class Ninjastic extends Provider {
       `${this.baseURL}/posts${query({ ...filter, ...params })}`,
       options,
     );
-    const posts = records(at(body, "data", "posts"))
+    const matches = records(at(body, "data", "posts"));
+    const fresh = matches
       .flatMap((item) => this.toPost(item, options.raw))
-      .filter((post) => !seen?.has(post.id))
-      .slice(0, limit);
+      .filter((post) => !seen?.has(post.id));
+    const posts = fresh.length > limit ? fresh.slice(0, limit) : fresh;
+    const total = number(at(body, "data", "total_results"));
+    const hasMore = fresh.length > limit || (fresh.length === limit && matches.length !== total);
     return compact({
       posts,
-      total: number(at(body, "data", "total_results")),
-      nextCursor: posts.length >= limit ? nextPosition(posts, seen, params.after_date) : undefined,
+      total,
+      nextCursor: hasMore ? nextPosition(posts, seen, params.after_date) : undefined,
     });
   }
 

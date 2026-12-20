@@ -223,6 +223,18 @@ describe("ninjastic", () => {
     await expect(getAccount("zz_nope", { platform: "bitcointalk" })).rejects.toThrow(NotFoundError);
   });
 
+  it.each([false, true])("stops at the only match (oldestFirst: %s)", async (oldestFirst) => {
+    const posts = [{ post_id: 29, topic_id: 42, date: "2009-11-22T18:31:44Z" }];
+    serve({
+      "/posts?": { status: 200, body: JSON.stringify({ data: { total_results: 1, posts } }) },
+    });
+
+    const page = await searchPosts("bitcoin", { platform: "bitcointalk", oldestFirst, limit: 1 });
+    expect(page.posts.map((post) => post.id)).toEqual(["29"]);
+    expect(page.total).toBe(1);
+    expect(page.nextCursor).toBeUndefined();
+  });
+
   it("keeps the author and exclusive upper bound while paging through tied matches", async () => {
     const since = "2010-01-01T00:00:00.000Z";
     const until = "2010-01-02T00:00:00Z";
@@ -291,11 +303,30 @@ describe("ninjastic", () => {
       const first = await searchPosts("test", options);
       const second = await searchPosts("test", { ...options, cursor: first.nextCursor });
       expect(second.posts.map((post) => post.id)).toEqual(["2"]);
+      expect(second.nextCursor).toBeUndefined();
       const params = new URL(seen[1]!.url).searchParams;
       expect(params.get("after_date")).toBe(since ?? null);
       expect(params.get("limit")).toBe("2");
     },
   );
+
+  it("keeps the next match if the archive skips the boundary post", async () => {
+    const posts = [1, 2, 3].map((id) => ({ post_id: id, topic_id: 42 }));
+    serve({
+      "/posts?": [[posts[0]], posts.slice(1), posts.slice(1)].map((page) => ({
+        status: 200,
+        body: JSON.stringify({ data: { total_results: 2, posts: page } }),
+      })),
+    });
+
+    const options = { platform: "bitcointalk", oldestFirst: true, limit: 1 } as const;
+    const first = await searchPosts("test", options);
+    const second = await searchPosts("test", { ...options, cursor: first.nextCursor });
+    const third = await searchPosts("test", { ...options, cursor: second.nextCursor });
+    expect(second.posts.map((post) => post.id)).toEqual(["2"]);
+    expect(third.posts.map((post) => post.id)).toEqual(["3"]);
+    expect(third.nextCursor).toBeUndefined();
+  });
 
   it("keeps the lower bound on newest-first searches", async () => {
     const seen = serve({
