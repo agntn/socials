@@ -310,6 +310,9 @@ export function parseAccountRef(
   const located = fromUrl(text);
   if (located?.account) return checkedAccount({ platform: located.platform, ...located.account });
   const on = bareInput(text, { kind: "account", found: located?.platform, platform });
+  if (on === "x" && /^id:\d+$/u.test(text)) {
+    return checkedAccount({ platform: on, id: text.slice(3) });
+  }
   const name = text.replace(/^(?:@|\/?u\/)/u, "");
   // A Bitcointalk profile is `u=<number>`; a name there is only good for the archive.
   const numbered = on === "bitcointalk" && DIGITS.test(name);

@@ -107,7 +107,7 @@ export async function getAccount(
 /**
  * Lists what an account posted, newest first.
  *
- * @param input - Profile URL, or a handle together with `platform`.
+ * @param input - Profile URL, handle or account reference. X also takes `id:12`.
  * @param options - Routing, window, deadline and signal.
  * @returns {Promise<PostPage>} A slice of the account's posts.
  */
