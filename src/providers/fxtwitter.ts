@@ -70,23 +70,30 @@ function flapped(error: unknown): error is NotFoundError {
   return error instanceof NotFoundError && error.statusCode === 404;
 }
 
+function isExplicitMarker(marker: string, suffix: string) {
+  return (
+    suffix.startsWith(":") ||
+    (marker.startsWith("(") && suffix.startsWith(")")) ||
+    (marker.startsWith("[") && suffix.startsWith("]"))
+  );
+}
+
 function partNumber(value: string) {
   const markers = /(?:^|[\s([])([1-9]\d*)\/([1-9]\d*)(?=$|[\s)\].,:;!?])/gu;
   const text = value.trim();
+  let fallback: { part: number; total: number } | undefined;
   for (const match of text.matchAll(markers)) {
-    const end = match.index + match[0].length;
-    if (
-      match.index > 0 &&
-      !/[([]/u.test(match[0]) &&
-      !/^(?:[:)\]]|[.!?]?$)/u.test(text.slice(end))
-    ) {
-      continue;
-    }
     const part = Number(match[1]);
     const total = Number(match[2]);
-    if (Number.isSafeInteger(total) && part <= total) return { part, total };
+    if (!Number.isSafeInteger(total) || part > total) continue;
+    const end = match.index + match[0].length;
+    const suffix = text.slice(end);
+    if (isExplicitMarker(match[0], suffix)) return { part, total };
+    if (match.index === 0 || /[([]/u.test(match[0]) || /^(?:[)\]]|[.!?]?$)/u.test(suffix)) {
+      fallback ??= { part, total };
+    }
   }
-  return undefined;
+  return fallback;
 }
 
 type NumberedPost = { readonly author: Readonly<PostAuthor>; readonly text: string };
