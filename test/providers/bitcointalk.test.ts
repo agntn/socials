@@ -223,6 +223,18 @@ describe("ninjastic", () => {
     await expect(getAccount("zz_nope", { platform: "bitcointalk" })).rejects.toThrow(NotFoundError);
   });
 
+  it.each([false, true])("stops at the only match (oldestFirst: %s)", async (oldestFirst) => {
+    const posts = [{ post_id: 29, topic_id: 42, date: "2009-11-22T18:31:44Z" }];
+    serve({
+      "/posts?": { status: 200, body: JSON.stringify({ data: { total_results: 1, posts } }) },
+    });
+
+    const page = await searchPosts("bitcoin", { platform: "bitcointalk", oldestFirst, limit: 1 });
+    expect(page.posts.map((post) => post.id)).toEqual(["29"]);
+    expect(page.total).toBe(1);
+    expect(page.nextCursor).toBeUndefined();
+  });
+
   it("keeps the author and exclusive upper bound while paging through tied matches", async () => {
     const since = "2010-01-01T00:00:00.000Z";
     const until = "2010-01-02T00:00:00Z";

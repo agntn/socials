@@ -187,10 +187,12 @@ export class Ninjastic extends Provider {
       .flatMap((item) => this.toPost(item, options.raw))
       .filter((post) => !seen?.has(post.id))
       .slice(0, limit);
+    const total = number(at(body, "data", "total_results"));
+    const hasMore = posts.length === limit && posts.length !== total;
     return compact({
       posts,
-      total: number(at(body, "data", "total_results")),
-      nextCursor: posts.length >= limit ? nextPosition(posts, seen, params.after_date) : undefined,
+      total,
+      nextCursor: hasMore ? nextPosition(posts, seen, params.after_date) : undefined,
     });
   }
 
