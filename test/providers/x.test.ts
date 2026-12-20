@@ -6,6 +6,7 @@ import {
   getPost,
   getThread,
   HTTPError,
+  InvalidReferenceError,
   NotFoundError,
   ResponseError,
   searchPosts,
@@ -156,6 +157,51 @@ describe("fxtwitter", () => {
     );
     expect(page.posts).toHaveLength(3);
     expect(page.nextCursor).toMatch(/^DAAH/u);
+  });
+
+  it("pages by exact account id without looking up a handle", async () => {
+    const id = "1356332745895587841";
+    const results = [
+      { id: "1", author: { id } },
+      { id: "2", author: { id: "1356332745895587842" } },
+    ];
+    const body = JSON.stringify({ results, cursor: { bottom: "older" } });
+    const seen = serve({ [`/2/profile/id:${id}/statuses`]: { status: 200, body } });
+
+    const page = await getAccountPosts({ platform: "x", id }, { cursor: "abc" });
+
+    expect(page.posts.map((post) => post.id)).toEqual(["1"]);
+    expect(page.nextCursor).toBe("older");
+    expect(seen.map(({ url }) => url)).toEqual([
+      `https://api.fxtwitter.com/2/profile/id:${id}/statuses?with_replies=true&cursor=abc`,
+    ]);
+  });
+
+  it("keeps a numeric handle distinct from an empty timeline by id", async () => {
+    const empty = { status: 200, body: '{"code":200,"results":[]}' };
+    const seen = serve({ "/2/profile/12/statuses": empty, "/2/profile/id:12/statuses": empty });
+
+    await getAccountPosts("12", { platform: "x" });
+    expect(await getAccountPosts("id:12", { platform: "x" })).toEqual({ posts: [] });
+    expect(seen.map(({ url }) => new URL(url).pathname)).toEqual([
+      "/2/profile/12/statuses",
+      "/2/profile/id:12/statuses",
+    ]);
+  });
+
+  it("reports a failed timeline by id without claiming the account exists", async () => {
+    serve({ "/2/profile/id:12/statuses": { status: 404, body: TIMELINE_404 } });
+
+    await expect(getAccountPosts("id:12", { platform: "x" })).rejects.toThrow(ResponseError);
+  });
+
+  it("rejects a nonnumeric X id before asking FxTwitter", async () => {
+    const seen = serve({});
+
+    await expect(getAccountPosts({ platform: "x", id: "jack" })).rejects.toThrow(
+      InvalidReferenceError,
+    );
+    expect(seen).toEqual([]);
   });
 
   it("asks by id when the handle path flaps to a 404", async () => {

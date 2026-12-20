@@ -233,13 +233,13 @@ export class FxTwitter extends Provider {
   }
 
   /**
-   * Lists an account's posts. A 404 here is often a hiccup, so the profile settles it.
+   * A timeline 404 doesn't mean the account has no posts.
    *
-   * @param ref - The account reference.
+   * @param ref - Handle or numeric account id.
    * @param options - Window, deadline, signal and `raw`.
    * @returns {Promise<PostPage>} A slice of the timeline, replies left out.
-   * @throws {NotFoundError} When no proxy finds the account either.
-   * @throws {ResponseError} When the account exists and its timeline still 404s.
+   * @throws {NotFoundError} When neither proxy knows the handle.
+   * @throws {ResponseError} When the timeline is unavailable.
    */
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
@@ -247,17 +247,22 @@ export class FxTwitter extends Provider {
   ): Promise<PostPage> {
     /** FxTwitter returns 500 unless we ask for replies too. */
     const params = query({ with_replies: "true", cursor: options.cursor });
-    const byHandle = await this.timeline(`/${this.handle(ref)}/statuses${params}`, options);
-    if (!(byHandle instanceof NotFoundError)) {
-      return this.toPage(byHandle, {
-        raw: options.raw,
-        owner: { platform: "x", handle: ref.handle },
+    const key = this.timelineKey(ref);
+    const first = await this.timeline(`/${key}/statuses${params}`, options);
+    if (!(first instanceof NotFoundError)) {
+      const owner = ref.handle ? { platform: ref.platform, handle: ref.handle } : ref;
+      return this.toPage(first, { raw: options.raw, owner });
+    }
+    if (!ref.handle) {
+      throw new ResponseError(`fxtwitter answered HTTP 404 for the timeline of ${key}. Try again`, {
+        provider: this.name,
+        cause: first,
       });
     }
     const { id } = await this.lookup(ref, options);
     const byId = id
       ? await this.timeline(`/id:${encodeURIComponent(id)}/statuses${params}`, options)
-      : byHandle;
+      : first;
     if (!(byId instanceof NotFoundError)) {
       return this.toPage(byId, { raw: options.raw, owner: { platform: "x", id } });
     }
@@ -347,6 +352,22 @@ export class FxTwitter extends Provider {
       });
     });
     return this.toPage(body, { raw: options.raw });
+  }
+
+  /**
+   * Bare digits still name a handle.
+   *
+   * @param ref - The account reference.
+   * @returns {string} A handle or an explicit id.
+   */
+  private timelineKey(ref: Readonly<AccountRef>): string {
+    if (ref.handle) return this.handle(ref);
+    if (!ref.id || !/^\d+$/u.test(ref.id)) {
+      throw new InvalidReferenceError("An X account id must contain only digits", {
+        provider: this.name,
+      });
+    }
+    return `id:${ref.id}`;
   }
 
   /**

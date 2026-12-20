@@ -158,7 +158,7 @@ export const accountPostsTool = defineTool({
   name: "socials_account_posts",
   title: "List Account Posts",
   description:
-    "List what an account posted, newest first, on X, Reddit, Bitcointalk, Stacker News or Hacker News. Each entry has the same facts as socials_post_get with the text cut to a preview. Pass the profile URL, or the handle with platform. When the answer ends with a `Next:` line there are older posts: repeat the call with that cursor and the provider it names. `End of list.` means there are none.",
+    "List what an account posted, newest first, on X, Reddit, Bitcointalk, Stacker News or Hacker News. Each entry has the same facts as socials_post_get with the text cut to a preview. Pass a profile URL, a handle with platform or `id:12` with platform `x`. When the answer ends with a `Next:` line there are older posts: repeat the call with that cursor and the provider it names. `End of list.` means there are none.",
   snippet: "Use socials_account_posts to read an account's recent posts.",
   guidelines: ["Follow the `Next:` line with the same provider to reach older posts."],
   effect: "read",
@@ -173,7 +173,7 @@ export const accountPostsTool = defineTool({
   input: Type.Object(
     {
       account: Type.String({
-        description: "Profile URL, or the handle with platform",
+        description: "Profile URL or handle with platform. On X, use id:12 for account 12.",
         minLength: 1,
         maxLength: 2048,
       }),
