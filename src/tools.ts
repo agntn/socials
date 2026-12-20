@@ -87,7 +87,7 @@ export const threadGetTool = defineTool({
   name: "socials_thread_get",
   title: "Get Thread",
   description:
-    "Fetch a thread: a Reddit submission with its comments, a Bitcointalk topic, a Stacker News or Hacker News item with its replies, or an X post with the chain above it and everyone's replies under it, ranked by likes. Returns the root post and a slice of the posts under it, each with its id and the id it answers where the source knows. Pass the URL of the thread or of any post in it, or the bare id with platform. When the answer ends with a `Next:` line there is more: repeat the call with that cursor and the provider it names. newestFirst starts from the latest posts and walks back, which is how to check a long topic for new activity.",
+    "Fetch a Reddit submission with comments, a Bitcointalk topic, a Stacker News or Hacker News discussion, or an X post with its chain and the replies FxTwitter returns, ranked by likes. FxTwitter may miss replies even after the last page. For a known reply, try socials_post_get with its URL or ID and platform x. Pass a thread or post URL, or a bare id with platform. The first page includes the root where available. Each post has its id and the id it answers where known. Follow `Next:` with the same provider and cursor to request another page. Use newestFirst to start with recent posts.",
   snippet: "Use socials_thread_get to read a discussion thread with its replies.",
   guidelines: [
     "Use newestFirst to see the latest posts of a long topic without paging from the start.",
