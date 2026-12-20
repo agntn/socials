@@ -181,6 +181,11 @@ export const accountPostsTool = defineTool({
       provider,
       limit,
       cursor,
+      includeReplies: Type.Optional(
+        Type.Boolean({
+          description: "Include replies the account wrote on X. Off by default.",
+        }),
+      ),
     },
     { additionalProperties: false },
   ),

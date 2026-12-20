@@ -25,6 +25,7 @@ import {
 } from "../core/text.ts";
 import type {
   Account,
+  AccountPostsOptions,
   AccountRef,
   PageOptions,
   Post,
@@ -78,12 +79,23 @@ function toAuthor(user: unknown): PostAuthor {
   });
 }
 
-function onTimeline(
-  status: Readonly<Record<string, unknown>>,
-  owner: Readonly<AccountRef>,
-): boolean {
+type TimelineFilter = Readonly<
+  Pick<AccountRef, "handle" | "id"> & Pick<AccountPostsOptions, "includeReplies">
+>;
+
+const REPLIES_CURSOR = "x:replies:";
+
+function timelineQuery(options: Readonly<AccountPostsOptions>) {
+  const continued = options.cursor?.startsWith(REPLIES_CURSOR);
+  const cursor = continued ? options.cursor?.slice(REPLIES_CURSOR.length) : options.cursor;
+  /** FxTwitter returns 500 unless we ask for replies too. */
+  const params = query({ with_replies: "true", cursor });
+  return { params, includeReplies: continued ? true : options.includeReplies };
+}
+
+function onTimeline(status: Readonly<Record<string, unknown>>, owner: TimelineFilter): boolean {
   const repost = status["reposted_by"];
-  if (!repost && status["replying_to"]) return false;
+  if (!owner.includeReplies && !repost && status["replying_to"]) return false;
   const actor = repost ?? status["author"];
   if (owner.id) return string(at(actor, "id")) === owner.id;
   return text(at(actor, "screen_name")).toLowerCase() === owner.handle?.toLowerCase();
@@ -132,7 +144,10 @@ export class FxTwitter extends Provider {
    */
   private toPage(
     body: unknown,
-    options: { readonly raw?: boolean; readonly owner?: Readonly<AccountRef> },
+    options: {
+      readonly raw?: boolean;
+      readonly owner?: TimelineFilter;
+    },
   ): PostPage {
     const { owner, raw } = options;
     const sent = records(at(body, "results"));
@@ -141,9 +156,10 @@ export class FxTwitter extends Provider {
       if (owner && !onTimeline(status, owner)) continue;
       posts.push(this.toPost(status, raw));
     }
+    const cursor = when(sent.length > 0, string(at(body, "cursor", "bottom")));
     return compact({
       posts,
-      nextCursor: when(sent.length > 0, string(at(body, "cursor", "bottom"))),
+      nextCursor: cursor && owner?.includeReplies ? REPLIES_CURSOR + cursor : cursor,
     });
   }
 
@@ -244,20 +260,21 @@ export class FxTwitter extends Provider {
    *
    * @param ref - Handle or numeric account id.
    * @param options - Window, deadline, signal and `raw`.
-   * @returns {Promise<PostPage>} A slice of the timeline, replies left out.
+   * @returns {Promise<PostPage>} A timeline slice, without replies by default.
    * @throws {NotFoundError} When neither proxy knows the handle.
    * @throws {ResponseError} When the timeline is unavailable.
    */
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
-    options: Readonly<PageOptions> = {},
+    options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    /** FxTwitter returns 500 unless we ask for replies too. */
-    const params = query({ with_replies: "true", cursor: options.cursor });
+    const { params, includeReplies } = timelineQuery(options);
     const key = this.timelineKey(ref);
     const first = await this.timeline(`/${key}/statuses${params}`, options);
     if (!(first instanceof NotFoundError)) {
-      const owner = ref.handle ? { platform: ref.platform, handle: ref.handle } : ref;
+      const owner = ref.handle
+        ? { handle: ref.handle, includeReplies }
+        : { id: ref.id, includeReplies };
       return this.toPage(first, { raw: options.raw, owner });
     }
     if (!ref.handle) {
@@ -271,7 +288,7 @@ export class FxTwitter extends Provider {
       ? await this.timeline(`/id:${encodeURIComponent(id)}/statuses${params}`, options)
       : first;
     if (!(byId instanceof NotFoundError)) {
-      return this.toPage(byId, { raw: options.raw, owner: { platform: "x", id } });
+      return this.toPage(byId, { raw: options.raw, owner: { id, includeReplies } });
     }
     throw new ResponseError(
       `@${ref.handle} exists, but fxtwitter answered HTTP 404 for its timeline. Try again`,

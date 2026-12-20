@@ -358,6 +358,37 @@ describe("fxtwitter", () => {
     expect(page.posts[1]?.raw).toEqual(results[3]);
   });
 
+  it("carries the account's own replies across X timeline pages", async () => {
+    const author = { id: "12", screen_name: "Jack" };
+    const other = { id: "34", screen_name: "other" };
+    const results = [
+      { id: "1", author: other },
+      { id: "2", author, replying_to: { status: "1" } },
+      { id: "3", author: other, replying_to: { status: "2" } },
+      { id: "4", author: other, reposted_by: author },
+    ];
+    serve({
+      "/statuses?with_replies=true&cursor=a%2Bb": {
+        status: 200,
+        body: JSON.stringify({ results: [{ id: "5", author, replying_to: { status: "4" } }] }),
+      },
+      "/statuses": { status: 200, body: JSON.stringify({ results, cursor: { bottom: "a+b" } }) },
+    });
+
+    const first = await getAccountPosts("id:12", { platform: "x", includeReplies: true });
+    expect(first.posts.map(({ id }) => id)).toEqual(["2", "4"]);
+    expect(first.posts[0]?.replyToId).toBe("1");
+    const next = await getAccountPosts("id:12", { platform: "x", cursor: first.nextCursor });
+    expect(next.posts.map(({ id }) => id)).toEqual(["5"]);
+    expect(next.nextCursor).toBeUndefined();
+  });
+
+  it("rejects the X reply option on other platforms", async () => {
+    await expect(
+      getAccountPosts("example", { platform: "reddit", includeReplies: true }),
+    ).rejects.toThrow("includeReplies is only available on X timelines");
+  });
+
   it("keeps the cursor when every post on the page is a reply", async () => {
     const results = [{ id: "2", author: { screen_name: "jack" }, replying_to: { status: "1" } }];
     const body = JSON.stringify({ results, cursor: { bottom: "older" } });
