@@ -107,6 +107,41 @@ describe("fxtwitter", () => {
     );
   });
 
+  it("counts distinct parts of the longest series by the requested author", async () => {
+    const status = { id: "20", author: { screen_name: "writer" }, text: "1/2" };
+    const replies = [
+      { ...status, id: "21", text: "Last (3/3)" },
+      { ...status, id: "22", author: { screen_name: "Writer" }, text: "2/3: middle" },
+      { ...status, id: "23", text: "3/3 again" },
+      { id: "24", author: { screen_name: "reader" }, text: "1/3" },
+    ];
+    serve({ "/2/conversation/20": { status: 200, body: JSON.stringify({ status, replies }) } });
+
+    const thread = await getThread("20", { platform: "x" });
+
+    expect(thread.incomplete).toEqual({ expected: 3, seen: [2, 3] });
+    expect(thread.posts.map((post) => post.id)).toEqual(["21", "22", "23", "24"]);
+  });
+
+  it("counts the root once and only on the first page", async () => {
+    const status = { id: "20", author: { screen_name: "writer" }, text: "1/2" };
+    const replies = [{ ...status, id: "21", text: "2/2" }];
+    serve({ "/2/conversation/20": { status: 200, body: JSON.stringify({ status, replies }) } });
+
+    const first = await getThread("20", { platform: "x" });
+    const next = await getThread("20", { platform: "x", cursor: "next" });
+
+    expect(first).not.toHaveProperty("incomplete");
+    expect(next.incomplete).toEqual({ expected: 2, seen: [2] });
+  });
+
+  it("ignores dates, links and impossible part numbers", async () => {
+    const status = { id: "20", text: "12/24/2026 https://example.org/2/3 0/3 4/3" };
+    serve({ "/2/conversation/20": { status: 200, body: JSON.stringify({ status }) } });
+
+    expect(await getThread("20", { platform: "x" })).not.toHaveProperty("incomplete");
+  });
+
   it("skips the placeholder of a deleted reply", async () => {
     const status = {
       id: "20",

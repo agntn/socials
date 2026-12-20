@@ -247,11 +247,16 @@ export async function threadGet(
 ): Promise<ToolResult<Thread>> {
   const options = routing(args);
   const result = await getThread(args.thread, options);
+  const { incomplete } = result;
   const head = [
     sanitizeLine(`Thread ${result.id}${result.title ? `: ${result.title}` : ""}`),
     sanitizeLine(result.url),
     `${result.platform} via ${result.provider}`,
-  ].join("\n");
+    incomplete &&
+      `Numbering suggests ${incomplete.expected} parts. On this page: ${incomplete.seen.join(", ")}.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
   const root = result.root ? [`Root post\n${describePost(result.root, LISTED_TEXT_LIMIT)}`] : [];
   const direction = options.newestFirst ? " and newestFirst" : "";
   const more = `the same thread${direction}, provider ${result.provider},`;
