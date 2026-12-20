@@ -148,7 +148,7 @@ function clip(text: string, limit: number): string {
  * @returns {string[]} The lines.
  */
 function header(post: Post): string[] {
-  const { author } = post;
+  const { author, repostedBy } = post;
   const who = author.handle
     ? `@${author.handle}${alias(author.name, author.handle)}`
     : "unknown author";
@@ -156,6 +156,9 @@ function header(post: Post): string[] {
   return [
     line([
       [who, fact("id", author.id)].filter(Boolean).join(" "),
+      repostedBy?.handle
+        ? `reposted by @${repostedBy.handle}`
+        : fact("reposted by id", repostedBy?.id),
       post.createdAt ?? "no date",
       `${post.platform} via ${post.provider}`,
       post.isPreview ? "preview only" : undefined,

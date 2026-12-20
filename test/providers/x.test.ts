@@ -350,6 +350,11 @@ describe("fxtwitter", () => {
     const page = await getAccountPosts("jack", { platform: "x", raw: true });
 
     expect(page.posts.map(({ id }) => id)).toEqual(["3", "4"]);
+    expect(page.posts[0]).not.toHaveProperty("repostedBy");
+    expect(page.posts[1]).toMatchObject({
+      author: { handle: "other", id: "34" },
+      repostedBy: { handle: "Jack", id: "12" },
+    });
     expect(page.posts[1]?.raw).toEqual(results[3]);
   });
 
