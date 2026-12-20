@@ -181,6 +181,11 @@ export const accountPostsTool = defineTool({
       provider,
       limit,
       cursor,
+      kind: Type.Optional(
+        Type.Enum(["posts", "comments", "both"], {
+          description: "Pick a Reddit feed from Arctic Shift. Omit for the usual provider order.",
+        }),
+      ),
       includeReplies: Type.Optional(
         Type.Boolean({
           description: "Include replies the account wrote on X. Off by default.",

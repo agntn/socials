@@ -38,6 +38,15 @@ export function checkSearchFilters(search: Readonly<SearchQuery>, provider: stri
   }
 }
 
+export function checkAccountKind(options: Readonly<AccountPostsOptions>, provider: string): void {
+  if (options.kind !== undefined) {
+    throw new InvalidReferenceError(
+      `${provider} can't filter account posts by kind. Use arcticshift on Reddit.`,
+      { provider },
+    );
+  }
+}
+
 /** What the registry answers about a provider without loading its module. */
 export interface ProviderMeta {
   /** Registry key: the name of the source, not of the platform it serves. */

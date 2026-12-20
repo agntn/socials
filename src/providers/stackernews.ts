@@ -1,7 +1,7 @@
 /** Stacker News through its own GraphQL endpoint, the one the site itself calls. No key for reads. */
 
 import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
-import { checkSearchFilters, Provider } from "../core/provider.ts";
+import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -15,6 +15,7 @@ import {
 } from "../core/text.ts";
 import type {
   Account,
+  AccountPostsOptions,
   AccountRef,
   PageOptions,
   Post,
@@ -193,8 +194,9 @@ export class StackerNews extends Provider {
 
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
-    options: Readonly<PageOptions> = {},
+    options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
+    checkAccountKind(options, this.name);
     const limit = clampLimit(options.limit, LIMITS);
     const variables = { name: this.handle(ref), cursor: options.cursor, limit };
     const data = await this.graphql("items", { variables, options });

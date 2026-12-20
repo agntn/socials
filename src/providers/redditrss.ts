@@ -5,7 +5,7 @@
 
 import { query } from "../core/client.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { checkSearchFilters, Provider } from "../core/provider.ts";
+import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   clampLimit,
   compact,
@@ -15,6 +15,7 @@ import {
   when,
 } from "../core/text.ts";
 import type {
+  AccountPostsOptions,
   AccountRef,
   PageOptions,
   Post,
@@ -200,8 +201,9 @@ export class RedditRss extends Provider {
 
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
-    options: Readonly<PageOptions> = {},
+    options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
+    checkAccountKind(options, this.name);
     if (!ref.handle) {
       throw new InvalidReferenceError("redditrss looks accounts up by name", {
         provider: this.name,

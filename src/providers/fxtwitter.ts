@@ -10,7 +10,7 @@ import {
   SearchUnavailableError,
 } from "../core/errors.ts";
 import { getAccount } from "../core/operations.ts";
-import { checkSearchFilters, Provider } from "../core/provider.ts";
+import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   compact,
@@ -318,6 +318,7 @@ export class FxTwitter extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
+    checkAccountKind(options, this.name);
     const { params, includeReplies } = timelineQuery(options);
     const key = this.timelineKey(ref);
     const first = await this.timeline(`/${key}/statuses${params}`, options);

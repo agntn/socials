@@ -5,7 +5,7 @@
 
 import { query } from "../core/client.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { checkSearchFilters, Provider } from "../core/provider.ts";
+import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -20,6 +20,7 @@ import {
 } from "../core/text.ts";
 import type {
   Account,
+  AccountPostsOptions,
   AccountRef,
   PageOptions,
   Post,
@@ -258,8 +259,9 @@ export class Ninjastic extends Provider {
 
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
-    options: Readonly<PageOptions> = {},
+    options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
+    checkAccountKind(options, this.name);
     return this.list({ author: this.handle(ref) }, options);
   }
 

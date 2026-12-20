@@ -4,7 +4,13 @@
  */
 
 import { pause, query } from "../core/client.ts";
-import { HTTPError, InvalidReferenceError, NotFoundError, RateLimitError } from "../core/errors.ts";
+import {
+  HTTPError,
+  InvalidReferenceError,
+  NotFoundError,
+  RateLimitError,
+  ResponseError,
+} from "../core/errors.ts";
 import { Provider, type ProviderMeta } from "../core/provider.ts";
 import {
   at,
@@ -19,8 +25,8 @@ import {
 } from "../core/text.ts";
 import type {
   Account,
+  AccountPostsOptions,
   AccountRef,
-  PageOptions,
   Post,
   PostPage,
   PostRef,
@@ -69,6 +75,102 @@ function bare(fullname: string): string {
 function timeCursor(posts: readonly Post[], limit: number): string | undefined {
   const last = posts.at(-1)?.createdAt;
   return posts.length >= limit && last ? String(Date.parse(last) / 1000) : undefined;
+}
+
+type Stream = "posts" | "comments";
+type Position = Readonly<{ before?: number; from?: string }>;
+/** A full response can cut a second in half. Neither stream may pass it yet. */
+type Slice = Readonly<{ rows: readonly Post[]; boundary?: number }>;
+type Entry = Readonly<Pick<Post, "id" | "createdAt">>;
+
+function seconds(post: Entry): number {
+  if (!post.createdAt) throw new ResponseError("Arctic Shift returned an entry without a date");
+  return Date.parse(post.createdAt) / 1000;
+}
+
+function newest(left: Entry, right: Entry): number {
+  if (left.createdAt !== right.createdAt) return seconds(right) - seconds(left);
+  if (left.id === right.id) return 0;
+  return left.id < right.id ? -1 : 1;
+}
+
+function position(value: string, prefix: string): Position | undefined {
+  if (value === "-") return undefined;
+  const [stamp, from] = value.split(".");
+  if (!/^\d{1,11}(?:\.t[13]_[a-z0-9]+)?$/u.test(value) || (from && !from.startsWith(prefix))) {
+    throw new InvalidReferenceError("Invalid Arctic Shift account cursor");
+  }
+  return { before: Number(stamp), from };
+}
+
+function resume(cursor: string, prefix: string, kind: string) {
+  const [posts, comments, extra] = cursor.slice(prefix.length).split(":");
+  if (!cursor.startsWith(prefix) || !posts || !comments || extra !== undefined) {
+    throw new InvalidReferenceError("Repeat the same Reddit account and kind with this cursor");
+  }
+  if ((kind === "posts" && comments !== "-") || (kind === "comments" && posts !== "-")) {
+    throw new InvalidReferenceError("The Reddit cursor doesn't match this kind");
+  }
+  return { prefix, posts: position(posts, "t3_"), comments: position(comments, "t1_") };
+}
+
+async function accountPrefix(author: string, kind: string): Promise<string> {
+  const bytes = new TextEncoder().encode(author.toLowerCase());
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return `as:${new Uint8Array(digest).toHex()}:${kind}:`;
+}
+
+async function accountWindow(author: string, options: Readonly<AccountPostsOptions>) {
+  const { kind = "posts", cursor } = options;
+  if (!["posts", "comments", "both"].includes(kind)) {
+    throw new InvalidReferenceError("Choose posts, comments or both for kind");
+  }
+  if (cursor === undefined) {
+    return {
+      prefix: undefined,
+      posts: kind === "comments" ? undefined : {},
+      comments: kind === "posts" ? undefined : {},
+    };
+  }
+  if (kind === "posts" && /^\d{1,11}$/u.test(cursor)) {
+    return { prefix: undefined, posts: { before: Number(cursor) }, comments: undefined };
+  }
+  return resume(cursor, await accountPrefix(author, kind), kind);
+}
+
+function completeRows(rows: readonly Post[], start: Position & { readonly size: number }): Slice {
+  const tail = rows.at(-1);
+  const boundary = tail && rows.length === start.size ? seconds(tail) : undefined;
+  if (boundary !== undefined && rows[0]?.createdAt === tail?.createdAt) {
+    throw new ResponseError("Arctic Shift filled a page in one second. Can't safely continue.");
+  }
+  const available = rows.filter((row) => {
+    const time = seconds(row);
+    if (time === boundary) return false;
+    return !start.from || time + 1 !== start.before || row.id >= start.from;
+  });
+  return { rows: available.sort(newest), boundary };
+}
+
+async function accountPage(
+  slices: readonly Slice[],
+  window: Readonly<{ prefix?: string; author: string; kind: string; limit: number }>,
+): Promise<PostPage> {
+  const boundary = Math.max(...slices.map((slice) => slice.boundary ?? -1));
+  const posts = slices
+    .flatMap(({ rows }) => rows.filter((row) => seconds(row) > boundary))
+    .sort(newest)
+    .slice(0, window.limit);
+  const last = posts.at(-1);
+  const positions = slices.map((slice) => {
+    const next = slice.rows.find((row) => !last || newest(row, last) > 0);
+    if (!next) return slice.boundary === undefined ? "-" : String(slice.boundary + 1);
+    const before = seconds(next) + 1;
+    return next.createdAt === last?.createdAt ? `${before}.${next.id}` : String(before);
+  });
+  if (positions.every((value) => value === "-")) return { posts };
+  const prefix = window.prefix ?? (await accountPrefix(window.author, window.kind));
+  return { posts, nextCursor: prefix + positions.join(":") };
 }
 
 export class ArcticShift extends Provider {
@@ -259,22 +361,43 @@ export class ArcticShift extends Provider {
     });
   }
 
-  /**
-   * Lists an account's submissions, newest first. Comments are a separate archive table and aren't
-   * mixed in.
-   *
-   * @param ref - The account.
-   * @param options - Window; the cursor is the timestamp of the last submission returned.
-   * @returns {Promise<PostPage>} The submissions.
-   */
+  private async accountSlice(
+    stream: Stream,
+    start: Position | undefined,
+    request: Readonly<{ author: string; limit: number; options: Readonly<AccountPostsOptions> }>,
+  ): Promise<Slice> {
+    if (!start) return { rows: [] };
+    const { author, limit, options } = request;
+    const load = (size: number) => {
+      const params = { author, limit: size, sort: "desc", before: start.before };
+      return this.posts(`/${stream}/search${query(params)}`, options);
+    };
+    let size = Math.min(limit + 1, LIMITS.max);
+    let rows = await load(size);
+    if (
+      rows.length === size &&
+      rows[0]?.createdAt === rows.at(-1)?.createdAt &&
+      size < LIMITS.max
+    ) {
+      size = LIMITS.max;
+      rows = await load(size);
+    }
+    return completeRows(rows, { ...start, size });
+  }
+
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
-    options: Readonly<PageOptions> = {},
+    options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
+    const author = this.handle(ref);
     const limit = clampLimit(options.limit, LIMITS);
-    const params = { author: this.handle(ref), limit, sort: "desc", before: options.cursor };
-    const posts = await this.posts(`/posts/search${query(params)}`, options);
-    return compact({ posts, nextCursor: timeCursor(posts, limit) });
+    const { prefix, posts, comments } = await accountWindow(author, options);
+    const request = { author, limit, options };
+    const slices = await Promise.all([
+      this.accountSlice("posts", posts, request),
+      this.accountSlice("comments", comments, request),
+    ]);
+    return accountPage(slices, { prefix, limit, author, kind: options.kind ?? "posts" });
   }
 
   /**
