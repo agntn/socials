@@ -166,6 +166,26 @@ describe("the socials tools", () => {
     });
   });
 
+  it.each([
+    { name: "a bidi override", query: "te\u202Est" },
+    { name: "511 escaped characters", query: "\u0001".repeat(511) + "x" },
+  ])("accepts its printed Bitcointalk cursor when the query contains $name", async ({ query }) => {
+    const posts = [1, 2].map((id) => ({
+      post_id: id,
+      topic_id: 42,
+      date: "2010-01-01T00:00:00Z",
+      content: `match ${id}`,
+    }));
+    serve({ "/posts?": { status: 200, body: JSON.stringify({ data: { posts } }) } });
+    const args = { platform: "bitcointalk", query, oldestFirst: true, limit: 1 };
+    const first = await text(postSearchTool, args);
+    expect(first).not.toMatch(CONTROL_BYTES);
+    const cursor: unknown = JSON.parse(first.split("with cursor ").at(-1)!);
+    const second = await text(postSearchTool, { ...args, cursor });
+    expect(second).toContain("match 2");
+    expect(second).not.toContain("match 1");
+  });
+
   it("says which search options to keep with a cursor", async () => {
     serve({ "/posts?": "ninjastic/search.json" });
     const answer = await text(postSearchTool, {

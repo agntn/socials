@@ -67,10 +67,17 @@ function searchFilter(search: Readonly<SearchQuery>): Filter {
   };
 }
 
-function searchPosition(filter: Filter, cursor: string | undefined) {
+async function searchPrefix(filter: Filter): Promise<string> {
   const filtered =
     filter["author"] || filter["after_date"] || filter["before_date"] || filter["order"];
-  const prefix = filtered ? `njs:${JSON.stringify(filter)}:` : "";
+  if (!filtered) return "";
+  const bytes = new TextEncoder().encode(JSON.stringify(filter));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return `njs:${new Uint8Array(digest).toHex()}:`;
+}
+
+async function searchPosition(filter: Filter, cursor: string | undefined) {
+  const prefix = await searchPrefix(filter);
   if (cursor === undefined) return { prefix, position: undefined };
   const position = cursor.slice(prefix.length);
   if (!cursor.startsWith(prefix) || !validPosition(filter, position)) {
@@ -259,7 +266,7 @@ export class Ninjastic extends Provider {
   ): Promise<PostPage> {
     checkSearchFilters(search, this.name);
     const filter = searchFilter(search);
-    const { prefix, position } = searchPosition(filter, options.cursor);
+    const { prefix, position } = await searchPosition(filter, options.cursor);
     const page = await this.list(filter, { ...options, cursor: position });
     if (page.nextCursor) page.nextCursor = prefix + page.nextCursor;
     return page;
