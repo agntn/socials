@@ -5,7 +5,7 @@
 
 import { query } from "../core/client.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { Provider } from "../core/provider.ts";
+import { checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   clampLimit,
   compact,
@@ -214,6 +214,7 @@ export class RedditRss extends Provider {
     search: Readonly<SearchQuery>,
     options: Readonly<PageOptions> = {},
   ): Promise<PostPage> {
+    checkSearchFilters(search, this.name);
     const { community, text } = search;
     if (community === undefined)
       return this.listing("/search.rss", { params: { q: text }, options });

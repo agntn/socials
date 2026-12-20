@@ -223,6 +223,123 @@ describe("ninjastic", () => {
     await expect(getAccount("zz_nope", { platform: "bitcointalk" })).rejects.toThrow(NotFoundError);
   });
 
+  it("keeps the author and exclusive upper bound while paging through tied matches", async () => {
+    const since = "2010-01-01T00:00:00.000Z";
+    const until = "2010-01-02T00:00:00Z";
+    const posts = [1, 2, 3].map((id) => ({
+      post_id: id,
+      topic_id: 42,
+      author: "example_author",
+      date: since,
+      content: "test",
+    }));
+    const seen = serve({ "/posts?": { status: 200, body: JSON.stringify({ data: { posts } }) } });
+    const options = {
+      platform: "bitcointalk",
+      author: "example_author",
+      since,
+      until,
+      oldestFirst: true,
+      limit: 1,
+    } as const;
+    const first = await searchPosts("test", options);
+    const second = await searchPosts("test", { ...options, cursor: first.nextCursor });
+    const third = await searchPosts("test", { ...options, cursor: second.nextCursor });
+    expect([first, second, third].map((page) => page.posts[0]?.id)).toEqual(["1", "2", "3"]);
+    expect(seen.map(({ url }) => Object.fromEntries(new URL(url).searchParams))).toEqual(
+      ["1", "2", "3"].map((limit) => ({
+        content: "test",
+        author: "example_author",
+        after_date: since,
+        before_date: "2010-01-01T23:59:59.999Z",
+        order: "ASC",
+        limit,
+      })),
+    );
+    for (const change of [
+      { author: "other" },
+      { until: undefined },
+      { since: undefined },
+      { oldestFirst: false },
+    ]) {
+      await expect(
+        searchPosts("test", { ...options, ...change, cursor: first.nextCursor }),
+      ).rejects.toThrow(/cursor/u);
+    }
+    await expect(searchPosts("other", { ...options, cursor: first.nextCursor })).rejects.toThrow(
+      /cursor/u,
+    );
+    const earlier = first.nextCursor?.replace(`${since}~1`, "2009-12-31T23:59:59Z~1");
+    await expect(searchPosts("test", { ...options, cursor: earlier })).rejects.toThrow(/cursor/u);
+    expect(seen).toHaveLength(3);
+  });
+
+  it.each([undefined, "2010-01-01T00:00:00.000Z"])(
+    "continues past an undated match from %s",
+    async (since) => {
+      const posts = [
+        { post_id: 1, topic_id: 42 },
+        { post_id: 2, topic_id: 42, date: "2010-01-02T00:00:00Z" },
+      ];
+      const seen = serve({
+        "/posts?": posts.map((_, index) => ({
+          status: 200,
+          body: JSON.stringify({ data: { total_results: 2, posts: posts.slice(0, index + 1) } }),
+        })),
+      });
+      const options = { platform: "bitcointalk", since, oldestFirst: true, limit: 1 } as const;
+      const first = await searchPosts("test", options);
+      const second = await searchPosts("test", { ...options, cursor: first.nextCursor });
+      expect(second.posts.map((post) => post.id)).toEqual(["2"]);
+      const params = new URL(seen[1]!.url).searchParams;
+      expect(params.get("after_date")).toBe(since ?? null);
+      expect(params.get("limit")).toBe("2");
+    },
+  );
+
+  it("keeps the lower bound on newest-first searches", async () => {
+    const seen = serve({
+      "/posts?": {
+        status: 200,
+        body: JSON.stringify({ data: { posts: [{ post_id: 8, topic_id: 42 }] } }),
+      },
+    });
+    const options = { platform: "bitcointalk", since: "2010-01-01T00:00:00Z", limit: 1 } as const;
+    const first = await searchPosts("test", options);
+    await searchPosts("test", { ...options, cursor: first.nextCursor });
+    expect(Object.fromEntries(new URL(seen[1]!.url).searchParams)).toEqual({
+      content: "test",
+      after_date: "2010-01-01T00:00:00.000Z",
+      last: "8",
+      limit: "1",
+    });
+  });
+
+  it.each([
+    { since: "2010-02-30T00:00:00Z" },
+    { until: "2010-01-01T00:00:00" },
+    { since: "2010-01-01T00:00:00Z", until: "2010-01-01T00:00:00Z" },
+    { author: " " },
+    { community: "bitcoin" },
+  ])("rejects invalid filters before searching: %o", async (filters) => {
+    const seen = serve({});
+    await expect(searchPosts("test", { platform: "bitcointalk", ...filters })).rejects.toThrow(
+      /since|until|author|community/u,
+    );
+    expect(seen).toHaveLength(0);
+  });
+
+  it.each(["x", "reddit", "stackernews", "hackernews"] as const)(
+    "never drops search filters on %s",
+    async (platform) => {
+      const seen = serve({});
+      await expect(searchPosts("test", { platform, author: "example_author" })).rejects.toThrow(
+        /author/u,
+      );
+      expect(seen).toHaveLength(0);
+    },
+  );
+
   it("searches post text, paging by the last id", async () => {
     const seen = serve({ "api.ninjastic.space/posts?": "ninjastic/search.json" });
 

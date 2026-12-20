@@ -148,6 +148,37 @@ describe("the socials tools", () => {
     expect(answer.endsWith("End of list.")).toBe(true);
   });
 
+  it("passes the Bitcointalk search window to the archive", async () => {
+    const seen = serve({ "/posts?": { status: 200, body: '{"data":{"posts":[]}}' } });
+    await text(postSearchTool, {
+      platform: "bitcointalk",
+      query: "test",
+      author: "example_author",
+      oldestFirst: true,
+      since: "2010-01-01T00:00:00Z",
+      until: "2010-01-01T00:00:01Z",
+    });
+    expect(Object.fromEntries(new URL(seen[0]!.url).searchParams)).toMatchObject({
+      author: "example_author",
+      order: "ASC",
+      after_date: "2010-01-01T00:00:00.000Z",
+      before_date: "2010-01-01T00:00:00.999Z",
+    });
+  });
+
+  it("says which search options to keep with a cursor", async () => {
+    serve({ "/posts?": "ninjastic/search.json" });
+    const answer = await text(postSearchTool, {
+      platform: "bitcointalk",
+      query: "puzzle",
+      oldestFirst: true,
+      limit: 1,
+    });
+    expect(answer).toContain(
+      "Next: the same query, filters and sort order, provider ninjastic, with cursor",
+    );
+  });
+
   it("cuts a long post in a list and counts what is missing", async () => {
     serve({ "/api/graphql": "stackernews/search.json" });
     const long = "PART I: ".padEnd(5000, "x");

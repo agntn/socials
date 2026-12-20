@@ -10,7 +10,7 @@ import {
   SearchUnavailableError,
 } from "../core/errors.ts";
 import { getAccount } from "../core/operations.ts";
-import { Provider } from "../core/provider.ts";
+import { checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   compact,
@@ -410,6 +410,7 @@ export class FxTwitter extends Provider {
     search: Readonly<SearchQuery>,
     options: Readonly<PageOptions> = {},
   ): Promise<PostPage> {
+    checkSearchFilters(search, this.name);
     const url = `${this.baseURL}/2/search${query({ q: search.text, cursor: options.cursor })}`;
     const body = await this.json(url, options).catch((error: unknown) => {
       if (
