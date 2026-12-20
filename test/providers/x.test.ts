@@ -146,6 +146,22 @@ describe("fxtwitter", () => {
     expect(thread.incomplete).toEqual({ expected: 3, seen: [1] });
   });
 
+  it.each([
+    "3/4 cup of milk (2/5)",
+    "(2/5) 3/4 cup of milk",
+    "7/8 cup of milk [2/5]",
+    "3/4 cup of milk. 2/5: Stir well",
+    "2/5 Add milk (3/4 cup)",
+  ])("takes the part number from the thread marker in %s", async (text) => {
+    const status = { id: "20", author: { screen_name: "writer" }, text };
+    const body = JSON.stringify({ status });
+    serve({ "/2/conversation/20": { status: 200, body } });
+
+    const thread = await getThread("20", { platform: "x", provider: "fxtwitter" });
+
+    expect(thread.incomplete).toEqual({ expected: 5, seen: [2] });
+  });
+
   it("skips a fraction in prose without losing the trailing marker", async () => {
     const status = { id: "20", text: "It took 1/2 an hour" };
     const replies = [{ id: "21", text: "Another 1/2 hour later 2/3" }];
