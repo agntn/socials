@@ -107,7 +107,7 @@ describe("fxtwitter", () => {
     );
   });
 
-  it("counts distinct parts of the longest series by the requested author", async () => {
+  it("counts distinct parts of the longest series without mixing authors", async () => {
     const status = { id: "20", author: { screen_name: "writer" }, text: "1/2" };
     const replies = [
       { ...status, id: "21", text: "Last (3/3)" },
@@ -135,8 +135,32 @@ describe("fxtwitter", () => {
     expect(next.incomplete).toEqual({ expected: 2, seen: [2] });
   });
 
-  it("ignores dates, links and impossible part numbers", async () => {
-    const status = { id: "20", text: "12/24/2026 https://example.org/2/3 0/3 4/3" };
+  it("keeps the root's numbering when the requested reply is by someone else", async () => {
+    const root = { id: "19", author: { screen_name: "writer" }, text: "1/3 Start" };
+    const status = { id: "20", author: { screen_name: "reader" }, text: "Thanks" };
+    const body = JSON.stringify({ status, thread: [root, status] });
+    serve({ "/2/conversation/20": { status: 200, body } });
+
+    const thread = await getThread("20", { platform: "x" });
+
+    expect(thread.incomplete).toEqual({ expected: 3, seen: [1] });
+  });
+
+  it("skips a fraction in prose without losing the trailing marker", async () => {
+    const status = { id: "20", text: "It took 1/2 an hour" };
+    const replies = [{ id: "21", text: "Another 1/2 hour later 2/3" }];
+    serve({ "/2/conversation/20": { status: 200, body: JSON.stringify({ status, replies }) } });
+
+    const thread = await getThread("20", { platform: "x" });
+
+    expect(thread.incomplete).toEqual({ expected: 3, seen: [2] });
+  });
+
+  it("ignores dates, links, impossible part numbers and fractions in prose", async () => {
+    const status = {
+      id: "20",
+      text: "12/24/2026 https://example.org/2/3 0/3 4/3 took 1/2 an hour",
+    };
     serve({ "/2/conversation/20": { status: 200, body: JSON.stringify({ status }) } });
 
     expect(await getThread("20", { platform: "x" })).not.toHaveProperty("incomplete");

@@ -71,27 +71,40 @@ function flapped(error: unknown): error is NotFoundError {
 }
 
 function partNumber(value: string) {
-  const match = /(?:^|[\s([])([1-9]\d*)\/([1-9]\d*)(?=$|[\s)\].,:;!?])/u.exec(value);
-  if (!match) return undefined;
-  const part = Number(match[1]);
-  const total = Number(match[2]);
-  return Number.isSafeInteger(total) && part <= total ? { part, total } : undefined;
+  const markers = /(?:^|[\s([])([1-9]\d*)\/([1-9]\d*)(?=$|[\s)\].,:;!?])/gu;
+  const text = value.trim();
+  for (const match of text.matchAll(markers)) {
+    const end = match.index + match[0].length;
+    if (
+      match.index > 0 &&
+      !/[([]/u.test(match[0]) &&
+      !/^(?:[:)\]]|[.!?]?$)/u.test(text.slice(end))
+    ) {
+      continue;
+    }
+    const part = Number(match[1]);
+    const total = Number(match[2]);
+    if (Number.isSafeInteger(total) && part <= total) return { part, total };
+  }
+  return undefined;
 }
 
 type NumberedPost = { readonly author: Readonly<PostAuthor>; readonly text: string };
 
-function gaps(posts: readonly NumberedPost[], handle: string): Thread["incomplete"] {
+function gaps(posts: readonly NumberedPost[]): Thread["incomplete"] {
   let expected = 0;
+  let author = "";
   const seen = new Set<number>();
   for (const post of posts) {
-    if (post.author.handle.toLowerCase() !== handle) continue;
     const marker = partNumber(post.text);
     if (!marker || marker.total < expected) continue;
+    const handle = post.author.handle.toLowerCase();
     if (marker.total > expected) {
       expected = marker.total;
+      author = handle;
       seen.clear();
     }
-    seen.add(marker.part);
+    if (handle === author) seen.add(marker.part);
   }
   return seen.size < expected ? { expected, seen: [...seen].sort((a, b) => a - b) } : undefined;
 }
@@ -218,7 +231,7 @@ export class FxTwitter extends Provider {
     const sent = records(at(body, "replies"));
     const replies = this.statuses(sent, options.raw);
     const posts = options.cursor ? replies : this.chain(body, focal, options.raw).concat(replies);
-    const incomplete = gaps(posts, focal.author.handle.toLowerCase());
+    const incomplete = gaps(posts);
     const root = options.cursor ? undefined : posts.shift();
     return compact({
       platform: "x",
