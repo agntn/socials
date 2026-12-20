@@ -1,7 +1,13 @@
 import { invokeTool, ToolInputError } from "@agntn/tools";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { platforms } from "../src/index.ts";
-import { postGetTool, postSearchTool, socialsTools, threadGetTool } from "../src/tools.ts";
+import {
+  accountPostsTool,
+  postGetTool,
+  postSearchTool,
+  socialsTools,
+  threadGetTool,
+} from "../src/tools.ts";
 import { fixture, serve } from "./helpers.ts";
 
 // oxlint-disable-next-line no-control-regex -- These are the bytes the test looks for.
@@ -21,6 +27,24 @@ describe("the socials tools", () => {
     const schema = postSearchTool.input.properties.platform as { enum?: readonly string[] };
 
     expect(schema.enum).toEqual([...platforms]);
+  });
+
+  it("keeps the original author next to the account that reposted on X", async () => {
+    serve({ "/2/profile/jack/statuses": "fxtwitter/statuses.json" });
+
+    const answer = await text(accountPostsTool, { account: "jack", platform: "x" });
+
+    expect(answer).toMatch(/^@alistairmcleay .* · reposted by @jack · /mu);
+  });
+
+  it("identifies a repost by id when the handle is missing", async () => {
+    const author = { id: "34", screen_name: "other" };
+    const results = [{ id: "4", author, reposted_by: { id: "12" } }];
+    serve({ "/statuses": { status: 200, body: JSON.stringify({ results }) } });
+
+    const answer = await text(accountPostsTool, { account: "id:12", platform: "x" });
+
+    expect(answer).toContain("@other id 34 · reposted by id 12 ·");
   });
 
   it("writes a post with every fact a follow-up call needs", async () => {

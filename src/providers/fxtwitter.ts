@@ -28,6 +28,7 @@ import type {
   AccountRef,
   PageOptions,
   Post,
+  PostAuthor,
   PostMedia,
   PostPage,
   PostRef,
@@ -68,6 +69,15 @@ function flapped(error: unknown): error is NotFoundError {
   return error instanceof NotFoundError && error.statusCode === 404;
 }
 
+function toAuthor(user: unknown): PostAuthor {
+  return compact({
+    handle: text(at(user, "screen_name")),
+    id: string(at(user, "id")),
+    name: string(at(user, "name")),
+    url: string(at(user, "url")),
+  });
+}
+
 function onTimeline(
   status: Readonly<Record<string, unknown>>,
   owner: Readonly<AccountRef>,
@@ -91,18 +101,15 @@ export class FxTwitter extends Provider {
   private toPost(status: unknown, raw?: boolean): Post {
     const id = string(at(status, "id"));
     if (!id) throw new NotFoundError("fxtwitter has no such post", { provider: this.name });
-    const handle = text(at(status, "author", "screen_name"));
+    const author = toAuthor(at(status, "author"));
+    const repost = at(status, "reposted_by");
     return compact({
       platform: "x",
       provider: this.name,
       id,
-      url: string(at(status, "url")) ?? `https://x.com/${handle}/status/${id}`,
-      author: compact({
-        handle,
-        id: string(at(status, "author", "id")),
-        name: string(at(status, "author", "name")),
-        url: string(at(status, "author", "url")),
-      }),
+      url: string(at(status, "url")) ?? `https://x.com/${author.handle}/status/${id}`,
+      author,
+      repostedBy: repost ? toAuthor(repost) : undefined,
       text: text(at(status, "text")),
       createdAt: isoFromSeconds(at(status, "created_timestamp")),
       replyToId: string(at(status, "replying_to", "status")),

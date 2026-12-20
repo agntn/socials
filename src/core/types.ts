@@ -60,6 +60,8 @@ export interface Post {
   /** Permalink on the platform itself, never on the proxy that served it. */
   url: string;
   author: PostAuthor;
+  /** The account that passed the post on. */
+  repostedBy?: PostAuthor;
   /** Plain text. HTML sources are flattened, Markdown sources stay as written. */
   text: string;
   /** Set when the source gives us a preview and keeps the rest. */
