@@ -303,13 +303,15 @@ describe("Arctic Shift account feeds", () => {
     await expect(getAccountPosts("another", { ...options, cursor, kind: "both" })).rejects.toThrow(
       "same Reddit account",
     );
-    await expect(
-      getAccountPosts(author, { ...options, kind: "comments", provider: "redditrss" }),
-    ).rejects.toThrow("arcticshift");
     const rss = await create("redditrss");
-    await expect(
-      rss.getAccountPosts?.({ platform: "reddit", handle: author }, { kind: "both" }),
-    ).rejects.toThrow("arcticshift");
+    for (const kind of ["posts", "comments", "both"] as const) {
+      await expect(
+        getAccountPosts(author, { ...options, kind, provider: "redditrss" }),
+      ).rejects.toBeInstanceOf(InvalidReferenceError);
+      await expect(
+        rss.getAccountPosts?.({ platform: "reddit", handle: author }, { kind }),
+      ).rejects.toBeInstanceOf(InvalidReferenceError);
+    }
     expect(seen).toEqual([]);
   });
 

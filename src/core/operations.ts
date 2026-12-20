@@ -19,7 +19,7 @@ import type {
   ThreadOptions,
   ThreadRef,
 } from "./types.ts";
-import { SocialsError, UnsupportedOperationError } from "./errors.ts";
+import { InvalidReferenceError, SocialsError, UnsupportedOperationError } from "./errors.ts";
 
 /** Where a call goes, on top of what it asks for. */
 export interface RouteOptions {
@@ -124,7 +124,7 @@ export async function getAccountPosts(
   const providerName =
     options.kind === undefined ? options.provider : (options.provider ?? "arcticshift");
   if (options.kind !== undefined && (ref.platform !== "reddit" || providerName !== "arcticshift")) {
-    throw new SocialsError("kind is only available on Reddit through arcticshift");
+    throw new InvalidReferenceError("kind is only available on Reddit through arcticshift");
   }
   return run(
     { platform: ref.platform, capability: "accountPosts", provider: providerName },

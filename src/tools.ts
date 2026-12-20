@@ -160,7 +160,7 @@ export const accountPostsTool = defineTool({
   description:
     "List what an account posted, newest first, on X, Reddit, Bitcointalk, Stacker News or Hacker News. Each entry has the same facts as socials_post_get with the text cut to a preview. Pass a profile URL, a handle with platform or `id:12` with platform `x`. When the answer ends with a `Next:` line there are older posts: repeat the call with that cursor and the provider it names. `End of list.` means there are none.",
   snippet: "Use socials_account_posts to read an account's recent posts.",
-  guidelines: ["Follow the `Next:` line with the same provider to reach older posts."],
+  guidelines: ["Keep the provider and kind from `Next:` when asking for older posts."],
   effect: "read",
   openWorld: true,
   cli: {
@@ -183,7 +183,8 @@ export const accountPostsTool = defineTool({
       cursor,
       kind: Type.Optional(
         Type.Enum(["posts", "comments", "both"], {
-          description: "Pick a Reddit feed from Arctic Shift. Omit for the usual provider order.",
+          description:
+            "Pick a Reddit feed from Arctic Shift. Repeat the same kind with the cursor. Omit for the usual provider order.",
         }),
       ),
       includeReplies: Type.Optional(
