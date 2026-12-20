@@ -11,6 +11,7 @@ import {
   ResponseError,
   searchPosts,
   SearchUnavailableError,
+  SocialsError,
 } from "../../src/index.ts";
 import { serve } from "../helpers.ts";
 
@@ -384,9 +385,9 @@ describe("fxtwitter", () => {
   });
 
   it("rejects the X reply option on other platforms", async () => {
-    await expect(
-      getAccountPosts("example", { platform: "reddit", includeReplies: true }),
-    ).rejects.toThrow("includeReplies is only available on X timelines");
+    const page = getAccountPosts("example", { platform: "reddit", includeReplies: true });
+    await expect(page).rejects.toBeInstanceOf(SocialsError);
+    await expect(page).rejects.toThrow("includeReplies is only available on X timelines");
   });
 
   it("keeps the cursor when every post on the page is a reply", async () => {

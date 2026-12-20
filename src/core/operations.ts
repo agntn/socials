@@ -18,7 +18,7 @@ import type {
   ThreadOptions,
   ThreadRef,
 } from "./types.ts";
-import { UnsupportedOperationError } from "./errors.ts";
+import { SocialsError, UnsupportedOperationError } from "./errors.ts";
 
 /** Where a call goes, on top of what it asks for. */
 export interface RouteOptions {
@@ -118,7 +118,7 @@ export async function getAccountPosts(
 ): Promise<PostPage> {
   const ref = parseAccountRef(input, options.platform);
   if (options.includeReplies && ref.platform !== "x") {
-    throw new RangeError("includeReplies is only available on X timelines");
+    throw new SocialsError("includeReplies is only available on X timelines");
   }
   return run(
     { platform: ref.platform, capability: "accountPosts", provider: options.provider },
