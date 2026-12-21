@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("pi socials extension", () => {
-  it("registers the six tools with the shared schema", async () => {
+  it("registers the tools with the shared schema", async () => {
     const host = await loadPiExtension(extensionPath);
 
     expect([...host.tools.keys()]).toEqual([
@@ -24,6 +24,7 @@ describe("pi socials extension", () => {
       "socials_account_posts",
       "socials_post_search",
       "socials_providers",
+      "socials_telegram_messages",
     ]);
     expect(host.tool("socials_post_get").parameters).toEqual(wireSchema(postGetTool));
   });

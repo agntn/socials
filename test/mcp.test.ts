@@ -8,7 +8,7 @@ afterEach(async () => {
 });
 
 describe("socials MCP server", () => {
-  it("advertises the six tools as read-only, with a title a client can show", async () => {
+  it("advertises read-only tools with titles a client can show", async () => {
     const client = await connectTestClient();
 
     const { tools } = await client.listTools();
@@ -20,6 +20,7 @@ describe("socials MCP server", () => {
       "socials_account_posts",
       "socials_post_search",
       "socials_providers",
+      "socials_telegram_messages",
     ]);
     expect(tools.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true);
     expect(tools.map((tool) => tool.title)).toEqual([
@@ -29,6 +30,7 @@ describe("socials MCP server", () => {
       "List Account Posts",
       "Search Posts",
       "List Providers",
+      "Read Telegram Export",
     ]);
     expect(tools[4]?.inputSchema).toMatchObject({
       type: "object",

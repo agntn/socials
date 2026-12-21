@@ -323,7 +323,7 @@ describe("the socials tools", () => {
     expect(seen).toEqual([]);
   });
 
-  it("declares every tool a read that reaches the network, except the listing", () => {
+  it("distinguishes network reads from local reads", () => {
     expect(socialsTools.map((tool) => [tool.name, tool.effect, tool.openWorld ?? false])).toEqual([
       ["socials_post_get", "read", true],
       ["socials_thread_get", "read", true],
@@ -331,6 +331,7 @@ describe("the socials tools", () => {
       ["socials_account_posts", "read", true],
       ["socials_post_search", "read", true],
       ["socials_providers", "read", false],
+      ["socials_telegram_messages", "read", false],
     ]);
   });
 });

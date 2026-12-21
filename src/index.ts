@@ -1,4 +1,6 @@
 export { version } from "./version.ts";
+export { readTelegramExport } from "./telegram.ts";
+export type { TelegramMessage, TelegramSelection } from "./telegram.ts";
 export { getAccount, getAccountPosts, getPost, getThread, searchPosts } from "./core/operations.ts";
 export type { RouteOptions, SearchOptions } from "./core/operations.ts";
 export { create, describeProvider, listProviders, providers, register } from "./core/registry.ts";

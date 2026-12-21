@@ -8,7 +8,7 @@ const source = vi.hoisted(() => ({ pulled: false }));
 
 vi.mock("../src/source-change.ts", () => ({ sourceChangeCheck: () => () => source.pulled }));
 
-/** The six tools plus one that reports progress, which none of the real ones does yet. */
+/** Only the test tool reports progress. */
 vi.mock("../src/tools.ts", async (importOriginal) => {
   /** Hoisted above the imports, so the factory loads what it needs itself. */
   const { defineTool, Type } = await import("@agntn/tools");

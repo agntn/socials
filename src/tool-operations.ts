@@ -7,6 +7,7 @@
  */
 
 import { sanitizeLine, sanitizeText } from "@agntn/tools";
+import { SocialsError } from "./core/errors.ts";
 import { getAccount, getAccountPosts, getPost, getThread, searchPosts } from "./core/operations.ts";
 import { isPlatform } from "./core/refs.ts";
 import { environmentKey, listProviders } from "./core/registry.ts";
@@ -19,6 +20,7 @@ import type {
   SearchQuery,
   Thread,
 } from "./core/types.ts";
+import { readTelegramExport, type TelegramMessage } from "./telegram.ts";
 
 /** Text for the model plus the structured result, shared by every tool surface. */
 export interface ToolResult<Result> {
@@ -411,4 +413,23 @@ export function providersList(
     ].join(" · "),
   );
   return answer(lines.length > 0 ? lines.join("\n") : "No providers for that platform.", result);
+}
+
+/**
+ * Only the host chooses which file the tool can read.
+ * @param args - Chat and message IDs.
+ * @returns {Promise<ToolResult<TelegramMessage[]>>} Selected messages.
+ */
+export async function telegramMessages(
+  args: Readonly<{ chatId: string; messageIds: string; chatType?: string }>,
+): Promise<ToolResult<TelegramMessage[]>> {
+  const file = process.env["SOCIALS_TELEGRAM_EXPORT"];
+  if (!file) throw new SocialsError("Set SOCIALS_TELEGRAM_EXPORT to a Telegram Desktop JSON file");
+  const result = await readTelegramExport({
+    file,
+    chatId: args.chatId,
+    chatType: args.chatType,
+    messageIds: args.messageIds.split(","),
+  });
+  return answer(result.map((item) => sanitizeText(JSON.stringify(item))).join("\n"), result);
 }
