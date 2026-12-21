@@ -5,12 +5,21 @@
     {
       "_": "message",
       "id": 460,
+      "media": {
+        "_": "messageMediaWebPage",
+        "webpage": { "url": "https://telegram.org/blog/welcome-messages-buttons-TG-13" }
+      },
       "date": 1787771554,
       "message": "For all the info from today&apos;s update"
     },
     {
       "_": "message",
       "id": 459,
+      "media": {
+        "_": "messageMediaDocument",
+        "video": true,
+        "document": { "mime_type": "video/mp4", "attributes": [{ "_": "documentAttributeVideo" }] }
+      },
       "date": 1787771544,
       "message": "<b>Signed Gifts.</b>"
     }

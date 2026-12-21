@@ -54,6 +54,17 @@ describe("the socials tools", () => {
     expect(output).toContain("Next: the same account, provider ica, with cursor");
   });
 
+  it("shows a media URL alongside the Telegram caption", async () => {
+    serve({ "/json/telegram?limit=2&page=1": "telegram/rss-page-1.json" });
+    const output = await text(accountPostsTool, {
+      account: "https://t.me/telegram",
+      provider: "ica",
+      limit: 2,
+    });
+    expect(output).toContain("Signed Gifts.");
+    expect(output).toContain("Media: video https://tg.i-c-a.su/media/telegram/459");
+  });
+
   it("reads a public Telegram widget without an export", async () => {
     serve({ "/telegram/83?embed=1&mode=tme": "telegram/post.html" });
     const output = await text(postGetTool, { post: "telegram/83", platform: "telegram" });

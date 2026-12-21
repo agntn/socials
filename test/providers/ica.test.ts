@@ -30,6 +30,10 @@ describe("i-c-a.su", () => {
         status: 200,
         body: JSON.stringify({ count: 3, messages: [notice, message] }),
       },
+      "/json/telegram?limit=2&page=2": {
+        status: 200,
+        body: JSON.stringify({ count: 3, messages: [{ ...message, id: 82, message: "Earlier" }] }),
+      },
       "/json/telegram?id=84&limit=1": {
         status: 200,
         body: JSON.stringify({ messages: [notice] }),
@@ -37,7 +41,9 @@ describe("i-c-a.su", () => {
     });
     const page = await getAccountPosts(CHANNEL, { provider: "ica", limit: 2 });
     expect(page.posts.map(({ id }) => id)).toEqual(["telegram/83"]);
-    expect(page.nextCursor).toBeDefined();
+    const older = await getAccountPosts(CHANNEL, { provider: "ica", cursor: page.nextCursor });
+    expect(older.posts.map(({ id }) => id)).toEqual(["telegram/82"]);
+    expect(older.nextCursor).toBeUndefined();
     await expect(getPost("https://t.me/telegram/84", { provider: "ica" })).rejects.toThrow(
       NotFoundError,
     );
@@ -100,6 +106,9 @@ describe("i-c-a.su", () => {
     const first = await getAccountPosts(CHANNEL, { provider: "ica", limit: 2 });
     expect(first.posts.map(({ id }) => id)).toEqual(["telegram/460", "telegram/459"]);
     expect(first.total).toBe(430);
+    expect(first.posts[0]?.link).toBe("https://telegram.org/blog/welcome-messages-buttons-TG-13");
+    expect(first.posts[0]?.media).toBeUndefined();
+    expect(first.posts[1]?.media).toEqual([{ type: "video", url: `${API}/media/telegram/459` }]);
     expect(first.nextCursor).toEqual(expect.any(String));
 
     const second = await getAccountPosts(CHANNEL, {
@@ -108,6 +117,7 @@ describe("i-c-a.su", () => {
     });
     expect(second.posts.map(({ id }) => id)).toEqual(["telegram/458", "telegram/457"]);
     expect(second.total).toBe(430);
+    expect(second.posts[0]?.media).toEqual([{ type: "photo", url: `${API}/media/telegram/458` }]);
 
     expect(seen.map(({ url }) => url)).toEqual([
       `${API}/json/telegram?limit=2&page=1`,
@@ -198,14 +208,28 @@ describe("i-c-a.su", () => {
     expect(seen.map(({ url }) => url)).toEqual([POST_URL]);
   });
 
-  it("asks a custom endpoint instead of the public service", async () => {
+  it.each([
+    ["gif", "video/mp4", "documentAttributeAnimated"],
+    ["video", "video/mp4", "documentAttributeVideo"],
+    ["link", "application/pdf", "documentAttributeFilename"],
+    ["link", "audio/ogg", "documentAttributeAudio"],
+  ])("returns a %s URL for %s without downloading the file", async (type, mime, attribute) => {
+    const media = {
+      _: "messageMediaDocument",
+      document: { mime_type: mime, attributes: [{ _: attribute }] },
+    };
     const seen = serve({
-      "tg.mirror.test/json/telegram?id=83&limit=1": "telegram/rss-post.json",
+      "tg.mirror.test/json/telegram?id=83&limit=1": {
+        status: 200,
+        body: JSON.stringify({ messages: [{ id: 83, date: 1512750582, message: "", media }] }),
+      },
     });
-    await getPost(POST, {
+    const result = await getPost(POST, {
       provider: "ica",
       config: { baseURL: "https://tg.mirror.test/" },
     });
+    expect(result.text).toBe("");
+    expect(result.media).toEqual([{ type, url: "https://tg.mirror.test/media/telegram/83" }]);
     expect(seen.map(({ url }) => url)).toEqual([
       "https://tg.mirror.test/json/telegram?id=83&limit=1",
     ]);

@@ -171,7 +171,7 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `hackernews`  | Hacker News  | ✓    |        | ✓       | ✓             |        | The official Firebase API                   |
 | `hnalgolia`   | Hacker News  | ✓    | ✓      | ✓       | ✓             | ✓      | HN Search, with whole comment trees         |
 | `telegram`    | Telegram     | ✓    |        |         | ✓             |        | Public t.me widgets and channel previews    |
-| `ica`         | Telegram     | ✓    |        |         | ✓             |        | JSON from tg.i-c-a.su, `--provider ica`     |
+| `ica`         | Telegram     | ✓    |        |         | ✓             |        | tg.i-c-a.su media links, `--provider ica`   |
 
 Fallback follows this order within a platform but skips `ica` unless you name it. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
 
