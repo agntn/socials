@@ -338,7 +338,11 @@ export class ArcticShift extends Provider {
    */
   private async posts(path: string, options: Readonly<RequestOptions>): Promise<Post[]> {
     const body = await this.ask(`${this.baseURL}/api${path}`, options);
-    return records(at(body, "data")).flatMap((item) => this.toPost(item, options.raw));
+    const data = at(body, "data");
+    if (!Array.isArray(data)) {
+      throw new ResponseError("Arctic Shift returned no data array", { provider: this.name });
+    }
+    return records(data).flatMap((item) => this.toPost(item, options.raw));
   }
 
   override async getPost(

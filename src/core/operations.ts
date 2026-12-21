@@ -121,11 +121,7 @@ export async function getAccountPosts(
   if (options.includeReplies && ref.platform !== "x") {
     throw new SocialsError("includeReplies is only available on X timelines");
   }
-  const archived = archiveWindow(options);
-  const providerName = archived ? (options.provider ?? "arcticshift") : options.provider;
-  if (archived && (ref.platform !== "reddit" || providerName !== "arcticshift")) {
-    throw new InvalidReferenceError("Reddit kind, since and until need arcticshift");
-  }
+  const providerName = archiveProvider(ref.platform, options);
   return run(
     { platform: ref.platform, capability: "accountPosts", provider: providerName },
     (provider) => {
@@ -139,24 +135,33 @@ export async function getAccountPosts(
   );
 }
 
-function archiveWindow(options: Readonly<AccountPostsOptions>): boolean {
-  return (
-    options.kind !== undefined ||
-    options.since !== undefined ||
-    options.until !== undefined ||
-    options.cursor?.startsWith("as:") === true
-  );
+function archiveProvider(
+  platform: Platform,
+  options: Readonly<AccountPostsOptions & RouteOptions>,
+): string | undefined {
+  const { kind, since, until, provider, cursor } = options;
+  if (kind !== undefined || since !== undefined || until !== undefined) {
+    return requireArchive(platform, provider);
+  }
+  if (provider === undefined && platform === "reddit" && cursor?.startsWith("as:")) {
+    return "arcticshift";
+  }
+  return provider;
 }
 
 function searchProvider(options: Readonly<SearchOptions>): string | undefined {
   if (options.platform !== "reddit") return options.provider;
-  if (archiveWindow(options) || options.author !== undefined || options.field !== undefined) {
-    if (options.provider !== undefined && options.provider !== "arcticshift") {
-      throw new InvalidReferenceError("Reddit archive filters and cursors need arcticshift");
-    }
-    return "arcticshift";
+  if (options.author === undefined && options.field === undefined) {
+    return archiveProvider(options.platform, options);
   }
-  return options.provider ?? "redditrss";
+  return requireArchive(options.platform, options.provider);
+}
+
+function requireArchive(platform: Platform, provider: string | undefined): string {
+  if (platform !== "reddit" || (provider !== undefined && provider !== "arcticshift")) {
+    throw new InvalidReferenceError("These filters need arcticshift on Reddit");
+  }
+  return "arcticshift";
 }
 
 /** Search needs its platform spelled out: text alone doesn't say where to look. */

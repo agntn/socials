@@ -9,6 +9,7 @@ import {
   InvalidReferenceError,
   NotFoundError,
   RateLimitError,
+  ResponseError,
   searchPosts,
 } from "../../src/index.ts";
 import { serve } from "../helpers.ts";
@@ -379,6 +380,30 @@ describe("Arctic Shift feeds and search", () => {
     ).rejects.toThrow("Give a Reddit username for author");
     expect(seen).toEqual([]);
   });
+
+  it("keeps the subreddit when the live feed fails", async () => {
+    const seen = serve({
+      "/r/example/search.rss": { status: 503 },
+      "/api/posts/search": { status: 200, body: JSON.stringify({ data: posts }) },
+    });
+    const page = await searchPosts("test", { platform: "reddit", community: "example" });
+    expect(page.posts[0]?.provider).toBe("arcticshift");
+    expect(Object.fromEntries(new URL(seen[1]!.url).searchParams)).toMatchObject({
+      query: "test",
+      subreddit: "example",
+    });
+  });
+
+  it.each(["{}", '{"data":{}}'])(
+    "rejects a broken comment page instead of losing the stream: %s",
+    async (body) => {
+      serve({
+        "/api/posts/search": { status: 200, body: JSON.stringify({ data: posts }) },
+        "/api/comments/search": { status: 200, body },
+      });
+      await expect(searchPosts("test", { ...window, author })).rejects.toThrow(ResponseError);
+    },
+  );
 
   it("doesn't retry a dated query on the live feed", async () => {
     const seen = serve({ "/api/comments/search": { status: 429 } });
