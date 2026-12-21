@@ -7,7 +7,7 @@
     "build": "nuxt build",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "typecheck": "nuxt prepare && tsc --noEmit --skipLibCheck -p .nuxt/tsconfig.app.json",
+    "typecheck": "nuxt prepare && vue-tsc --noEmit --skipLibCheck -p .nuxt/tsconfig.app.json",
     "deploy": "pnpm build && wrangler deploy"
   },
   "dependencies": {
@@ -27,6 +27,7 @@
     "@nuxt/ui": "catalog:dev",
     "shiki": "catalog:dev",
     "typescript": "catalog:nuxt",
+    "vue-tsc": "catalog:nuxt",
     "wrangler": "catalog:dev"
   },
   "packageManager": "pnpm@12.30.1"
