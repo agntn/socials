@@ -44,6 +44,7 @@ catalogs:
   # Docus's i18n plugin parses through @typescript-eslint, and TypeScript 7 has no JS API for it.
   nuxt:
     typescript: 5.9.3
+    vue-tsc: 3.3.14
 
 cleanupUnusedCatalogs: true
 
