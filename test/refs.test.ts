@@ -26,6 +26,10 @@ describe("parsePostRef", () => {
     ],
     ["https://stacker.news/items/1516604", { platform: "stackernews", id: "1516604" }],
     ["https://news.ycombinator.com/item?id=8863", { platform: "hackernews", id: "8863" }],
+    ["https://t.me/durov/83", { platform: "telegram", id: "durov/83" }],
+    ["https://t.me/durov/83?embed=1&mode=tme", { platform: "telegram", id: "durov/83" }],
+    ["https://t.me/s/durov/83", { platform: "telegram", id: "durov/83" }],
+    ["https://telegram.me/durov/83", { platform: "telegram", id: "durov/83" }],
   ])("reads %s", (url, ref) => {
     expect(parsePostRef(url)).toEqual(ref);
   });
@@ -40,13 +44,16 @@ describe("parsePostRef", () => {
       "bitcointalk",
       { platform: "bitcointalk", id: "53649852", threadId: "5218972" },
     ],
+    ["durov/83", "telegram", { platform: "telegram", id: "durov/83" }],
   ] as const)("reads the bare id %s on %s", (id, platform, ref) => {
     expect(parsePostRef(id, platform)).toEqual(ref);
   });
 
   it("refuses a bare id without a platform, naming the platforms", () => {
     expect(() => parsePostRef("20")).toThrow(InvalidReferenceError);
-    expect(() => parsePostRef("20")).toThrow(/x, reddit, bitcointalk, stackernews, hackernews/u);
+    expect(() => parsePostRef("20")).toThrow(
+      /x, reddit, bitcointalk, stackernews, hackernews, telegram/u,
+    );
   });
 
   it("refuses a profile URL where a post is asked for", () => {
@@ -56,6 +63,21 @@ describe("parsePostRef", () => {
   it("refuses an id that could walk the path of a request", () => {
     expect(() => parsePostRef("20/../../x", "x")).toThrow(InvalidReferenceError);
     expect(() => parsePostRef("../1", "hackernews")).toThrow(InvalidReferenceError);
+  });
+
+  it("refuses a Telegram post with a bad message id or private path", () => {
+    expect(() => parsePostRef("durov/0", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef("durov/01", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef("durov/-1", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef("durov/83/extra", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef("../83", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef("https://t.me/durov/0")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef("https://t.me/c/123456789/42")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef("https://t.me/+AbCdEf")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef("https://t.me/joinchat/AbCdEf")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef({ platform: "telegram", id: "durov/0" })).toThrow(
+      InvalidReferenceError,
+    );
   });
 });
 
@@ -88,6 +110,11 @@ describe("parseThreadRef", () => {
       id: "5218972",
     });
   });
+
+  it("refuses a Telegram post where a thread is asked for", () => {
+    expect(() => parseThreadRef("https://t.me/durov/83")).toThrow(/doesn't point at a thread/u);
+    expect(() => parseThreadRef("durov/83", "telegram")).toThrow(InvalidReferenceError);
+  });
 });
 
 describe("parseAccountRef", () => {
@@ -97,6 +124,8 @@ describe("parseAccountRef", () => {
     ["https://bitcointalk.org/index.php?action=profile;u=3", { platform: "bitcointalk", id: "3" }],
     ["https://stacker.news/k00b", { platform: "stackernews", handle: "k00b" }],
     ["https://news.ycombinator.com/user?id=pg", { platform: "hackernews", handle: "pg" }],
+    ["https://t.me/s/durov", { platform: "telegram", handle: "durov" }],
+    ["https://t.me/durov", { platform: "telegram", handle: "durov" }],
   ])("reads %s", (url, ref) => {
     expect(parseAccountRef(url)).toEqual(ref);
   });
@@ -106,6 +135,9 @@ describe("parseAccountRef", () => {
     ["u/JuxtaposeLife", "reddit", { platform: "reddit", handle: "JuxtaposeLife" }],
     ["3", "bitcointalk", { platform: "bitcointalk", id: "3" }],
     ["cicada 3301", "bitcointalk", { platform: "bitcointalk", handle: "cicada 3301" }],
+    ["durov", "telegram", { platform: "telegram", handle: "durov" }],
+    ["@durov", "telegram", { platform: "telegram", handle: "durov" }],
+    ["TeleGram", "telegram", { platform: "telegram", handle: "TeleGram" }],
   ] as const)("reads the bare handle %s on %s", (handle, platform, ref) => {
     expect(parseAccountRef(handle, platform)).toEqual(ref);
   });
@@ -120,5 +152,24 @@ describe("parseAccountRef", () => {
   it("refuses a handle that isn't one", () => {
     expect(() => parseAccountRef("jack/../x", "x")).toThrow(InvalidReferenceError);
     expect(() => parseAccountRef({ platform: "x" })).toThrow(/needs a handle or an id/u);
+  });
+
+  it("refuses a Telegram channel that isn't public or valid", () => {
+    expect(() => parseAccountRef("abcd", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("1durov", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("durov_", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("du__rov", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("durov!", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("u/durov", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("joinchat", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("https://t.me/joinchat/AbCdEf")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("https://t.me/c/123456789")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("https://t.me/+AbCdEf")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef({ platform: "telegram", handle: "du__rov" })).toThrow(
+      InvalidReferenceError,
+    );
+    expect(() => parseAccountRef({ platform: "telegram", id: "durov" })).toThrow(
+      /needs a channel handle/u,
+    );
   });
 });

@@ -1,7 +1,7 @@
 {
   "name": "@agntn/socials",
   "short_name": "socials",
-  "description": "Posts, threads and accounts from five platforms, no API key",
+  "description": "Posts, threads and accounts from six platforms, no API key",
   "start_url": "/",
   "display": "browser",
   "background_color": "#0b0d10",

@@ -5,20 +5,20 @@
 [![license](https://npmx.dev/api/registry/badge/license/@agntn/socials)](https://npmx.dev/package/@agntn/socials)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/agntn/socials)
 
-🗣️ Five platforms, ten sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
+🗣️ Six platforms, eleven sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
 
 ## Why?
 
 X wants a paid key for one post. Reddit answers JSON with a 403 and its feeds with a rate limit. Bitcointalk has no API at all, only HTML in Windows-1252 that swears it's ISO-8859-1. Give that to an agent and the session goes into scraping.
 
-This library knows which door is open on each platform. When one is shut, it tries the next. A Telegram Desktop export needs no network at all.
+This library knows which door is open on each platform. When one is shut, it tries the next. Public Telegram channels come from their t.me previews. A Telegram Desktop export needs no network at all.
 
 ## ✨ Features
 
 - 🔗 **Paste a URL.** The link names the platform, so you don't have to.
 - 🧱 **One shape.** A post is a post: author, time, permalink, text, counts.
 - 🔀 **Fallback.** A source is down or throttled? The next one answers.
-- 🗝️ **No keys.** All ten sources read without an account.
+- 🗝️ **No keys.** All eleven sources read without an account.
 - 🧵 **Threads.** Reddit comments, forum topics, HN trees. You see who replied to whom, where the source knows.
 - ⏪ **Newest first.** Start a 60 page topic from its last page.
 - 🔎 **Search.** One platform per call, and the answer tells you how to get more.
@@ -170,6 +170,7 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `stackernews` | Stacker News | ✓    | ✓      | ✓       | ✓             | ✓      | The site's own GraphQL endpoint             |
 | `hackernews`  | Hacker News  | ✓    |        | ✓       | ✓             |        | The official Firebase API                   |
 | `hnalgolia`   | Hacker News  | ✓    | ✓      | ✓       | ✓             | ✓      | HN Search, with whole comment trees         |
+| `telegram`    | Telegram     | ✓    |        |         | ✓             |        | Public t.me widgets and channel previews    |
 
 Fallback walks this order within a platform. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
 

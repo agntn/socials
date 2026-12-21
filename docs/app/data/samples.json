@@ -111,6 +111,22 @@
         "likes": 104
       },
       "text": "@dhouston · 2007-04-04T19:16:40.000Z · hackernews via hackernews\nhttps://news.ycombinator.com/item?id=8863\nid 8863 · 71 replies · 104 likes\nTitle: My YC app: Dropbox - Throw away your USB drive\nLink: http://www.getdropbox.com/u/2/screencast.html"
+    },
+    {
+      "platform": "telegram",
+      "input": "https://t.me/telegram/83",
+      "post": {
+        "platform": "telegram",
+        "provider": "telegram",
+        "id": "telegram/83",
+        "url": "https://t.me/telegram/83",
+        "author": {
+          "handle": "telegram"
+        },
+        "text": "Bonus track. An embeddable HTML-widget is now available for all messages in public groups and channels. You can see it when you open links to such messages in your browser – try this with t.me/telegram/81 (http://t.me/telegram/81).\n\nBelow the widget is a button that reveals the code to embed it on any website. Journalists quoting Telegram channel posts in their articles are going to love this.",
+        "createdAt": "2017-12-08T16:29:42.000Z"
+      },
+      "text": "@telegram · 2017-12-08T16:29:42.000Z · telegram via telegram\nhttps://t.me/telegram/83\nid telegram/83\n\nBonus track. An embeddable HTML-widget is now available for all messages in public groups and channels. You can see it when you open links to such messages in your browser – try this with t.me/telegram/81 (http://t.me/telegram/81).\n\nBelow the widget is a button that reveals the code to embed it on any website. Journalists quoting Telegram channel posts in their articles are going to love this."
     }
   ]
 }

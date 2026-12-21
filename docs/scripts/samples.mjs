@@ -1,9 +1,9 @@
 /**
  * Builds `app/data/samples.json`, the calls the landing walks through.
  *
- * Every sample is the real tool executor run against a response recorded under
- * `test/fixtures/landing/`, so the page shows what the library returns and no build reaches the
- * network. `--record` fetches the five posts again and replaces the recordings.
+ * Every sample is the real tool executor run against a recorded response, so the page shows what
+ * the library returns and no build reaches the network. Keep the trimmed Telegram widget even on
+ * `--record`: the full page embeds transient credentials in scripts.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -22,6 +22,7 @@ export const SAMPLES = [
   { platform: "bitcointalk", input: "https://bitcointalk.org/index.php?topic=2228.msg29479#msg29479" },
   { platform: "stackernews", input: "https://stacker.news/items/1" },
   { platform: "hackernews", input: "https://news.ycombinator.com/item?id=8863" },
+  { platform: "telegram", input: "https://t.me/telegram/83" },
 ];
 
 const EXTENSIONS = { "application/json": "json", "application/atom+xml": "xml", "text/html": "html" };
@@ -46,7 +47,7 @@ function tape(manifest) {
         headers: { "content-type": entry.type },
       });
     }
-    if (!record) throw new Error(`No recording for ${url}`);
+    if (!record || new URL(url).hostname === "t.me") throw new Error(`No recording for ${url}`);
     const response = await real(input, init);
     const bytes = new Uint8Array(await response.arrayBuffer());
     const type = (response.headers.get("content-type") ?? "").split(";")[0].trim();
@@ -66,16 +67,18 @@ function tape(manifest) {
  * @returns {Promise<object>} The samples, with the date the responses were recorded.
  */
 export async function buildSamples() {
-  const manifest = record ? [] : JSON.parse(readFileSync(manifestUrl, "utf8")).exchanges;
-  const recordedAt = record
-    ? new Date().toISOString().slice(0, 10)
-    : JSON.parse(readFileSync(manifestUrl, "utf8")).recordedAt;
+  const saved = JSON.parse(readFileSync(manifestUrl, "utf8"));
+  const manifest = record ? [] : saved.exchanges;
+  const recordedAt = record ? new Date().toISOString().slice(0, 10) : saved.recordedAt;
   const restore = tape(manifest);
   try {
     const { postGet } = await import(new URL("src/tool-operations.ts", root).href);
     const { getPost } = await import(new URL("src/index.ts", root).href);
     const samples = [];
     for (const sample of SAMPLES) {
+      if (record && sample.platform === "telegram") {
+        manifest.push(...saved.exchanges.filter(({ file }) => file === "../telegram/post.html"));
+      }
       const answer = await postGet({ post: sample.input });
       const { raw } = await getPost(sample.input, { raw: true, provider: answer.details.result.provider });
       samples.push({

@@ -11,7 +11,7 @@ defineProps<{ title?: string; description?: string }>();
 
 const { version } = rootPackage;
 const TAGLINE =
-  "Posts and threads and accounts from five platforms. One shape and no API key.";
+  "Posts and threads and accounts from six platforms. One shape and no API key.";
 
 /** The same three readouts as the hero, from the same sources. */
 const METRICS = [

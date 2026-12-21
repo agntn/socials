@@ -1,6 +1,6 @@
 import { invokeTool, ToolInputError } from "@agntn/tools";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { platforms } from "../src/index.ts";
+import { listProviders, platforms } from "../src/index.ts";
 import {
   accountPostsTool,
   postGetTool,
@@ -23,10 +23,20 @@ async function text(tool: (typeof socialsTools)[number], args: unknown): Promise
 }
 
 describe("the socials tools", () => {
-  it("offers the same platforms as the library", () => {
+  it("only offers search on platforms with a search source", () => {
     const schema = postSearchTool.input.properties.platform as { enum?: readonly string[] };
 
-    expect(schema.enum).toEqual([...platforms]);
+    const sources = listProviders().filter(({ capabilities }) => capabilities.includes("search"));
+    expect(schema.enum).toEqual(
+      platforms.filter((key) => sources.some((source) => source.platforms.includes(key))),
+    );
+  });
+
+  it("reads a public Telegram widget without an export", async () => {
+    serve({ "/telegram/83?embed=1&mode=tme": "telegram/post.html" });
+    const output = await text(postGetTool, { post: "telegram/83", platform: "telegram" });
+    expect(output).toContain("https://t.me/telegram/83");
+    expect(output).toContain("Bonus track.");
   });
 
   it("carries the Reddit kind and cursor through the next tool call", async () => {

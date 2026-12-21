@@ -1,7 +1,14 @@
 /** Socials: one shape for posts, threads and accounts, whichever platform they live on. */
 
 /** Every platform the library knows, in the order the docs and tools list them. */
-export const platforms = ["x", "reddit", "bitcointalk", "stackernews", "hackernews"] as const;
+export const platforms = [
+  "x",
+  "reddit",
+  "bitcointalk",
+  "stackernews",
+  "hackernews",
+  "telegram",
+] as const;
 
 /** A network of accounts and posts. A provider is one source that serves a platform. */
 export type Platform = (typeof platforms)[number];
@@ -10,7 +17,8 @@ export type Platform = (typeof platforms)[number];
  * Points at one post.
  *
  * `id` is the platform's own: an X status id, a Reddit fullname (`t3_…` for a submission, `t1_…`
- * for a comment), a Bitcointalk message id, a Stacker News or Hacker News item id.
+ * for a comment), a Bitcointalk message id, a Stacker News or Hacker News item id, or a Telegram
+ * `channel/message`.
  */
 export interface PostRef {
   platform: Platform;
@@ -27,7 +35,8 @@ export interface ThreadRef {
 
 /**
  * Points at one account. Which half a provider needs depends on the source: Bitcointalk profiles go
- * by numeric `id`, the Ninjastic archive of the same forum by `handle`.
+ * by numeric `id`, the Ninjastic archive of the same forum by `handle`; Telegram channels go by
+ * their public `handle`.
  */
 export interface AccountRef {
   platform: Platform;

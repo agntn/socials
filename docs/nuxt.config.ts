@@ -65,7 +65,7 @@ export default defineNuxtConfig({
   /** Docus pages define their own OG images; the alt text is the one thing they leave unset. */
   ogImage: {
     defaults: {
-      alt: "@agntn/socials: posts, threads and accounts from five platforms without an API key",
+      alt: "@agntn/socials: posts, threads and accounts from six platforms without an API key",
     },
   },
   icon: {
@@ -103,6 +103,7 @@ export default defineNuxtConfig({
         "simple-icons:github",
         "simple-icons:npm",
         "simple-icons:reddit",
+        "simple-icons:telegram",
         "simple-icons:x",
         "simple-icons:ycombinator",
         "vscode-icons:file-type-js",
