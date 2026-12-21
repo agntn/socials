@@ -160,18 +160,22 @@ const kind = Type.Optional(
   }),
 );
 
-const since = Type.Optional(
-  Type.String({
-    description: "Include this UTC instant and later, e.g. 2010-01-01T00:00:00Z",
-    maxLength: 24,
-  }),
-);
-const until = Type.Optional(
-  Type.String({
-    description: "Stop before this UTC instant, e.g. 2011-01-01T00:00:00Z",
-    maxLength: 24,
-  }),
-);
+function dateFilters(platforms: string) {
+  return {
+    since: Type.Optional(
+      Type.String({
+        description: `${platforms}: include this UTC instant and later, e.g. 2010-01-01T00:00:00Z`,
+        maxLength: 24,
+      }),
+    ),
+    until: Type.Optional(
+      Type.String({
+        description: `${platforms}: stop before this UTC instant, e.g. 2011-01-01T00:00:00Z`,
+        maxLength: 24,
+      }),
+    ),
+  };
+}
 
 export const accountPostsTool = defineTool({
   name: "socials_account_posts",
@@ -201,8 +205,7 @@ export const accountPostsTool = defineTool({
       limit,
       cursor,
       kind,
-      since,
-      until,
+      ...dateFilters("Reddit only"),
       includeReplies: Type.Optional(
         Type.Boolean({
           description: "Include replies the account wrote on X. Off by default.",
@@ -243,8 +246,7 @@ export const postSearchTool = defineTool({
         }),
       ),
       kind,
-      since,
-      until,
+      ...dateFilters("Reddit and Bitcointalk"),
       field: Type.Optional(
         Type.Enum(["title", "selftext"], {
           description:
