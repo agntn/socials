@@ -360,7 +360,7 @@ describe("ninjastic", () => {
     expect(seen).toHaveLength(0);
   });
 
-  it.each(["x", "reddit", "stackernews", "hackernews"] as const)(
+  it.each(["x", "stackernews", "hackernews"] as const)(
     "never drops search filters on %s",
     async (platform) => {
       const seen = serve({});

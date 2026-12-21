@@ -154,13 +154,32 @@ export const accountGetTool = defineTool({
   execute: async (args) => (await loadOperations()).accountGet(args),
 });
 
+const kind = Type.Optional(
+  Type.Enum(["posts", "comments", "both"], {
+    description: "Pick an Arctic Shift feed on Reddit. Repeat the same kind with the cursor.",
+  }),
+);
+
+const since = Type.Optional(
+  Type.String({
+    description: "Include this UTC instant and later, e.g. 2010-01-01T00:00:00Z",
+    maxLength: 24,
+  }),
+);
+const until = Type.Optional(
+  Type.String({
+    description: "Stop before this UTC instant, e.g. 2011-01-01T00:00:00Z",
+    maxLength: 24,
+  }),
+);
+
 export const accountPostsTool = defineTool({
   name: "socials_account_posts",
   title: "List Account Posts",
   description:
     "List what an account posted, newest first, on X, Reddit, Bitcointalk, Stacker News or Hacker News. Each entry has the same facts as socials_post_get with the text cut to a preview. Pass a profile URL, a handle with platform or `id:12` with platform `x`. When the answer ends with a `Next:` line there are older posts: repeat the call with that cursor and the provider it names. `End of list.` means there are none.",
   snippet: "Use socials_account_posts to read an account's recent posts.",
-  guidelines: ["Keep the provider and kind from `Next:` when asking for older posts."],
+  guidelines: ["Reddit dates pick Arctic Shift. Keep the dates, kind and provider when paging."],
   effect: "read",
   openWorld: true,
   cli: {
@@ -181,12 +200,9 @@ export const accountPostsTool = defineTool({
       provider,
       limit,
       cursor,
-      kind: Type.Optional(
-        Type.Enum(["posts", "comments", "both"], {
-          description:
-            "Pick a Reddit feed from Arctic Shift. Repeat the same kind with the cursor. Omit for the usual provider order.",
-        }),
-      ),
+      kind,
+      since,
+      until,
       includeReplies: Type.Optional(
         Type.Boolean({
           description: "Include replies the account wrote on X. Off by default.",
@@ -205,7 +221,7 @@ export const postSearchTool = defineTool({
     "Search posts by text on one platform: x, reddit, bitcointalk (through the Ninjastic archive), stackernews or hackernews. Each match has the same facts as socials_post_get with the text cut to a preview. community keeps a Reddit search to one subreddit. When the answer ends with a `Next:` line there are more matches: repeat the call with that cursor and the provider it names.",
   snippet: "Use socials_post_search to search posts on one social platform.",
   guidelines: [
-    "Search one platform per call; repeat the call for another.",
+    "Dates work on Bitcointalk and Reddit. Arctic Shift needs a Reddit author or community.",
     "Keep the query, filters and sort order. Use the provider and cursor from `Next:`.",
   ],
   effect: "read",
@@ -221,20 +237,18 @@ export const postSearchTool = defineTool({
       query: Type.String({ description: "Text to search for", minLength: 1, maxLength: 512 }),
       platform: Type.Enum([...PLATFORMS], { description: "Platform to search" }),
       author: Type.Optional(
-        Type.String({ description: "Bitcointalk username, not a user id", maxLength: 128 }),
-      ),
-      since: Type.Optional(
         Type.String({
-          description:
-            "Include Bitcointalk posts from this UTC timestamp, e.g. 2010-01-01T00:00:00Z",
-          maxLength: 24,
+          description: "Reddit or Bitcointalk username, not a user id",
+          maxLength: 128,
         }),
       ),
-      until: Type.Optional(
-        Type.String({
+      kind,
+      since,
+      until,
+      field: Type.Optional(
+        Type.Enum(["title", "selftext"], {
           description:
-            "Only Bitcointalk posts before this UTC timestamp, e.g. 2011-01-01T00:00:00Z",
-          maxLength: 24,
+            "Search just the title or body of Reddit submissions. Omit for both or for comments.",
         }),
       ),
       oldestFirst: Type.Optional(

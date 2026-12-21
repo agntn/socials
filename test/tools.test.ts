@@ -173,6 +173,24 @@ describe("the socials tools", () => {
     expect(answer.endsWith("End of list.")).toBe(true);
   });
 
+  it("sends the same Reddit window to the feed and both search endpoints", async () => {
+    const seen = serve({ "/api/": { status: 200, body: '{"data":[]}' } });
+    const args = {
+      platform: "reddit",
+      since: "2010-01-01T00:00:00Z",
+      until: "2010-01-01T00:00:01Z",
+    };
+    await text(accountPostsTool, { ...args, account: "example_author" });
+    await text(postSearchTool, { ...args, kind: "both", community: "example", query: "test" });
+    const params = seen.map(({ url }) => Object.fromEntries(new URL(url).searchParams));
+    const bounds = { after: "1262303999", before: "1262304001" };
+    expect(params).toMatchObject([
+      { ...bounds, author: "example_author" },
+      { ...bounds, subreddit: "example", query: "test" },
+      { ...bounds, subreddit: "example", body: "test" },
+    ]);
+  });
+
   it("passes the Bitcointalk search window to the archive", async () => {
     const seen = serve({ "/posts?": { status: 200, body: '{"data":{"posts":[]}}' } });
     await text(postSearchTool, {

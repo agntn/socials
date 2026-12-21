@@ -111,6 +111,8 @@ socials search --platform bitcointalk --author satoshi --since 2009-01-01T00:00:
 
 That's all of 2009. Midnight belongs to the next year. `searchPosts` takes `author`, `since`, `until` and `oldestFirst` on Bitcointalk. Repeat the same search with `cursor` for the next page. Unsupported filters now raise an error, including `community` outside Reddit.
 
+On Reddit, `--kind comments` searches the replies. Often that's where the answer is. Give Arctic Shift an `--author` or `--community`. `--since` and `--until` work on both `search` and `posts`.
+
 ## 🧠 Library
 
 ```ts
@@ -148,7 +150,7 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `vxtwitter`   | X            | ✓    |        | ✓       |               |        | VxTwitter, a second proxy, independent      |
 | `syndication` | X            | ✓    |        |         |               |        | X's own CDN behind embedded posts           |
 | `redditrss`   | Reddit       | ✓    | ✓      |         | ✓             | ✓      | Reddit's Atom feeds, live but rate limited  |
-| `arcticshift` | Reddit       | ✓    | ✓      | ✓       | ✓             |        | Arctic Shift, an archive with scores        |
+| `arcticshift` | Reddit       | ✓    | ✓      | ✓       | ✓             | ✓      | Arctic Shift, an archive with scores        |
 | `bitcointalk` | Bitcointalk  | ✓    | ✓      | ✓       | ✓             |        | The forum's own pages, as a guest sees them |
 | `ninjastic`   | Bitcointalk  | ✓    | ✓      | ✓       | ✓             | ✓      | Ninjastic, an archive with an API           |
 | `stackernews` | Stacker News | ✓    | ✓      | ✓       | ✓             | ✓      | The site's own GraphQL endpoint             |

@@ -4,6 +4,7 @@
  */
 
 import { query } from "../core/client.ts";
+import { dateWindow, instant } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
 import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
@@ -39,25 +40,10 @@ const ORIGIN = "https://bitcointalk.org/index.php";
 
 type Filter = Readonly<Record<string, string | undefined>>;
 
-function instant(value: string | undefined, field: string): string | undefined {
-  if (value === undefined) return undefined;
-  const time = Date.parse(value);
-  const iso = Number.isFinite(time) ? new Date(time).toISOString() : undefined;
-  if (
-    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/u.test(value) ||
-    !iso?.startsWith(value.slice(0, 19))
-  ) {
-    throw new InvalidReferenceError(`${field} needs a UTC timestamp like 2010-01-01T00:00:00Z`);
-  }
-  return iso;
-}
-
 function searchFilter(search: Readonly<SearchQuery>): Filter {
   const author = search.author?.trim();
   if (author === "") throw new InvalidReferenceError("Give a Bitcointalk username for author");
-  const since = instant(search.since, "since");
-  const until = instant(search.until, "until");
-  if (since && until && since >= until) throw new InvalidReferenceError("since must precede until");
+  const { since, until } = dateWindow(search);
   return {
     content: search.text,
     author,

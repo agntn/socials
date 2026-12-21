@@ -4,6 +4,7 @@
  */
 
 import { pause, query } from "../core/client.ts";
+import { dateWindow } from "../core/date-window.ts";
 import {
   HTTPError,
   InvalidReferenceError,
@@ -27,11 +28,13 @@ import type {
   Account,
   AccountPostsOptions,
   AccountRef,
+  PageOptions,
   Post,
   PostPage,
   PostRef,
   ProviderConfig,
   RequestOptions,
+  SearchQuery,
   Thread,
   ThreadOptions,
   ThreadRef,
@@ -78,6 +81,48 @@ function timeCursor(posts: readonly Post[], limit: number): string | undefined {
 }
 
 type Stream = "posts" | "comments";
+type Filters = Readonly<
+  Pick<SearchQuery, "author" | "community" | "kind" | "field" | "since" | "until"> & {
+    text?: string;
+  }
+>;
+
+function searchScope(search: Readonly<SearchQuery>) {
+  const { community } = search;
+  const author = search.author?.trim();
+  if (author === "" || (!author && !community)) {
+    throw new InvalidReferenceError("Arctic Shift needs a Reddit author or community to search");
+  }
+  if (community !== undefined && !/^\w{2,21}$/u.test(community)) {
+    throw new InvalidReferenceError("Give a subreddit name without r/");
+  }
+  return { author, community };
+}
+
+function searchFilters(search: Readonly<SearchQuery>): Filters {
+  const { field, kind = "posts", text } = search;
+  if (!text.trim()) throw new InvalidReferenceError("Give Arctic Shift some text to search for");
+  if (search.oldestFirst)
+    throw new InvalidReferenceError("Arctic Shift doesn't support oldestFirst");
+  if (field !== undefined && (kind !== "posts" || !["title", "selftext"].includes(field))) {
+    throw new InvalidReferenceError("Choose title or selftext only when searching Reddit posts");
+  }
+  return { ...searchScope(search), text, field, kind, ...dateWindow(search) };
+}
+
+function parameters(filters: Filters, stream: Stream) {
+  const { author, community, text, field, since, until } = filters;
+  const key = stream === "comments" ? "body" : (field ?? "query");
+  return {
+    author,
+    subreddit: community,
+    [key]: text,
+    /** Both archive bounds are strict and Reddit timestamps are whole seconds. */
+    after: since ? Math.ceil(Date.parse(since) / 1000) - 1 : undefined,
+    before: until ? Math.ceil(Date.parse(until) / 1000) : undefined,
+  };
+}
+
 type Position = Readonly<{ before?: number; from?: string }>;
 /** A full response can cut a second in half. Neither stream may pass it yet. */
 type Slice = Readonly<{ rows: readonly Post[]; boundary?: number }>;
@@ -98,7 +143,7 @@ function position(value: string, prefix: string): Position | undefined {
   if (value === "-") return undefined;
   const [stamp, from] = value.split(".");
   if (!/^\d{1,11}(?:\.t[13]_[a-z0-9]+)?$/u.test(value) || (from && !from.startsWith(prefix))) {
-    throw new InvalidReferenceError("Invalid Arctic Shift account cursor");
+    throw new InvalidReferenceError("Invalid Arctic Shift cursor");
   }
   return { before: Number(stamp), from };
 }
@@ -106,7 +151,9 @@ function position(value: string, prefix: string): Position | undefined {
 function resume(cursor: string, prefix: string, kind: string) {
   const [posts, comments, extra] = cursor.slice(prefix.length).split(":");
   if (!cursor.startsWith(prefix) || !posts || !comments || extra !== undefined) {
-    throw new InvalidReferenceError("Repeat the same Reddit account and kind with this cursor");
+    throw new InvalidReferenceError(
+      "Repeat the same Reddit account or search and filters with this cursor",
+    );
   }
   if ((kind === "posts" && comments !== "-") || (kind === "comments" && posts !== "-")) {
     throw new InvalidReferenceError("The Reddit cursor doesn't match this kind");
@@ -114,14 +161,23 @@ function resume(cursor: string, prefix: string, kind: string) {
   return { prefix, posts: position(posts, "t3_"), comments: position(comments, "t1_") };
 }
 
-async function accountPrefix(author: string, kind: string): Promise<string> {
-  const bytes = new TextEncoder().encode(author.toLowerCase());
+function plainFeed(filters: Filters): boolean {
+  return filters.text === undefined && !filters.since && !filters.until;
+}
+
+async function cursorPrefix(filters: Filters): Promise<string> {
+  const { author, kind = "posts", text, community, field, since, until } = filters;
+  const name = author?.toLowerCase();
+  const key = plainFeed(filters)
+    ? name
+    : JSON.stringify([name, text, community, field, since, until]);
+  const bytes = new TextEncoder().encode(key);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return `as:${new Uint8Array(digest).toHex()}:${kind}:`;
 }
 
-async function accountWindow(author: string, options: Readonly<AccountPostsOptions>) {
-  const { kind = "posts", cursor } = options;
+async function pageWindow(filters: Filters, cursor: string | undefined) {
+  const { kind = "posts" } = filters;
   if (!["posts", "comments", "both"].includes(kind)) {
     throw new InvalidReferenceError("Choose posts, comments or both for kind");
   }
@@ -132,10 +188,10 @@ async function accountWindow(author: string, options: Readonly<AccountPostsOptio
       comments: kind === "posts" ? undefined : {},
     };
   }
-  if (kind === "posts" && /^\d{1,11}$/u.test(cursor)) {
+  if (kind === "posts" && plainFeed(filters) && /^\d{1,11}$/u.test(cursor)) {
     return { prefix: undefined, posts: { before: Number(cursor) }, comments: undefined };
   }
-  return resume(cursor, await accountPrefix(author, kind), kind);
+  return resume(cursor, await cursorPrefix(filters), kind);
 }
 
 function completeRows(rows: readonly Post[], start: Position & { readonly size: number }): Slice {
@@ -152,9 +208,9 @@ function completeRows(rows: readonly Post[], start: Position & { readonly size: 
   return { rows: available.sort(newest), boundary };
 }
 
-async function accountPage(
+async function mergedPage(
   slices: readonly Slice[],
-  window: Readonly<{ prefix?: string; author: string; kind: string; limit: number }>,
+  window: Readonly<{ prefix?: string; filters: Filters; limit: number }>,
 ): Promise<PostPage> {
   const boundary = Math.max(...slices.map((slice) => slice.boundary ?? -1));
   const posts = slices
@@ -169,7 +225,7 @@ async function accountPage(
     return next.createdAt === last?.createdAt ? `${before}.${next.id}` : String(before);
   });
   if (positions.every((value) => value === "-")) return { posts };
-  const prefix = window.prefix ?? (await accountPrefix(window.author, window.kind));
+  const prefix = window.prefix ?? (await cursorPrefix(window.filters));
   return { posts, nextCursor: prefix + positions.join(":") };
 }
 
@@ -361,15 +417,24 @@ export class ArcticShift extends Provider {
     });
   }
 
-  private async accountSlice(
+  private async slice(
     stream: Stream,
-    start: Position | undefined,
-    request: Readonly<{ author: string; limit: number; options: Readonly<AccountPostsOptions> }>,
+    request: Readonly<{
+      start?: Position;
+      filters: Filters;
+      limit: number;
+      options: Readonly<PageOptions>;
+    }>,
   ): Promise<Slice> {
+    const { start, filters, limit, options } = request;
     if (!start) return { rows: [] };
-    const { author, limit, options } = request;
+    const bounds = parameters(filters, stream);
+    const before =
+      start.before === undefined
+        ? bounds.before
+        : Math.min(start.before, bounds.before ?? Infinity);
     const load = (size: number) => {
-      const params = { author, limit: size, sort: "desc", before: start.before };
+      const params = { ...bounds, limit: size, sort: "desc", before };
       return this.posts(`/${stream}/search${query(params)}`, options);
     };
     let size = Math.min(limit + 1, LIMITS.max);
@@ -385,19 +450,32 @@ export class ArcticShift extends Provider {
     return completeRows(rows, { ...start, size });
   }
 
+  private async page(filters: Filters, options: Readonly<PageOptions>): Promise<PostPage> {
+    const limit = clampLimit(options.limit, LIMITS);
+    const { prefix, posts, comments } = await pageWindow(filters, options.cursor);
+    const request = { filters, limit, options };
+    const slices = await Promise.all([
+      this.slice("posts", { ...request, start: posts }),
+      this.slice("comments", { ...request, start: comments }),
+    ]);
+    return mergedPage(slices, { prefix, limit, filters });
+  }
+
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    const author = this.handle(ref);
-    const limit = clampLimit(options.limit, LIMITS);
-    const { prefix, posts, comments } = await accountWindow(author, options);
-    const request = { author, limit, options };
-    const slices = await Promise.all([
-      this.accountSlice("posts", posts, request),
-      this.accountSlice("comments", comments, request),
-    ]);
-    return accountPage(slices, { prefix, limit, author, kind: options.kind ?? "posts" });
+    return this.page(
+      { author: this.handle(ref), kind: options.kind, ...dateWindow(options) },
+      options,
+    );
+  }
+
+  override async searchPosts(
+    search: Readonly<SearchQuery>,
+    options: Readonly<PageOptions> = {},
+  ): Promise<PostPage> {
+    return this.page(searchFilters(search), options);
   }
 
   /**

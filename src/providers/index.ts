@@ -41,7 +41,7 @@ export const builtins: readonly ProviderEntry[] = [
   {
     key: "arcticshift",
     platforms: ["reddit"],
-    capabilities: ["post", "thread", "account", "accountPosts"],
+    capabilities: ["post", "thread", "account", "accountPosts", "search"],
     defaultURL: "https://arctic-shift.photon-reddit.com",
     load: () => import("./arcticshift.ts").then((module) => module.ArcticShift),
   },

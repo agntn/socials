@@ -121,10 +121,10 @@ export async function getAccountPosts(
   if (options.includeReplies && ref.platform !== "x") {
     throw new SocialsError("includeReplies is only available on X timelines");
   }
-  const providerName =
-    options.kind === undefined ? options.provider : (options.provider ?? "arcticshift");
-  if (options.kind !== undefined && (ref.platform !== "reddit" || providerName !== "arcticshift")) {
-    throw new InvalidReferenceError("kind is only available on Reddit through arcticshift");
+  const archived = archiveWindow(options);
+  const providerName = archived ? (options.provider ?? "arcticshift") : options.provider;
+  if (archived && (ref.platform !== "reddit" || providerName !== "arcticshift")) {
+    throw new InvalidReferenceError("Reddit kind, since and until need arcticshift");
   }
   return run(
     { platform: ref.platform, capability: "accountPosts", provider: providerName },
@@ -137,6 +137,26 @@ export async function getAccountPosts(
     },
     options.config,
   );
+}
+
+function archiveWindow(options: Readonly<AccountPostsOptions>): boolean {
+  return (
+    options.kind !== undefined ||
+    options.since !== undefined ||
+    options.until !== undefined ||
+    options.cursor?.startsWith("as:") === true
+  );
+}
+
+function searchProvider(options: Readonly<SearchOptions>): string | undefined {
+  if (options.platform !== "reddit") return options.provider;
+  if (archiveWindow(options) || options.author !== undefined || options.field !== undefined) {
+    if (options.provider !== undefined && options.provider !== "arcticshift") {
+      throw new InvalidReferenceError("Reddit archive filters and cursors need arcticshift");
+    }
+    return "arcticshift";
+  }
+  return options.provider ?? "redditrss";
 }
 
 /** Search needs its platform spelled out: text alone doesn't say where to look. */
@@ -154,15 +174,16 @@ export async function searchPosts(
   text: string,
   options: Readonly<SearchOptions>,
 ): Promise<PostPage> {
-  const { platform, community, author, since, until, oldestFirst } = options;
+  const { platform, community, author, since, until, oldestFirst, kind, field } = options;
+  const providerName = searchProvider(options);
   return run(
-    { platform, capability: "search", provider: options.provider },
+    { platform, capability: "search", provider: providerName },
     (provider) => {
       const operation = provider[OPERATIONS.search];
       if (!operation) throw new UnsupportedOperationError(provider.name, "search", platform);
       return operation.call(
         provider,
-        { platform, text, community, author, since, until, oldestFirst },
+        { platform, text, community, author, since, until, oldestFirst, kind, field },
         options,
       );
     },
