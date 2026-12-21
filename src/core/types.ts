@@ -134,18 +134,25 @@ export interface Account {
   raw?: unknown;
 }
 
-/** What to search for. */
-export interface SearchQuery {
-  platform: Platform;
-  text: string;
-  /** Keep a Reddit search inside one subreddit. */
-  community?: string;
-  /** Bitcointalk username, not the numeric forum id. */
-  author?: string;
+interface ArchiveWindow {
+  /** Pick a Reddit archive feed. Arctic Shift lists submissions by default. */
+  kind?: "posts" | "comments" | "both";
   /** Include posts at this UTC instant and later (ISO 8601 with Z). */
   since?: string;
   /** Stop just before this UTC instant (ISO 8601 with Z). */
   until?: string;
+}
+
+/** What to search for. */
+export interface SearchQuery extends ArchiveWindow {
+  platform: Platform;
+  text: string;
+  /** Keep a Reddit search inside one subreddit. */
+  community?: string;
+  /** Reddit or Bitcointalk username, not a numeric id. */
+  author?: string;
+  /** Search just one part of a Reddit submission. Omit to search both. */
+  field?: "title" | "selftext";
   /** Start with the earliest Bitcointalk match. */
   oldestFirst?: boolean;
 }
@@ -168,9 +175,7 @@ export interface PageOptions extends RequestOptions {
 }
 
 /** Page options for an account timeline. */
-export interface AccountPostsOptions extends PageOptions {
-  /** Pick a Reddit archive feed. Arctic Shift lists submissions by default. */
-  kind?: "posts" | "comments" | "both";
+export interface AccountPostsOptions extends PageOptions, ArchiveWindow {
   /** Include replies the account wrote on X. Off by default. */
   includeReplies?: boolean;
 }

@@ -9,6 +9,7 @@ import {
   InvalidReferenceError,
   NotFoundError,
   RateLimitError,
+  ResponseError,
   searchPosts,
 } from "../../src/index.ts";
 import { serve } from "../helpers.ts";
@@ -232,7 +233,7 @@ describe("arcticshift", () => {
   });
 });
 
-describe("Arctic Shift account feeds", () => {
+describe("Arctic Shift feeds and search", () => {
   const author = "example_author";
   const options = { platform: "reddit", provider: "arcticshift" } as const;
   const posts = [
@@ -254,9 +255,10 @@ describe("Arctic Shift account feeds", () => {
       expect(searchParams.get("author")).toBe(author);
       expect(searchParams.get("sort")).toBe("desc");
       const before = Number(searchParams.get("before") ?? Infinity);
+      const after = Number(searchParams.get("after") ?? -Infinity);
       const rows = pathname === "/api/posts/search" ? posts : comments;
       const data = rows
-        .filter((row) => row.created_utc < before)
+        .filter((row) => row.created_utc > after && row.created_utc < before)
         .slice(0, Number(searchParams.get("limit")));
       return Promise.resolve(Response.json({ data }));
     });
@@ -273,6 +275,142 @@ describe("Arctic Shift account feeds", () => {
     expect(page.posts.map((row) => row.id)).toEqual(["t1_a", "t1_b", "t1_c", "t1_d"]);
     expect(page.posts[0]).toMatchObject({ threadId: "t3_a", text: "One", raw: comments[1] });
     expect(seen).toEqual(["/api/posts/search", "/api/posts/search", "/api/comments/search"]);
+  });
+
+  const window = {
+    platform: "reddit",
+    since: "1970-01-01T00:00:20Z",
+    until: "1970-01-01T00:00:40Z",
+    kind: "both",
+  } as const;
+
+  it("keeps the lower second and stops before the upper one on both pages", async () => {
+    archive();
+    const search = { ...window, author, community: "example", limit: 2 };
+    const first = await searchPosts("test", search);
+    expect(first.posts.map((row) => row.id)).toEqual(["t1_a", "t1_b"]);
+    const next = await searchPosts("test", { ...search, cursor: first.nextCursor });
+    expect(next.posts.map((row) => row.id)).toEqual(["t1_c", "t3_b"]);
+    expect(next.nextCursor).toBeUndefined();
+    const feed = await getAccountPosts(author, window);
+    expect(feed.posts.map((row) => row.id)).toEqual(["t1_a", "t1_b", "t1_c", "t3_b"]);
+  });
+
+  it("rounds fractional bounds up to the next whole second", async () => {
+    archive();
+    const bounds = {
+      ...window,
+      author,
+      since: "1970-01-01T00:00:20.001Z",
+      until: "1970-01-01T00:00:30.001Z",
+    };
+    const page = await searchPosts("test", bounds);
+    expect(page.posts.map((row) => row.id)).toEqual(["t1_a", "t1_b"]);
+    expect(await searchPosts("test", { ...bounds, until: "1970-01-01T00:00:30Z" })).toEqual({
+      posts: [],
+    });
+  });
+
+  it("rejects a cursor after any change of scope, even back to an unfiltered feed", async () => {
+    const seen = archive();
+    const search = {
+      ...window,
+      author,
+      community: "example",
+      limit: 1,
+      kind: "posts" as const,
+      until: "1970-01-01T00:00:41Z",
+    };
+    const { nextCursor: cursor } = await searchPosts("test", search);
+    const feed = await getAccountPosts(author, { ...window, limit: 1 });
+    seen.length = 0;
+    for (const change of [
+      { author: "other" },
+      { community: undefined },
+      { kind: "both" },
+      { since: undefined },
+      { until: undefined },
+      { field: "title" },
+    ] as const) {
+      await expect(searchPosts("test", { ...search, ...change, cursor })).rejects.toThrow(
+        InvalidReferenceError,
+      );
+    }
+    await expect(searchPosts("other", { ...search, cursor })).rejects.toThrow(
+      InvalidReferenceError,
+    );
+    await expect(getAccountPosts(author, { ...options, cursor: feed.nextCursor })).rejects.toThrow(
+      InvalidReferenceError,
+    );
+    await expect(getAccountPosts(author, { ...window, cursor: "40" })).rejects.toThrow(
+      InvalidReferenceError,
+    );
+    expect(seen).toEqual([]);
+  });
+
+  it.each(["title", "selftext"] as const)("limits submission search to %s", async (field) => {
+    const seen = serve({ "/api/posts/search": { status: 200, body: '{"data":[]}' } });
+    await searchPosts("test", { platform: "reddit", community: "example", field });
+    const params = new URL(seen[0]!.url).searchParams;
+    expect(params.get(field)).toBe("test");
+    expect(params.has("query")).toBe(false);
+  });
+
+  it.each([
+    { author: undefined },
+    { author: " " },
+    { community: "r/example" },
+    { oldestFirst: true },
+    { kind: "comments", field: "title" },
+    { since: "2020-02-30T00:00:00Z" },
+    { until: window.since },
+    { provider: "redditrss" },
+  ] as const)("refuses incompatible Reddit filters before a request: %o", async (change) => {
+    const seen = serve({});
+    await expect(searchPosts("test", { ...window, author, ...change })).rejects.toThrow(
+      InvalidReferenceError,
+    );
+    expect(seen).toEqual([]);
+  });
+
+  it("names the blank username even when the subreddit is valid", async () => {
+    const seen = serve({});
+    await expect(
+      searchPosts("test", { platform: "reddit", author: " ", community: "example" }),
+    ).rejects.toThrow("Give a Reddit username for author");
+    expect(seen).toEqual([]);
+  });
+
+  it("keeps the subreddit when the live feed fails", async () => {
+    const seen = serve({
+      "/r/example/search.rss": { status: 503 },
+      "/api/posts/search": { status: 200, body: JSON.stringify({ data: posts }) },
+    });
+    const page = await searchPosts("test", { platform: "reddit", community: "example" });
+    expect(page.posts[0]?.provider).toBe("arcticshift");
+    expect(Object.fromEntries(new URL(seen[1]!.url).searchParams)).toMatchObject({
+      query: "test",
+      subreddit: "example",
+    });
+  });
+
+  it.each(["{}", '{"data":{}}'])(
+    "rejects a broken comment page instead of losing the stream: %s",
+    async (body) => {
+      serve({
+        "/api/posts/search": { status: 200, body: JSON.stringify({ data: posts }) },
+        "/api/comments/search": { status: 200, body },
+      });
+      await expect(searchPosts("test", { ...window, author })).rejects.toThrow(ResponseError);
+    },
+  );
+
+  it("doesn't retry a dated query on the live feed", async () => {
+    const seen = serve({ "/api/comments/search": { status: 429 } });
+    await expect(searchPosts("test", { ...window, author, kind: "comments" })).rejects.toThrow(
+      RateLimitError,
+    );
+    expect(seen.map(({ url }) => new URL(url).pathname)).toEqual(["/api/comments/search"]);
   });
 
   it.each([1, 2, 3])("walks both streams through ties with a limit of %i", async (limit) => {

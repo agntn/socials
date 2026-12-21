@@ -30,6 +30,11 @@ export function checkSearchFilters(search: Readonly<SearchQuery>, provider: stri
   if (search.community !== undefined && provider !== "redditrss") {
     throw new InvalidReferenceError(`${provider} can't search by community`, { provider });
   }
+  if (search.kind !== undefined || search.field !== undefined) {
+    throw new InvalidReferenceError("Search by kind or field needs Arctic Shift on Reddit", {
+      provider,
+    });
+  }
   if (provider === "ninjastic") return;
   for (const key of ["author", "since", "until", "oldestFirst"] as const) {
     if (search[key] !== undefined && search[key] !== false) {
@@ -39,6 +44,9 @@ export function checkSearchFilters(search: Readonly<SearchQuery>, provider: stri
 }
 
 export function checkAccountKind(options: Readonly<AccountPostsOptions>, provider: string): void {
+  if (options.since !== undefined || options.until !== undefined) {
+    throw new InvalidReferenceError("Account dates need Arctic Shift on Reddit", { provider });
+  }
   if (options.kind !== undefined) {
     throw new InvalidReferenceError(
       `${provider} can't filter account posts by kind. Use arcticshift on Reddit.`,

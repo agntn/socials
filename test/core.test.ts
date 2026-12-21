@@ -7,6 +7,7 @@ import {
   candidates,
   capabilities,
   create,
+  getAccountPosts,
   getPost,
   HTTPError,
   InvalidReferenceError,
@@ -21,6 +22,7 @@ import {
   register,
   ResponseError,
   run,
+  searchPosts,
   UnknownProviderError,
   UnsupportedOperationError,
   type Post,
@@ -123,6 +125,35 @@ describe("routing", () => {
     expect(candidates({ platform: "x", capability: "search" })).toEqual(["fxtwitter", "keyed"]);
     vi.unstubAllEnvs();
     expect(listProviders().at(-1)).toMatchObject({ key: "keyed", envKey: "SOCIALS_TEST_KEY" });
+  });
+
+  it("leaves a registered Reddit provider in the walk and respects its cursor", async () => {
+    const cursor = "as:example";
+    class Alternative extends Provider {
+      override async searchPosts() {
+        return { posts: [], nextCursor: cursor };
+      }
+
+      override async getAccountPosts() {
+        return { posts: [], nextCursor: cursor };
+      }
+    }
+    const provider = "alternative";
+    register(
+      {
+        key: provider,
+        platforms: ["reddit"],
+        capabilities: ["accountPosts", "search"],
+        defaultURL: "https://example.org",
+      },
+      Alternative,
+    );
+    serve({ "/search.rss": { status: 503 } });
+    const page = await searchPosts("test", { platform: "reddit" });
+    expect(page.nextCursor).toBe(cursor);
+    const options = { platform: "reddit", provider, cursor } as const;
+    expect(await searchPosts("test", options)).toEqual(page);
+    expect(await getAccountPosts("example", options)).toEqual(page);
   });
 
   it("reports mixed failures together, each under its provider", async () => {

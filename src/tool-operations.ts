@@ -313,10 +313,19 @@ export async function accountPosts(
   const result = await getAccountPosts(args.account, {
     ...routing(args),
     kind: given(args.kind),
+    since: given(args.since),
+    until: given(args.until),
     includeReplies: given(args.includeReplies),
   });
-  const filter = args.kind ? `, kind ${args.kind}` : "";
-  return answer(describePage(result, `the same account${filter}${issuer(result)}`), result);
+  const next = [
+    "the same account",
+    fact("kind", args.kind),
+    fact("since", args.since),
+    fact("until", args.until),
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return answer(describePage(result, next + issuer(result)), result);
 }
 
 /**
@@ -336,6 +345,8 @@ export async function postSearch(
     ...options,
     platform,
     community: given(args.community),
+    kind: given(args.kind),
+    field: given(args.field),
     author: given(args.author),
     since: given(args.since),
     until: given(args.until),

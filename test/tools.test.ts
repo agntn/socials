@@ -42,11 +42,18 @@ describe("the socials tools", () => {
       "/api/comments/search": { status: 200, body: JSON.stringify({ data: rows }) },
       "/api/posts/search": { status: 200, body: '{"data":[]}' },
     });
-    const args = { account: author, platform: "reddit", kind: "both", limit: 1 };
+    const args = {
+      account: author,
+      platform: "reddit",
+      kind: "both",
+      limit: 1,
+      since: "1970-01-01T00:00:20Z",
+      until: "1970-01-01T00:00:40Z",
+    };
     const first = await text(accountPostsTool, args);
     expect(first).toContain("Comment a");
     const cursor =
-      /Next: the same account, kind both, provider arcticshift, with cursor "([^"]+)"/u.exec(
+      /Next: the same account, kind both, since 1970-01-01T00:00:20Z, until 1970-01-01T00:00:40Z, provider arcticshift, with cursor "([^"]+)"/u.exec(
         first,
       )?.[1];
     const next = await text(accountPostsTool, { ...args, provider: "arcticshift", cursor });
@@ -171,6 +178,24 @@ describe("the socials tools", () => {
     const answer = await text(threadGetTool, { thread: "https://stacker.news/items/1" });
 
     expect(answer.endsWith("End of list.")).toBe(true);
+  });
+
+  it("sends the same Reddit window to the feed and both search endpoints", async () => {
+    const seen = serve({ "/api/": { status: 200, body: '{"data":[]}' } });
+    const args = {
+      platform: "reddit",
+      since: "2010-01-01T00:00:00Z",
+      until: "2010-01-01T00:00:01Z",
+    };
+    await text(accountPostsTool, { ...args, account: "example_author" });
+    await text(postSearchTool, { ...args, kind: "both", community: "example", query: "test" });
+    const params = seen.map(({ url }) => Object.fromEntries(new URL(url).searchParams));
+    const bounds = { after: "1262303999", before: "1262304001" };
+    expect(params).toMatchObject([
+      { ...bounds, author: "example_author" },
+      { ...bounds, subreddit: "example", query: "test" },
+      { ...bounds, subreddit: "example", body: "test" },
+    ]);
   });
 
   it("passes the Bitcointalk search window to the archive", async () => {
