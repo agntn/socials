@@ -21,14 +21,35 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("TelegramRSS", () => {
+describe("i-c-a.su", () => {
+  it("counts service notices toward the offset without turning them into posts", async () => {
+    const notice = { _: "messageService", id: 84, date: 1512750583 };
+    const message = { _: "message", id: 83, date: 1512750582, message: "Bonus track" };
+    serve({
+      "/json/telegram?limit=2&page=1": {
+        status: 200,
+        body: JSON.stringify({ count: 3, messages: [notice, message] }),
+      },
+      "/json/telegram?id=84&limit=1": {
+        status: 200,
+        body: JSON.stringify({ messages: [notice] }),
+      },
+    });
+    const page = await getAccountPosts(CHANNEL, { provider: "ica", limit: 2 });
+    expect(page.posts.map(({ id }) => id)).toEqual(["telegram/83"]);
+    expect(page.nextCursor).toBeDefined();
+    await expect(getPost("https://t.me/telegram/84", { provider: "ica" })).rejects.toThrow(
+      NotFoundError,
+    );
+  });
+
   it("reads one post through the JSON API and flattens its HTML", async () => {
     const seen = serve({ "/json/telegram?id=83&limit=1": "telegram/rss-post.json" });
-    const post = await getPost(POST, { provider: "telegramrss" });
+    const post = await getPost(POST, { provider: "ica" });
 
     expect(post).toMatchObject({
       platform: "telegram",
-      provider: "telegramrss",
+      provider: "ica",
       id: "telegram/83",
       url: POST,
       author: { handle: "telegram" },
@@ -43,14 +64,14 @@ describe("TelegramRSS", () => {
 
   it("keeps the source message only when raw is requested", async () => {
     serve({ "/json/telegram?id=83&limit=1": "telegram/rss-post.json" });
-    const post = await getPost(POST, { provider: "telegramrss", raw: true });
+    const post = await getPost(POST, { provider: "ica", raw: true });
 
     expect(post.raw).toMatchObject({ id: 83, date: 1512750582 });
   });
 
   it("reports a message missing from the response as not found", async () => {
     serve({ "/json/telegram?id=84&limit=1": "telegram/rss-post.json" });
-    await expect(getPost("https://t.me/telegram/84", { provider: "telegramrss" })).rejects.toThrow(
+    await expect(getPost("https://t.me/telegram/84", { provider: "ica" })).rejects.toThrow(
       NotFoundError,
     );
   });
@@ -61,8 +82,8 @@ describe("TelegramRSS", () => {
       "/json/telegram?limit=100&page=1": "telegram/rss-page-2.json",
     });
 
-    await getAccountPosts(CHANNEL, { provider: "telegramrss" });
-    await getAccountPosts(CHANNEL, { provider: "telegramrss", limit: 500 });
+    await getAccountPosts(CHANNEL, { provider: "ica" });
+    await getAccountPosts(CHANNEL, { provider: "ica", limit: 500 });
 
     expect(seen.map(({ url }) => url)).toEqual([
       `${API}/json/telegram?limit=10&page=1`,
@@ -76,13 +97,13 @@ describe("TelegramRSS", () => {
       "/json/telegram?limit=2&page=2": "telegram/rss-page-2.json",
     });
 
-    const first = await getAccountPosts(CHANNEL, { provider: "telegramrss", limit: 2 });
+    const first = await getAccountPosts(CHANNEL, { provider: "ica", limit: 2 });
     expect(first.posts.map(({ id }) => id)).toEqual(["telegram/460", "telegram/459"]);
     expect(first.total).toBe(430);
     expect(first.nextCursor).toEqual(expect.any(String));
 
     const second = await getAccountPosts(CHANNEL, {
-      provider: "telegramrss",
+      provider: "ica",
       cursor: first.nextCursor,
     });
     expect(second.posts.map(({ id }) => id)).toEqual(["telegram/458", "telegram/457"]);
@@ -102,7 +123,7 @@ describe("TelegramRSS", () => {
         body: JSON.stringify({ count: 2, messages: [{ id: 82, date: 1512750522, message: "" }] }),
       },
     });
-    const provider = "telegramrss";
+    const provider = "ica";
     const { nextCursor: cursor } = await getAccountPosts(CHANNEL, { provider, limit: 1 });
     await expect(getAccountPosts(CHANNEL, { provider, cursor, limit: 2 })).rejects.toThrow(
       InvalidReferenceError,
@@ -116,7 +137,7 @@ describe("TelegramRSS", () => {
   it("rejects a malformed cursor before contacting the service", async () => {
     const seen = serve({});
     await expect(
-      getAccountPosts(CHANNEL, { provider: "telegramrss", cursor: "not-a-cursor" }),
+      getAccountPosts(CHANNEL, { provider: "ica", cursor: "not-a-cursor" }),
     ).rejects.toThrow(InvalidReferenceError);
     expect(seen).toEqual([]);
   });
@@ -125,7 +146,7 @@ describe("TelegramRSS", () => {
     const seen = serve({});
     for (const channel of ["../private", "bad channel", "bad__channel", "joinchat", "sampleBot"]) {
       await expect(
-        getAccountPosts(channel, { platform: "telegram", provider: "telegramrss" }),
+        getAccountPosts(channel, { platform: "telegram", provider: "ica" }),
       ).rejects.toThrow(InvalidReferenceError);
     }
     expect(seen).toEqual([]);
@@ -144,13 +165,11 @@ describe("TelegramRSS", () => {
       ],
     });
 
-    const throttled = await getPost(POST, { provider: "telegramrss" }).catch(
-      (error: unknown) => error,
-    );
+    const throttled = await getPost(POST, { provider: "ica" }).catch((error: unknown) => error);
     expect(throttled).toBeInstanceOf(RateLimitError);
     expect(throttled).toMatchObject({ retryAfter: 60 });
-    await expect(getPost(POST, { provider: "telegramrss" })).rejects.toThrow(RateLimitError);
-    await expect(getPost(POST, { provider: "telegramrss" })).rejects.toThrow(AuthError);
+    await expect(getPost(POST, { provider: "ica" })).rejects.toThrow(RateLimitError);
+    await expect(getPost(POST, { provider: "ica" })).rejects.toThrow(AuthError);
   });
 
   it("rejects a body that isn't the JSON API's format", async () => {
@@ -160,8 +179,8 @@ describe("TelegramRSS", () => {
         { status: 200, body: '{"messages":"not a list"}' },
       ],
     });
-    await expect(getPost(POST, { provider: "telegramrss" })).rejects.toThrow(ResponseError);
-    await expect(getPost(POST, { provider: "telegramrss" })).rejects.toThrow(ResponseError);
+    await expect(getPost(POST, { provider: "ica" })).rejects.toThrow(ResponseError);
+    await expect(getPost(POST, { provider: "ica" })).rejects.toThrow(ResponseError);
   });
 
   it("keeps a failed preview between the caller and Telegram", async () => {
@@ -175,7 +194,7 @@ describe("TelegramRSS", () => {
       [POST_URL]: { status: 503 },
       "t.me/telegram/83?embed=1&mode=tme": "telegram/post.html",
     });
-    await expect(getPost(POST, { provider: "telegramrss" })).rejects.toThrow(HTTPError);
+    await expect(getPost(POST, { provider: "ica" })).rejects.toThrow(HTTPError);
     expect(seen.map(({ url }) => url)).toEqual([POST_URL]);
   });
 
@@ -184,7 +203,7 @@ describe("TelegramRSS", () => {
       "tg.mirror.test/json/telegram?id=83&limit=1": "telegram/rss-post.json",
     });
     await getPost(POST, {
-      provider: "telegramrss",
+      provider: "ica",
       config: { baseURL: "https://tg.mirror.test/" },
     });
     expect(seen.map(({ url }) => url)).toEqual([

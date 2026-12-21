@@ -171,9 +171,9 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `hackernews`  | Hacker News  | ✓    |        | ✓       | ✓             |        | The official Firebase API                   |
 | `hnalgolia`   | Hacker News  | ✓    | ✓      | ✓       | ✓             | ✓      | HN Search, with whole comment trees         |
 | `telegram`    | Telegram     | ✓    |        |         | ✓             |        | Public t.me widgets and channel previews    |
-| `telegramrss` | Telegram     | ✓    |        |         | ✓             |        | tg.i-c-a.su JSON, `--provider telegramrss`  |
+| `ica`         | Telegram     | ✓    |        |         | ✓             |        | JSON from tg.i-c-a.su, `--provider ica`     |
 
-Fallback follows this order within a platform but skips `telegramrss` unless you name it. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
+Fallback follows this order within a platform but skips `ica` unless you name it. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
 
 Missing a reply on X? `thread` shows the replies FxTwitter returns. Try `post` with the reply's URL.
 

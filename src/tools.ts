@@ -182,7 +182,7 @@ export const accountPostsTool = defineTool({
   name: "socials_account_posts",
   title: "List Account Posts",
   description:
-    "List what an account posted, newest first, on X, Reddit, Bitcointalk, Stacker News, Hacker News or Telegram. Each entry has the same facts as socials_post_get with the text cut to a preview. Pass a profile URL, a handle with platform or `id:12` with platform `x`. Telegram reads the public channel preview by default. Choose telegramrss for a page from tg.i-c-a.su instead. When the answer ends with a `Next:` line there are older posts: repeat the call with that cursor and the provider it names. `End of list.` means there are none.",
+    "List what an account posted, newest first, on X, Reddit, Bitcointalk, Stacker News, Hacker News or Telegram. Each entry has the same facts as socials_post_get with the text cut to a preview. Pass a profile URL, a handle with platform or `id:12` with platform `x`. Telegram reads the public channel preview by default. Choose ica for a page from tg.i-c-a.su instead. When the answer ends with a `Next:` line there are older posts: repeat the call with that cursor and the provider it names. `End of list.` means there are none.",
   snippet: "Use socials_account_posts to read an account's recent posts.",
   guidelines: ["Reddit dates pick Arctic Shift. Keep the dates, kind and provider when paging."],
   effect: "read",

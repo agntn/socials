@@ -87,11 +87,11 @@ export const builtins: readonly ProviderEntry[] = [
     load: () => import("./telegram.ts").then((module) => module.Telegram),
   },
   {
-    key: "telegramrss",
+    key: "ica",
     platforms: ["telegram"],
     capabilities: ["post", "accountPosts"],
     defaultURL: "https://tg.i-c-a.su",
     explicitOnly: true,
-    load: () => import("./telegramrss.ts").then((module) => module.TelegramRSS),
+    load: () => import("./ica.ts").then((module) => module.Ica),
   },
 ];

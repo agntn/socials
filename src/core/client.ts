@@ -92,7 +92,7 @@ function rateLimited(response: Response, provider?: string): boolean {
   if (response.status === 429) return true;
   return (
     response.status === 403 &&
-    provider === "telegramrss" &&
+    provider === "ica" &&
     /\bdetail=ban\b/u.test(response.headers.get("cache-status") ?? "")
   );
 }

@@ -226,10 +226,11 @@ function describePage(page: PostPage, more: string): string {
  * Names the provider a list came from, for the `Next:` line: a cursor only works where it was issued.
  *
  * @param page - The slice.
- * @returns {string} `, provider name,`, or an empty string for an empty slice.
+ * @param pinned - Source named by the caller, even on a page with no posts.
+ * @returns {string} `, provider name,`, or an empty string if unknown.
  */
-function issuer(page: PostPage): string {
-  const provider = page.posts[0]?.provider;
+function issuer(page: PostPage, pinned?: string): string {
+  const provider = page.posts[0]?.provider ?? pinned;
   return provider ? `, provider ${provider},` : "";
 }
 
@@ -327,7 +328,7 @@ export async function accountPosts(
   ]
     .filter(Boolean)
     .join(", ");
-  return answer(describePage(result, next + issuer(result)), result);
+  return answer(describePage(result, next + issuer(result, args.provider)), result);
 }
 
 /**

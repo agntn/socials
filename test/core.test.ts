@@ -47,7 +47,7 @@ describe("the registry", () => {
       "hackernews",
       "hnalgolia",
       "telegram",
-      "telegramrss",
+      "ica",
     ]);
   });
 

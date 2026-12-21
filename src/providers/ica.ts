@@ -17,8 +17,8 @@ const LIMITS = { fallback: 10, max: 100 } as const;
 function publicChannel(handle: string): string {
   const channel = telegramChannel(handle);
   if (/bot$/iu.test(channel)) {
-    throw new InvalidReferenceError("TelegramRSS refuses names ending in bot", {
-      provider: "telegramrss",
+    throw new InvalidReferenceError("i-c-a.su refuses names ending in bot", {
+      provider: "ica",
     });
   }
   return channel;
@@ -27,7 +27,7 @@ function publicChannel(handle: string): string {
 function pagination(channel: string, options: Readonly<AccountPostsOptions>) {
   const limit = clampLimit(options.limit, LIMITS);
   if (options.cursor === undefined) return { limit, page: 1 };
-  const match = /^tr:([a-z0-9_]+):([1-9]\d{0,2}):([1-9]\d{0,8})$/u.exec(options.cursor);
+  const match = /^ica:([a-z0-9_]+):([1-9]\d{0,2}):([1-9]\d{0,8})$/u.exec(options.cursor);
   const size = Number(match?.[2]);
   if (
     !match ||
@@ -35,28 +35,35 @@ function pagination(channel: string, options: Readonly<AccountPostsOptions>) {
     size > LIMITS.max ||
     (options.limit !== undefined && size !== limit)
   ) {
-    throw new InvalidReferenceError("Keep the TelegramRSS channel and page size with the cursor", {
-      provider: "telegramrss",
+    throw new InvalidReferenceError("Keep the i-c-a.su channel and page size with the cursor", {
+      provider: "ica",
     });
   }
   return { limit: size, page: Number(match[3]) };
 }
 
 function malformed(): ResponseError {
-  return new ResponseError("TelegramRSS returned an invalid message list", {
-    provider: "telegramrss",
+  return new ResponseError("i-c-a.su returned an invalid message list", {
+    provider: "ica",
   });
 }
 
-function post(value: unknown, channel: string, raw?: boolean): Post {
-  const message = record(value);
-  const createdAt = isoFromSeconds(message?.date);
-  if (!message || !createdAt || typeof message.message !== "string") throw malformed();
-  const id = number(message.id);
+function messageId(value: unknown): number {
+  const id = number(value);
   if (!id || !Number.isSafeInteger(id) || id < 1) throw malformed();
+  return id;
+}
+
+function post(value: unknown, channel: string, raw?: boolean): Post | undefined {
+  const message = record(value);
+  if (!message) throw malformed();
+  if (message._ === "messageService" || message._ === "messageEmpty") return undefined;
+  const createdAt = isoFromSeconds(message.date);
+  if (!createdAt || typeof message.message !== "string") throw malformed();
+  const id = messageId(message.id);
   return compact({
     platform: "telegram",
-    provider: "telegramrss",
+    provider: "ica",
     id: `${channel}/${id}`,
     url: `https://t.me/${channel}/${id}`,
     author: { handle: channel },
@@ -69,7 +76,7 @@ function post(value: unknown, channel: string, raw?: boolean): Post {
   });
 }
 
-export class TelegramRSS extends Provider {
+export class Ica extends Provider {
   private async messages(url: string, options: Readonly<RequestOptions>) {
     const data = record(await this.json(url, options));
     if (!Array.isArray(data?.messages)) throw malformed();
@@ -85,7 +92,7 @@ export class TelegramRSS extends Provider {
     const { messages } = await this.messages(url, options);
     const result = messages.length ? post(messages[0], channel, options.raw) : undefined;
     if (result?.id !== ref.id) {
-      throw new NotFoundError(`TelegramRSS couldn't find ${ref.id}`, { provider: this.name });
+      throw new NotFoundError(`i-c-a.su couldn't find ${ref.id}`, { provider: this.name });
     }
     return result;
   }
@@ -101,12 +108,16 @@ export class TelegramRSS extends Provider {
     const url = `${this.baseURL}/json/${channel}${query({ limit, page })}`;
     const { messages, total } = await this.messages(url, options);
     if (messages.length > limit) throw malformed();
-    const posts = messages.map((message) => post(message, channel, options.raw));
-    const more = posts.length === limit && (total === undefined || page * limit < total);
+    const posts: Post[] = [];
+    for (const message of messages) {
+      const entry = post(message, channel, options.raw);
+      if (entry) posts.push(entry);
+    }
+    const more = messages.length === limit && (total === undefined || page * limit < total);
     return compact({
       posts,
       total,
-      nextCursor: more ? `tr:${key}:${limit}:${page + 1}` : undefined,
+      nextCursor: more ? `ica:${key}:${limit}:${page + 1}` : undefined,
     });
   }
 }
