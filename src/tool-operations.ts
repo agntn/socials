@@ -428,7 +428,7 @@ export async function telegramMessages(
   const result = await readTelegramExport({
     file,
     chatId: args.chatId,
-    chatType: args.chatType,
+    chatType: given(args.chatType),
     messageIds: args.messageIds.split(","),
   });
   return answer(result.map((item) => sanitizeText(JSON.stringify(item))).join("\n"), result);

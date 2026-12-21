@@ -115,6 +115,11 @@ it("lets the MCP host choose the file, never the caller", async () => {
   expect(response.isError).not.toBe(true);
   expect(JSON.stringify(response.content)).toContain("hello world");
   expect(JSON.stringify(response)).not.toContain("private");
+  const placeholder = await client.callTool({
+    ...call,
+    arguments: { ...call.arguments, chatType: "" },
+  });
+  expect(placeholder.content).toEqual(response.content);
   writeFileSync(file, '{"private": secret}');
   const error = await client.callTool(call);
   expect(error.isError).toBe(true);
