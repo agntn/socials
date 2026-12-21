@@ -372,6 +372,14 @@ describe("Arctic Shift feeds and search", () => {
     expect(seen).toEqual([]);
   });
 
+  it("names the blank username even when the subreddit is valid", async () => {
+    const seen = serve({});
+    await expect(
+      searchPosts("test", { platform: "reddit", author: " ", community: "example" }),
+    ).rejects.toThrow("Give a Reddit username for author");
+    expect(seen).toEqual([]);
+  });
+
   it("doesn't retry a dated query on the live feed", async () => {
     const seen = serve({ "/api/comments/search": { status: 429 } });
     await expect(searchPosts("test", { ...window, author, kind: "comments" })).rejects.toThrow(

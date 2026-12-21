@@ -42,11 +42,18 @@ describe("the socials tools", () => {
       "/api/comments/search": { status: 200, body: JSON.stringify({ data: rows }) },
       "/api/posts/search": { status: 200, body: '{"data":[]}' },
     });
-    const args = { account: author, platform: "reddit", kind: "both", limit: 1 };
+    const args = {
+      account: author,
+      platform: "reddit",
+      kind: "both",
+      limit: 1,
+      since: "1970-01-01T00:00:20Z",
+      until: "1970-01-01T00:00:40Z",
+    };
     const first = await text(accountPostsTool, args);
     expect(first).toContain("Comment a");
     const cursor =
-      /Next: the same account, kind both, provider arcticshift, with cursor "([^"]+)"/u.exec(
+      /Next: the same account, kind both, since 1970-01-01T00:00:20Z, until 1970-01-01T00:00:40Z, provider arcticshift, with cursor "([^"]+)"/u.exec(
         first,
       )?.[1];
     const next = await text(accountPostsTool, { ...args, provider: "arcticshift", cursor });

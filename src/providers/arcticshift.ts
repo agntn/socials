@@ -90,7 +90,8 @@ type Filters = Readonly<
 function searchScope(search: Readonly<SearchQuery>) {
   const { community } = search;
   const author = search.author?.trim();
-  if (author === "" || (!author && !community)) {
+  if (author === "") throw new InvalidReferenceError("Give a Reddit username for author");
+  if (!author && !community) {
     throw new InvalidReferenceError("Arctic Shift needs a Reddit author or community to search");
   }
   if (community !== undefined && !/^\w{2,21}$/u.test(community)) {
