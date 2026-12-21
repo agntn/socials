@@ -47,6 +47,11 @@ const VIEWS: Readonly<Record<Platform, Omit<PlatformView, "key" | "to">>> = {
     icon: "i-simple-icons-discourse",
     note: "Public forums over their own JSON. A URL picks the host, and a Cloudflare challenge ends the call.",
   },
+  stackexchange: {
+    name: "Stack Exchange",
+    icon: "i-simple-icons-stackexchange",
+    note: "The official API, 300 requests a day. Every answer says how many you have left.",
+  },
 };
 
 /**
@@ -61,6 +66,7 @@ const PAGES: Readonly<Record<Platform, string>> = {
   hackernews: "/providers/hackernews",
   telegram: "/providers/telegram",
   discourse: "/providers/discourse",
+  stackexchange: "/providers/stackexchange",
 };
 
 /** Every platform the library knows, in its order, with how the site shows it. */
@@ -98,7 +104,7 @@ export const PROVIDERS: readonly ProviderView[] = listProviders().map((meta) => 
   platform: platformView(meta.platforms[0]!),
   operations: capabilities.filter((capability) => meta.capabilities.includes(capability)),
   host: new URL(meta.defaultURL).host,
-  keyless: meta.envKey === undefined,
+  keyless: meta.envKey === undefined || meta.keyOptional === true,
   explicitOnly: meta.explicitOnly === true,
 }));
 

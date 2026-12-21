@@ -57,7 +57,13 @@ const ESCAPES = /\u001B\[[0-?]*[ -/]*[@-~]/gu;
 const UNPRINTABLE = /[\p{Cc}\p{Cf}\s]+/gu;
 
 /** Where JSON error bodies keep their sentence, most specific first. */
-const REASON_PATHS = [["error", "message"], ["error"], ["message"], ["detail"]] as const;
+const REASON_PATHS = [
+  ["error", "message"],
+  ["error"],
+  ["message"],
+  ["detail"],
+  ["error_message"],
+] as const;
 
 /**
  * Picks the sentence a JSON error body explains itself with, as one safe line.
@@ -88,8 +94,17 @@ interface Failure {
   readonly body: string;
 }
 
-function rateLimited(response: Response, provider?: string): boolean {
+/** Stack Exchange names throttling in the body and puts the wait in a sentence. */
+const THROTTLED = /"error_name":\s*"throttle_violation"/u;
+const THROTTLED_WAIT = /available in (\d+) seconds/u;
+
+function waitFor(response: Response, body: string): number | undefined {
+  return retryAfter(response.headers) ?? (Number(THROTTLED_WAIT.exec(body)?.[1]) || undefined);
+}
+
+function rateLimited(response: Response, { provider, body }: Failure): boolean {
   if (response.status === 429) return true;
+  if (provider === "stackexchange") return THROTTLED.test(body);
   return (
     response.status === 403 &&
     provider === "ica" &&
@@ -108,8 +123,8 @@ function rateLimited(response: Response, provider?: string): boolean {
 function statusError(response: Response, url: string, failure: Failure): SocialsError {
   const { status } = response;
   const { provider } = failure;
-  if (rateLimited(response, provider)) {
-    return new RateLimitError(provider, { retryAfter: retryAfter(response.headers) });
+  if (rateLimited(response, failure)) {
+    return new RateLimitError(provider, { retryAfter: waitFor(response, failure.body) });
   }
   if (status === 404 || status === 410) {
     return new NotFoundError(`${provider ?? "source"} has nothing at ${sanitizeUrl(url)}`, {

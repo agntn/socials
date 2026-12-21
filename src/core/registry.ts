@@ -52,6 +52,20 @@ export function environmentKey(envKey: string | undefined): string | undefined {
 }
 
 /**
+ * Tells whether a call can reach a provider with the environment as it is.
+ *
+ * @param meta - The provider's metadata.
+ * @returns {boolean} True without a key, with an optional one, or with the key set.
+ */
+export function isReady(meta: ProviderMeta): boolean {
+  return (
+    meta.envKey === undefined ||
+    meta.keyOptional === true ||
+    environmentKey(meta.envKey) !== undefined
+  );
+}
+
+/**
  * Creates a provider. The first call for a built-in imports its module.
  *
  * @example

@@ -49,6 +49,7 @@ describe("the registry", () => {
       "telegram",
       "ica",
       "discourse",
+      "stackexchange",
     ]);
   });
 

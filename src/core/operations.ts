@@ -180,8 +180,8 @@ export async function searchPosts(
   options: Readonly<SearchOptions>,
 ): Promise<PostPage> {
   const { platform, host, community, author, since, until, oldestFirst, kind, field } = options;
-  if (host !== undefined && platform !== "discourse") {
-    throw new InvalidReferenceError("Only Discourse searches take a forum host");
+  if (host !== undefined && platform !== "discourse" && platform !== "stackexchange") {
+    throw new InvalidReferenceError("Only Discourse and Stack Exchange searches take a host");
   }
   const providerName = searchProvider(options);
   return run(

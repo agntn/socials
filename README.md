@@ -5,7 +5,7 @@
 [![license](https://npmx.dev/api/registry/badge/license/@agntn/socials)](https://npmx.dev/package/@agntn/socials)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/agntn/socials)
 
-🗣️ Seven platforms, thirteen sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
+🗣️ Eight platforms, fourteen sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
 
 ## Why?
 
@@ -158,21 +158,22 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 
 ## 🗺️ Providers
 
-| Provider      | Platform     | Post | Thread | Account | Account posts | Search | What it is                                  |
-| ------------- | ------------ | ---- | ------ | ------- | ------------- | ------ | ------------------------------------------- |
-| `fxtwitter`   | X            | ✓    | ✓      | ✓       | ✓             | ✓      | FxTwitter, a public proxy with a JSON API   |
-| `vxtwitter`   | X            | ✓    |        | ✓       |               |        | VxTwitter, a second proxy, independent      |
-| `syndication` | X            | ✓    |        |         |               |        | X's own CDN behind embedded posts           |
-| `redditrss`   | Reddit       | ✓    | ✓      |         | ✓             | ✓      | Reddit's Atom feeds, live but rate limited  |
-| `arcticshift` | Reddit       | ✓    | ✓      | ✓       | ✓             | ✓      | Arctic Shift, an archive with scores        |
-| `bitcointalk` | Bitcointalk  | ✓    | ✓      | ✓       | ✓             |        | The forum's own pages, as a guest sees them |
-| `ninjastic`   | Bitcointalk  | ✓    | ✓      | ✓       | ✓             | ✓      | Ninjastic, an archive with an API           |
-| `stackernews` | Stacker News | ✓    | ✓      | ✓       | ✓             | ✓      | The site's own GraphQL endpoint             |
-| `hackernews`  | Hacker News  | ✓    |        | ✓       | ✓             |        | The official Firebase API                   |
-| `hnalgolia`   | Hacker News  | ✓    | ✓      | ✓       | ✓             | ✓      | HN Search, with whole comment trees         |
-| `telegram`    | Telegram     | ✓    |        |         | ✓             |        | Public t.me widgets and channel previews    |
-| `ica`         | Telegram     | ✓    |        |         | ✓             |        | tg.i-c-a.su media links, `--provider ica`   |
-| `discourse`   | Discourse    | ✓    | ✓      | ✓       | ✓             | ✓      | Public Discourse forums over their JSON     |
+| Provider        | Platform       | Post | Thread | Account | Account posts | Search | What it is                                  |
+| --------------- | -------------- | ---- | ------ | ------- | ------------- | ------ | ------------------------------------------- |
+| `fxtwitter`     | X              | ✓    | ✓      | ✓       | ✓             | ✓      | FxTwitter, a public proxy with a JSON API   |
+| `vxtwitter`     | X              | ✓    |        | ✓       |               |        | VxTwitter, a second proxy, independent      |
+| `syndication`   | X              | ✓    |        |         |               |        | X's own CDN behind embedded posts           |
+| `redditrss`     | Reddit         | ✓    | ✓      |         | ✓             | ✓      | Reddit's Atom feeds, live but rate limited  |
+| `arcticshift`   | Reddit         | ✓    | ✓      | ✓       | ✓             | ✓      | Arctic Shift, an archive with scores        |
+| `bitcointalk`   | Bitcointalk    | ✓    | ✓      | ✓       | ✓             |        | The forum's own pages, as a guest sees them |
+| `ninjastic`     | Bitcointalk    | ✓    | ✓      | ✓       | ✓             | ✓      | Ninjastic, an archive with an API           |
+| `stackernews`   | Stacker News   | ✓    | ✓      | ✓       | ✓             | ✓      | The site's own GraphQL endpoint             |
+| `hackernews`    | Hacker News    | ✓    |        | ✓       | ✓             |        | The official Firebase API                   |
+| `hnalgolia`     | Hacker News    | ✓    | ✓      | ✓       | ✓             | ✓      | HN Search, with whole comment trees         |
+| `telegram`      | Telegram       | ✓    |        |         | ✓             |        | Public t.me widgets and channel previews    |
+| `ica`           | Telegram       | ✓    |        |         | ✓             |        | tg.i-c-a.su media links, `--provider ica`   |
+| `discourse`     | Discourse      | ✓    | ✓      | ✓       | ✓             | ✓      | Public Discourse forums over their JSON     |
+| `stackexchange` | Stack Exchange | ✓    | ✓      | ✓       | ✓             | ✓      | The official API, 300 requests a day        |
 
 Fallback follows this order within a platform but skips `ica` unless you name it. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
 

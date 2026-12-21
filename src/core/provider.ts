@@ -65,6 +65,8 @@ export interface ProviderMeta {
   readonly defaultURL: string;
   /** Environment variable holding the key. Absent for a source that needs none. */
   readonly envKey?: string;
+  /** The source answers without the key too, just less often. */
+  readonly keyOptional?: boolean;
   /** Never send a request here unless the caller names this source. */
   readonly explicitOnly?: boolean;
 }
@@ -88,6 +90,19 @@ export const OPERATIONS = {
   accountPosts: "getAccountPosts",
   search: "searchPosts",
 } as const satisfies Record<ProviderCapability, keyof Provider>;
+
+/**
+ * Joins the signals that may stop a call, the caller's and the provider's own.
+ *
+ * @param signals - The signals, some of them possibly missing.
+ * @returns {AbortSignal | undefined} One signal for all, or nothing when there were none.
+ */
+export function joinSignals(
+  ...signals: readonly (AbortSignal | undefined)[]
+): AbortSignal | undefined {
+  const present = signals.filter((signal) => signal !== undefined);
+  return present.length > 1 ? AbortSignal.any(present) : present[0];
+}
 
 /**
  * Base of every provider. The registry hands it its own metadata, so the name and the capability
@@ -128,12 +143,11 @@ export abstract class Provider {
    * @returns {ClientRequest} What the client needs.
    */
   private settings(options: Readonly<RequestOptions>, extra: ClientRequest): ClientRequest {
-    const signals = [options.signal, this.signal].filter((signal) => signal !== undefined);
     return {
       ...extra,
       provider: this.name,
       timeout: options.timeout ?? this.timeout,
-      signal: signals.length > 1 ? AbortSignal.any(signals) : signals[0],
+      signal: joinSignals(options.signal, this.signal),
     };
   }
 

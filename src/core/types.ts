@@ -9,13 +9,14 @@ export const platforms = [
   "hackernews",
   "telegram",
   "discourse",
+  "stackexchange",
 ] as const;
 
 /** A network of accounts and posts. A provider is one source that serves a platform. */
 export type Platform = (typeof platforms)[number];
 
 interface ForumScope {
-  /** Discourse IDs and usernames belong to one forum. */
+  /** Discourse and Stack Exchange ids belong to one site. Stack Exchange has no default. */
   host?: string;
 }
 
@@ -25,6 +26,7 @@ interface ForumScope {
  * `id` is the platform's own: an X status id, a Reddit fullname (`t3_…` for a submission, `t1_…`
  * for a comment), a Bitcointalk message id, a Stacker News or Hacker News item id, or a Telegram
  * `channel/message`. On Discourse, use a post id or `topicId/postNumber`.
+ * Stack Exchange numbers questions and answers together; a comment is `comment21`.
  */
 export interface PostRef extends ForumScope {
   platform: Platform;
@@ -66,6 +68,12 @@ export interface PostMedia {
   url: string;
 }
 
+/** What is left of the source's request allowance after this answer. */
+export interface Quota {
+  max: number;
+  remaining: number;
+}
+
 /** One post, reply or comment. Counts are absent when the source doesn't report them. */
 export interface Post {
   platform: Platform;
@@ -91,7 +99,7 @@ export interface Post {
   threadId?: string;
   /** Id of the post this one answers. */
   replyToId?: string;
-  /** Subreddit, board or territory the post sits in. */
+  /** Subreddit, board, territory or site the post sits in. */
   community?: string;
   /** The link a submission points at, when it isn't a text post. */
   link?: string;
@@ -102,6 +110,8 @@ export interface Post {
   quotes?: number;
   views?: number;
   media?: PostMedia[];
+  /** On a post fetched by itself. A page carries its own. */
+  quota?: Quota;
   /** The source's own record, kept on request only. */
   raw?: unknown;
 }
@@ -113,6 +123,7 @@ export interface PostPage {
   nextCursor?: string;
   /** Size of the whole list, when the source reports it. */
   total?: number;
+  quota?: Quota;
 }
 
 /** A thread: its root, where the source returns one, and a slice of the posts under it. */
@@ -146,6 +157,7 @@ export interface Account {
   /** Karma, merit or stacked sats, whatever the platform scores an account in. */
   reputation?: number;
   verified?: boolean;
+  quota?: Quota;
   raw?: unknown;
 }
 
