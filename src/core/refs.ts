@@ -57,7 +57,8 @@ const RESERVED: readonly string[] = [
   "stackers",
 ];
 
-const TELEGRAM_USERNAME = /^[A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9]$/u;
+/** Five is the minimum for a basic username. Collectible ones can have four. */
+const TELEGRAM_USERNAME = /^[A-Za-z][A-Za-z0-9_]{2,30}[A-Za-z0-9]$/u;
 const TELEGRAM_MESSAGE = /^[1-9]\d{0,9}$/u;
 
 /** t.me paths for pages and private invites; none of them is a public channel. */

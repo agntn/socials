@@ -27,6 +27,7 @@ describe("parsePostRef", () => {
     ["https://stacker.news/items/1516604", { platform: "stackernews", id: "1516604" }],
     ["https://news.ycombinator.com/item?id=8863", { platform: "hackernews", id: "8863" }],
     ["https://t.me/durov/83", { platform: "telegram", id: "durov/83" }],
+    ["https://t.me/abcd/83", { platform: "telegram", id: "abcd/83" }],
     ["https://t.me/durov/83?embed=1&mode=tme", { platform: "telegram", id: "durov/83" }],
     ["https://t.me/s/durov/83", { platform: "telegram", id: "durov/83" }],
     ["https://telegram.me/durov/83", { platform: "telegram", id: "durov/83" }],
@@ -125,6 +126,7 @@ describe("parseAccountRef", () => {
     ["https://stacker.news/k00b", { platform: "stackernews", handle: "k00b" }],
     ["https://news.ycombinator.com/user?id=pg", { platform: "hackernews", handle: "pg" }],
     ["https://t.me/s/durov", { platform: "telegram", handle: "durov" }],
+    ["https://t.me/s/abcd", { platform: "telegram", handle: "abcd" }],
     ["https://t.me/durov", { platform: "telegram", handle: "durov" }],
   ])("reads %s", (url, ref) => {
     expect(parseAccountRef(url)).toEqual(ref);
@@ -155,7 +157,7 @@ describe("parseAccountRef", () => {
   });
 
   it("refuses a Telegram channel that isn't public or valid", () => {
-    expect(() => parseAccountRef("abcd", "telegram")).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("abc", "telegram")).toThrow(InvalidReferenceError);
     expect(() => parseAccountRef("1durov", "telegram")).toThrow(InvalidReferenceError);
     expect(() => parseAccountRef("durov_", "telegram")).toThrow(InvalidReferenceError);
     expect(() => parseAccountRef("du__rov", "telegram")).toThrow(InvalidReferenceError);
