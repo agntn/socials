@@ -13,6 +13,7 @@ const NAV_ICONS: Record<string, string> = {
   "/providers/stackernews": "i-lucide-zap",
   "/providers/hackernews": "i-simple-icons-ycombinator",
   "/providers/telegram": "i-simple-icons-telegram",
+  "/providers/discourse": "i-simple-icons-discourse",
 };
 
 function withIcons(items: readonly ContentNavigationItem[]): ContentNavigationItem[] {

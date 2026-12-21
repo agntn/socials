@@ -348,6 +348,7 @@ export async function postSearch(
     ...options,
     platform,
     community: given(args.community),
+    host: given(args.host),
     kind: given(args.kind),
     field: given(args.field),
     author: given(args.author),

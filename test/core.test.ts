@@ -48,6 +48,7 @@ describe("the registry", () => {
       "hnalgolia",
       "telegram",
       "ica",
+      "discourse",
     ]);
   });
 

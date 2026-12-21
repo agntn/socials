@@ -5,7 +5,7 @@ export default defineMcpHandler({
   name: "socials",
   version,
   description:
-    "The docs for @agntn/socials, which reads posts from X, Reddit, Bitcointalk, Stacker News, Hacker News and Telegram without an API key. List the pages or read one. To read the posts themselves, run the package's own server: npx -y @agntn/socials mcp.",
+    "The docs for @agntn/socials, which reads posts from X, Reddit, Bitcointalk, Discourse, Stacker News, Hacker News and Telegram without an API key. List the pages or read one. To read the posts themselves, run the package's own server: npx -y @agntn/socials mcp.",
   /** Absolute URLs, so the card loses its icon without a word once either file leaves public/. */
   icons: [
     { src: "https://socials.agntn.dev/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },

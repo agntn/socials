@@ -42,6 +42,11 @@ const VIEWS: Readonly<Record<Platform, Omit<PlatformView, "key" | "to">>> = {
     icon: "i-simple-icons-telegram",
     note: "A post can have a widget even when the channel hides its history. The JSON feed reads history only when you name it.",
   },
+  discourse: {
+    name: "Discourse",
+    icon: "i-simple-icons-discourse",
+    note: "Public forums over their own JSON. A URL picks the host, and a Cloudflare challenge ends the call.",
+  },
 };
 
 /**
@@ -55,6 +60,7 @@ const PAGES: Readonly<Record<Platform, string>> = {
   stackernews: "/providers/stackernews",
   hackernews: "/providers/hackernews",
   telegram: "/providers/telegram",
+  discourse: "/providers/discourse",
 };
 
 /** Every platform the library knows, in its order, with how the site shows it. */

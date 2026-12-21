@@ -241,6 +241,26 @@ describe("the socials tools", () => {
     ]);
   });
 
+  it("sends a Discourse search only to the selected forum", async () => {
+    const host = "forum.arbitrum.foundation";
+    const seen = serve({
+      "/search.json": {
+        status: 200,
+        body: '{"posts":[],"grouped_search_result":{"more_posts":false}}',
+      },
+    });
+    const args = { query: "governance", platform: "discourse", host };
+    await text(postSearchTool, args);
+    expect(seen.map(({ url }) => new URL(url).hostname)).toEqual([host]);
+    await expect(text(postSearchTool, { ...args, host: "example.org" })).rejects.toThrow(
+      ToolInputError,
+    );
+    await expect(text(postSearchTool, { ...args, platform: "reddit" })).rejects.toThrow(
+      /Discourse/u,
+    );
+    expect(seen).toHaveLength(1);
+  });
+
   it("passes the Bitcointalk search window to the archive", async () => {
     const seen = serve({ "/posts?": { status: 200, body: '{"data":{"posts":[]}}' } });
     await text(postSearchTool, {

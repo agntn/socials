@@ -5,7 +5,7 @@
 [![license](https://npmx.dev/api/registry/badge/license/@agntn/socials)](https://npmx.dev/package/@agntn/socials)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/agntn/socials)
 
-🗣️ Six platforms, twelve sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
+🗣️ Seven platforms, thirteen sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
 
 ## Why?
 
@@ -172,6 +172,7 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `hnalgolia`   | Hacker News  | ✓    | ✓      | ✓       | ✓             | ✓      | HN Search, with whole comment trees         |
 | `telegram`    | Telegram     | ✓    |        |         | ✓             |        | Public t.me widgets and channel previews    |
 | `ica`         | Telegram     | ✓    |        |         | ✓             |        | tg.i-c-a.su media links, `--provider ica`   |
+| `discourse`   | Discourse    | ✓    | ✓      | ✓       | ✓             | ✓      | Public Discourse forums over their JSON     |
 
 Fallback follows this order within a platform but skips `ica` unless you name it. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
 

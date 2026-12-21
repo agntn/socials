@@ -1,5 +1,6 @@
 /** Turns what a person pastes, a URL or a bare id, into a reference a provider can use. */
 
+import { discourseHosts } from "./discourse.ts";
 import { InvalidReferenceError } from "./errors.ts";
 import {
   platforms,
@@ -11,6 +12,7 @@ import {
 
 /** What a URL points at, as far as its shape tells. */
 interface Target {
+  host?: string;
   post?: { id: string; threadId?: string };
   thread?: string;
   account?: { handle?: string; id?: string };
@@ -96,6 +98,7 @@ const HANDLE: Readonly<Record<Platform, RegExp>> = {
   stackernews: /^\w{1,32}$/u,
   hackernews: /^[\w-]{1,32}$/u,
   telegram: TELEGRAM_USERNAME,
+  discourse: /^[\p{L}\p{N}_-][\p{L}\p{N}_.-]{0,59}$/u,
 };
 
 const DIGITS = /^\d+$/u;
@@ -158,7 +161,31 @@ function redditIds(url: URL, segments: readonly string[]): (string | undefined)[
   return url.hostname.toLowerCase().endsWith("redd.it") ? [first] : [];
 }
 
+function discourseTarget(url: URL): Target {
+  const host = url.hostname;
+  const path = url.pathname.replace(/\/$/u, "").replace(/\.json$/u, "");
+  const handle = /^\/u\/([^/]+)/u.exec(path)?.[1];
+  if (handle) return discourseProfile(host, handle);
+  const id = /^\/posts\/([1-9]\d*)$/u.exec(path)?.[1];
+  if (id) return { host, post: { id } };
+  const [, topic, number = "1"] =
+    /^\/t\/([1-9]\d*)(?:\/([1-9]\d*))?$/u.exec(path) ??
+    /^\/t\/[^/]+\/([1-9]\d*)(?:\/([1-9]\d*))?$/u.exec(path) ??
+    [];
+  if (!topic) return {};
+  return { host, post: { id: `${topic}/${number}`, threadId: topic }, thread: topic };
+}
+
+function discourseProfile(host: string, handle: string): Target {
+  try {
+    return { host, account: { handle: decodeURIComponent(handle) } };
+  } catch {
+    return {};
+  }
+}
+
 const LOCATORS: Readonly<Record<Platform, (url: URL, segments: readonly string[]) => Target>> = {
+  discourse: discourseTarget,
   x: (_, segments) => {
     const [, second, third] = segments;
     const status = second === "status" ? item(third) : undefined;
@@ -213,7 +240,9 @@ function fromUrl(input: string): Located | undefined {
   if (!/^https?:\/\//iu.test(input) || !URL.canParse(input)) return undefined;
   const url = new URL(input);
   const host = url.hostname.toLowerCase().replace(/^(?:www|old|new|mobile|m|api)\./u, "");
-  const platform = HOSTS[host];
+  const platform = discourseHosts.some((known) => known === url.hostname)
+    ? "discourse"
+    : HOSTS[host];
   if (!platform) return undefined;
   return { platform, ...LOCATORS[platform](url, url.pathname.split("/").filter(Boolean)) };
 }
@@ -249,6 +278,11 @@ const BARE_POST: Readonly<
   x: (id) => item(id)?.post,
   stackernews: (id) => item(id)?.post,
   hackernews: (id) => item(id)?.post,
+  discourse: (id) => {
+    const match = /^([1-9]\d*)(?:\/([1-9]\d*))?$/u.exec(id);
+    if (!match) return undefined;
+    return match[2] ? { id, threadId: match[1] } : { id };
+  },
   reddit: (id) => {
     const [, kind = "t3", bare] = /^(?:(t[13])_)?([a-z\d]+)$/u.exec(id) ?? [];
     return bare ? { id: `${kind}_${bare}` } : undefined;
@@ -324,7 +358,7 @@ export function parsePostRef(input: string | Readonly<PostRef>, platform?: Platf
   }
   const text = input.trim();
   const located = fromUrl(text);
-  if (located?.post) return { platform: located.platform, ...located.post };
+  if (located?.post) return { ...scope(located), ...located.post };
   const on = bareInput(text, { kind: "post", found: located?.platform, platform });
   return { platform: on, ...barePost(text, on) };
 }
@@ -341,11 +375,21 @@ export function parseThreadRef(
   input: string | Readonly<ThreadRef>,
   platform?: Platform,
 ): ThreadRef {
-  if (typeof input !== "string") return parseThreadRef(input.id, input.platform);
+  if (typeof input !== "string") {
+    const ref = parseThreadRef(input.id, input.platform);
+    return input.host === undefined ? ref : { ...ref, host: input.host };
+  }
   const text = input.trim();
   const located = fromUrl(text);
-  if (located?.thread) return { platform: located.platform, id: located.thread };
+  if (located?.thread) return { ...scope(located), id: located.thread };
   const on = bareInput(text, { kind: "thread", found: located?.platform, platform });
+  return bareThread(text, on);
+}
+
+function bareThread(text: string, on: Platform): ThreadRef {
+  if (on === "discourse" && !/^[1-9]\d*$/u.test(text)) {
+    throw new InvalidReferenceError("A Discourse thread needs a numeric topic id");
+  }
   if (on === "telegram") {
     throw new InvalidReferenceError(`${JSON.stringify(text)} isn't a thread id on telegram`);
   }
@@ -400,9 +444,16 @@ export function parseAccountRef(
   if (typeof input !== "string") return checkedAccount(input);
   const text = input.trim();
   const located = fromUrl(text);
-  if (located?.account) return checkedAccount({ platform: located.platform, ...located.account });
+  if (located?.account) return checkedAccount({ ...scope(located), ...located.account });
   const on = bareInput(text, { kind: "account", found: located?.platform, platform });
   return bareAccount(text, on);
+}
+
+function scope({
+  platform,
+  host,
+}: Readonly<Pick<Located, "platform" | "host">>): Pick<Located, "platform" | "host"> {
+  return host === undefined ? { platform } : { platform, host };
 }
 
 function bareAccount(text: string, on: Platform): AccountRef {

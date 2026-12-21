@@ -23,6 +23,10 @@ export const SAMPLES = [
   { platform: "stackernews", input: "https://stacker.news/items/1" },
   { platform: "hackernews", input: "https://news.ycombinator.com/item?id=8863" },
   { platform: "telegram", input: "https://t.me/telegram/83" },
+  {
+    platform: "discourse",
+    input: "https://forum.arbitrum.foundation/t/atm-council-updates/29627/1",
+  },
 ];
 
 const EXTENSIONS = { "application/json": "json", "application/atom+xml": "xml", "text/html": "html" };
