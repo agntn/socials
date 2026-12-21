@@ -49,6 +49,8 @@ describe("Stack Exchange references", () => {
     ["/questions/1", { id: "1", threadId: "1" }],
     ["/questions/1/some-title", { id: "1", threadId: "1" }],
     ["/questions/1/some-title/4#4", { id: "4", threadId: "1" }],
+    ["/questions/1/some-title/4", { id: "4", threadId: "1" }],
+    ["/questions/1/some-title/4#6", { id: "6", threadId: "1" }],
     ["/questions/1/some-title#4", { id: "4", threadId: "1" }],
     ["/questions/1/some-title#comment17_1", { id: "comment17", threadId: "1" }],
     ["/q/1/5406", { id: "1", threadId: "1" }],

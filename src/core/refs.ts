@@ -191,7 +191,7 @@ function discourseProfile(host: string, handle: string): Target {
 function stackExchangePost(url: URL, id: string): string {
   const [, comment, anchor] = /^#(?:comment(\d+)_\d+|(\d+))$/u.exec(url.hash) ?? [];
   if (comment !== undefined) return `comment${comment}`;
-  return /^\/questions\/\d+\/[^/]+\/(\d+)/u.exec(url.pathname)?.[1] ?? anchor ?? id;
+  return anchor ?? /^\/questions\/\d+\/[^/]+\/(\d+)/u.exec(url.pathname)?.[1] ?? id;
 }
 
 /* An `/a/<id>` link doesn't say which question it answers. The provider can ask. */
