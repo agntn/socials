@@ -4,12 +4,12 @@
  */
 
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { Provider } from "../core/provider.ts";
+import { checkAccountKind, Provider } from "../core/provider.ts";
 import { compact, decodeEntities, htmlToText, numericCursor, string, when } from "../core/text.ts";
 import type {
   Account,
+  AccountPostsOptions,
   AccountRef,
-  PageOptions,
   Post,
   PostAuthor,
   PostPage,
@@ -345,8 +345,9 @@ export class Bitcointalk extends Provider {
    */
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
-    options: Readonly<PageOptions> = {},
+    options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
+    checkAccountKind(options, this.name);
     const id = this.accountId(ref);
     const start = numericCursor(options.cursor) ?? 0;
     const url = `${this.baseURL}/index.php?action=profile;u=${id};sa=showPosts;start=${start}`;

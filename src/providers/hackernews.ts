@@ -4,7 +4,7 @@
  */
 
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { Provider } from "../core/provider.ts";
+import { checkAccountKind, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -19,8 +19,8 @@ import {
 } from "../core/text.ts";
 import type {
   Account,
+  AccountPostsOptions,
   AccountRef,
-  PageOptions,
   Post,
   PostPage,
   PostRef,
@@ -128,8 +128,9 @@ export class HackerNews extends Provider {
    */
   override async getAccountPosts(
     ref: Readonly<AccountRef>,
-    options: Readonly<PageOptions> = {},
+    options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
+    checkAccountKind(options, this.name);
     const { submitted } = await this.user(ref, options);
     const start = numericCursor(options.cursor) ?? 0;
     const end = start + clampLimit(options.limit, LIMITS);

@@ -232,6 +232,108 @@ describe("arcticshift", () => {
   });
 });
 
+describe("Arctic Shift account feeds", () => {
+  const author = "example_author";
+  const options = { platform: "reddit", provider: "arcticshift" } as const;
+  const posts = [
+    { author, id: "a", created_utc: 40, title: "First" },
+    { author, id: "b", created_utc: 20, title: "Second" },
+  ];
+  const comments = [
+    { author, id: "b", created_utc: 30, link_id: "t3_a", body: "Two" },
+    { author, id: "a", created_utc: 30, link_id: "t3_a", body: "One" },
+    { author, id: "c", created_utc: 20, link_id: "t3_a", body: "Three" },
+    { author, id: "d", created_utc: 10, link_id: "t3_b", body: "Four" },
+  ];
+
+  function archive() {
+    const seen: string[] = [];
+    vi.stubGlobal("fetch", (input: string) => {
+      const { pathname, searchParams } = new URL(input);
+      seen.push(pathname);
+      expect(searchParams.get("author")).toBe(author);
+      expect(searchParams.get("sort")).toBe("desc");
+      const before = Number(searchParams.get("before") ?? Infinity);
+      const rows = pathname === "/api/posts/search" ? posts : comments;
+      const data = rows
+        .filter((row) => row.created_utc < before)
+        .slice(0, Number(searchParams.get("limit")));
+      return Promise.resolve(Response.json({ data }));
+    });
+    return seen;
+  }
+
+  it("keeps posts as the archive default and requests only the selected tables", async () => {
+    const seen = archive();
+    for (const kind of [undefined, "posts"] as const) {
+      const page = await getAccountPosts(author, { ...options, kind });
+      expect(page.posts.map((row) => row.id)).toEqual(["t3_a", "t3_b"]);
+    }
+    const page = await getAccountPosts(author, { platform: "reddit", kind: "comments", raw: true });
+    expect(page.posts.map((row) => row.id)).toEqual(["t1_a", "t1_b", "t1_c", "t1_d"]);
+    expect(page.posts[0]).toMatchObject({ threadId: "t3_a", text: "One", raw: comments[1] });
+    expect(seen).toEqual(["/api/posts/search", "/api/posts/search", "/api/comments/search"]);
+  });
+
+  it.each([1, 2, 3])("walks both streams through ties with a limit of %i", async (limit) => {
+    archive();
+    const ids: string[] = [];
+    let cursor: string | undefined;
+    for (let turn = 0; turn < 6; turn++) {
+      const page = await getAccountPosts(author, { ...options, kind: "both", limit, cursor });
+      ids.push(...page.posts.map((row) => row.id));
+      cursor = page.nextCursor;
+      if (!cursor) break;
+    }
+    expect(ids).toEqual(["t3_a", "t1_a", "t1_b", "t1_c", "t3_b", "t1_d"]);
+    expect(cursor).toBeUndefined();
+  });
+
+  it("rejects a changed kind, account or incompatible provider before fetching", async () => {
+    const seen = archive();
+    const { nextCursor: cursor } = await getAccountPosts(author, {
+      ...options,
+      kind: "both",
+      limit: 1,
+    });
+    seen.length = 0;
+    await expect(getAccountPosts(author, { ...options, cursor })).rejects.toThrow(
+      "same Reddit account",
+    );
+    await expect(getAccountPosts("another", { ...options, cursor, kind: "both" })).rejects.toThrow(
+      "same Reddit account",
+    );
+    const rss = await create("redditrss");
+    for (const kind of ["posts", "comments", "both"] as const) {
+      await expect(
+        getAccountPosts(author, { ...options, kind, provider: "redditrss" }),
+      ).rejects.toBeInstanceOf(InvalidReferenceError);
+      await expect(
+        rss.getAccountPosts?.({ platform: "reddit", handle: author }, { kind }),
+      ).rejects.toBeInstanceOf(InvalidReferenceError);
+    }
+    expect(seen).toEqual([]);
+  });
+
+  it("accepts a legacy submission cursor but not a suffix on a new cursor", async () => {
+    archive();
+    const page = await getAccountPosts(author, { ...options, cursor: "40" });
+    expect(page.posts.map((row) => row.id)).toEqual(["t3_b"]);
+    const first = await getAccountPosts(author, { ...options, limit: 1 });
+    await expect(
+      getAccountPosts(author, { ...options, cursor: `${first.nextCursor}:extra` }),
+    ).rejects.toThrow("same Reddit account");
+  });
+
+  it("fails rather than skipping a second that fills the archive's largest page", async () => {
+    const data = Array.from({ length: 100 }, (_, index) => ({ ...comments[0], id: String(index) }));
+    serve({ "/api/comments/search": { status: 200, body: JSON.stringify({ data }) } });
+    await expect(
+      getAccountPosts(author, { ...options, kind: "comments", limit: 100 }),
+    ).rejects.toThrow("one second");
+  });
+});
+
 describe("arcticshift on a bad day", () => {
   it("asks again when the archive gave up, and returns what the second try brings", async () => {
     vi.useFakeTimers();
@@ -340,6 +442,6 @@ describe("reddit fallback", () => {
     const page = await getAccountPosts("https://www.reddit.com/user/JuxtaposeLife", { limit: 2 });
 
     expect(page.posts.map((post) => post.provider)).toEqual(["arcticshift", "arcticshift"]);
-    expect(page.nextCursor).toBe("1793799343");
+    expect(page.nextCursor).toBeUndefined();
   });
 });

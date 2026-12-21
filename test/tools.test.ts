@@ -29,6 +29,31 @@ describe("the socials tools", () => {
     expect(schema.enum).toEqual([...platforms]);
   });
 
+  it("carries the Reddit kind and cursor through the next tool call", async () => {
+    const author = "example_author";
+    const rows = ["b", "a"].map((id) => ({
+      author,
+      id,
+      created_utc: 30,
+      link_id: "t3_a",
+      body: `Comment ${id}`,
+    }));
+    serve({
+      "/api/comments/search": { status: 200, body: JSON.stringify({ data: rows }) },
+      "/api/posts/search": { status: 200, body: '{"data":[]}' },
+    });
+    const args = { account: author, platform: "reddit", kind: "both", limit: 1 };
+    const first = await text(accountPostsTool, args);
+    expect(first).toContain("Comment a");
+    const cursor =
+      /Next: the same account, kind both, provider arcticshift, with cursor "([^"]+)"/u.exec(
+        first,
+      )?.[1];
+    const next = await text(accountPostsTool, { ...args, provider: "arcticshift", cursor });
+    expect(next).toContain("Comment b");
+    expect(next).toContain("End of list.");
+  });
+
   it("shows replies written by the requested X handle only on request", async () => {
     const results = [{ id: "2", author: { screen_name: "Jack" }, replying_to: { status: "1" } }];
     serve({ "/statuses": { status: 200, body: JSON.stringify({ results }) } });

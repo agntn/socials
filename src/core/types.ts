@@ -169,6 +169,8 @@ export interface PageOptions extends RequestOptions {
 
 /** Page options for an account timeline. */
 export interface AccountPostsOptions extends PageOptions {
+  /** Pick a Reddit archive feed. Arctic Shift lists submissions by default. */
+  kind?: "posts" | "comments" | "both";
   /** Include replies the account wrote on X. Off by default. */
   includeReplies?: boolean;
 }

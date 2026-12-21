@@ -10,7 +10,15 @@ import { sanitizeLine, sanitizeText } from "@agntn/tools";
 import { getAccount, getAccountPosts, getPost, getThread, searchPosts } from "./core/operations.ts";
 import { isPlatform } from "./core/refs.ts";
 import { environmentKey, listProviders } from "./core/registry.ts";
-import type { Account, Platform, Post, PostPage, SearchQuery, Thread } from "./core/types.ts";
+import type {
+  Account,
+  AccountPostsOptions,
+  Platform,
+  Post,
+  PostPage,
+  SearchQuery,
+  Thread,
+} from "./core/types.ts";
 
 /** Text for the model plus the structured result, shared by every tool surface. */
 export interface ToolResult<Result> {
@@ -300,13 +308,15 @@ export async function accountGet(
  * @returns {Promise<ToolResult<PostPage>>} A slice of the account's posts.
  */
 export async function accountPosts(
-  args: Readonly<CommonArguments & { account: string; includeReplies?: boolean }>,
+  args: Readonly<CommonArguments & AccountPostsOptions & { account: string }>,
 ): Promise<ToolResult<PostPage>> {
   const result = await getAccountPosts(args.account, {
     ...routing(args),
+    kind: given(args.kind),
     includeReplies: given(args.includeReplies),
   });
-  return answer(describePage(result, `the same account${issuer(result)}`), result);
+  const filter = args.kind ? `, kind ${args.kind}` : "";
+  return answer(describePage(result, `the same account${filter}${issuer(result)}`), result);
 }
 
 /**
