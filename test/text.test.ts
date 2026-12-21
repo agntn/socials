@@ -10,6 +10,30 @@ describe("htmlToText", () => {
     );
   });
 
+  it("puts list items on consecutive lines, however the source spaces them", () => {
+    expect(htmlToText("<ul>\n<li>a</li>\n<li>b</li>\n</ul>")).toBe("- a\n- b");
+    expect(htmlToText("<ul>\n<li>\n<p>a</p>\n</li>\n<li><p>b</p></li>\n</ul>")).toBe("- a\n- b");
+    expect(htmlToText("<ol>\n<li>a\n\n<ul>\n<li>nested</li>\n</ul></li>\n<li>b</li>\n</ol>")).toBe(
+      "- a\n- nested\n- b",
+    );
+  });
+
+  it("keeps the blank lines around a list and inside an item", () => {
+    expect(
+      htmlToText("<p>one</p>\n<ul>\n<li>a</li>\n</ul>\n<p>two</p>\n<ul>\n<li>b</li></ul>"),
+    ).toBe("one\n\n- a\n\ntwo\n\n- b");
+    expect(htmlToText("<ul>\n<li><p>a</p>\n<p>more</p></li>\n<li>b</li>\n</ul>")).toBe(
+      "- a\n\nmore\n- b",
+    );
+    expect(htmlToText("<ul><li></li></ul>after")).toBe("-\nafter");
+  });
+
+  it("leaves code in a list item as written", () => {
+    expect(htmlToText("<ul>\n<li><pre>  if x:\n\n    y</pre></li>\n<li>b</li>\n</ul>")).toBe(
+      "-   if x:\n\n    y\n- b",
+    );
+  });
+
   it("starts a paragraph at a `<p>` nobody closes", () => {
     expect(htmlToText("one. <p>two<p>three")).toBe("one.\n\ntwo\n\nthree");
     expect(htmlToText("<p>one</p> <p>two</p>")).toBe("one\n\ntwo");

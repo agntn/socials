@@ -17,10 +17,18 @@ export function decodeEntities(text: string): string {
   return text.includes("&") ? decoder.decode(html.decode(text)) : text;
 }
 
-/** The text built so far, and the link whose label is being written. */
+/** The text built so far, and the link and list being written. */
 interface Flat {
   readonly text: string;
+  /** Whitespace after the text, held back so a list can still drop it. */
+  readonly gap: string;
   readonly link: Readonly<{ href: string; start: number }> | undefined;
+  /** How many lists are open. */
+  readonly depth: number;
+  /** The outermost open list has an item already. */
+  readonly listed: boolean;
+  /** The last thing written is a bare `- `. */
+  readonly marked: boolean;
 }
 
 /** One tag as the scanner met it. */
@@ -38,14 +46,75 @@ interface Tag {
 type Handler = (flat: Flat, source: string) => Flat;
 
 /**
+ * Adds a run of text. Whitespace waits in the gap, and right after a `- ` it's dropped.
+ *
+ * @param flat - The text so far.
+ * @param run - What to add.
+ * @returns {Flat} The text with the run.
+ */
+function add(flat: Flat, run: string): Flat {
+  const visible = run.trimEnd();
+  if (visible === "") return flat.marked ? flat : { ...flat, gap: flat.gap + run };
+  return {
+    ...flat,
+    text: flat.text + flat.gap + (flat.marked ? visible.trimStart() : visible),
+    gap: run.slice(visible.length),
+    marked: false,
+  };
+}
+
+/**
  * Makes a handler that appends fixed text.
  *
  * @param addition - What the tag stands for in plain text.
  * @returns {Handler} The handler.
  */
 function append(addition: string): Handler {
-  return (flat) => ({ ...flat, text: flat.text + addition });
+  return (flat) => add(flat, addition);
 }
+
+/**
+ * Starts a list item: right under the previous one, whatever whitespace came between them.
+ *
+ * @param flat - The text so far.
+ * @returns {Flat} The text with a `- ` waiting for its item.
+ */
+const openItem: Handler = (flat) => ({
+  ...flat,
+  text: `${flat.text}${flat.listed ? "" : flat.gap}\n- `,
+  gap: "",
+  listed: true,
+  marked: true,
+});
+
+/**
+ * Enters a code block, which keeps its indentation even right after a `- `.
+ *
+ * @param flat - The text so far.
+ * @returns {Flat} The same text.
+ */
+const openCode: Handler = (flat) => ({ ...flat, marked: false });
+
+/**
+ * Enters a list. A nested one carries on the items of the list around it.
+ *
+ * @param flat - The text so far.
+ * @returns {Flat} The same text, one list deeper.
+ */
+const openList: Handler = (flat) => ({
+  ...flat,
+  depth: flat.depth + 1,
+  listed: flat.depth > 0 && flat.listed,
+});
+
+/**
+ * Leaves a list.
+ *
+ * @param flat - The text so far.
+ * @returns {Flat} The text with a line break after the list.
+ */
+const closeList: Handler = (flat) =>
+  add({ ...flat, depth: Math.max(flat.depth - 1, 0), marked: false }, "\n");
 
 /**
  * Ends a link: its address follows the label, unless the label already shows it.
@@ -59,14 +128,17 @@ const closeLink: Handler = (flat) => {
   const label = text.slice(link.start).trim();
   const shown = label === link.href || link.href.startsWith("#");
   const address = label === "" ? link.href : ` (${link.href})`;
-  return { text: shown ? text : text + address, link: undefined };
+  return { ...(shown ? flat : add(flat, address)), link: undefined };
 };
 
 const OPENING: Readonly<Record<string, Handler>> = {
   br: append("\n"),
   // Hacker News separates paragraphs with a bare `<p>` and never closes it.
   p: append("\n\n"),
-  li: append("\n- "),
+  li: openItem,
+  ul: openList,
+  ol: openList,
+  pre: openCode,
   img: (flat, source) => append(/\balt="([^"]*)"/iu.exec(source)?.[1] ?? "")(flat, source),
   a: (flat, source) => {
     const href = /\bhref="([^"]*)"/iu.exec(source)?.[1];
@@ -74,25 +146,12 @@ const OPENING: Readonly<Record<string, Handler>> = {
   },
 };
 
-const BLOCKS = [
-  "p",
-  "div",
-  "tr",
-  "table",
-  "ul",
-  "ol",
-  "blockquote",
-  "pre",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-];
+const BLOCKS = ["p", "div", "tr", "table", "blockquote", "pre", "h1", "h2", "h3", "h4", "h5", "h6"];
 
 const CLOSING: Readonly<Record<string, Handler>> = {
   a: closeLink,
+  ul: closeList,
+  ol: closeList,
   ...Object.fromEntries(BLOCKS.map((name): [string, Handler] => [name, append("\n")])),
 };
 
@@ -142,13 +201,20 @@ function resume(lowered: string, tag: Tag): number {
  * @returns {string} Plain text, trimmed, with at most one blank line in a row.
  */
 export function htmlToText(fragment: string): string {
-  let flat: Flat = { text: "", link: undefined };
+  let flat: Flat = {
+    text: "",
+    gap: "",
+    link: undefined,
+    depth: 0,
+    listed: false,
+    marked: false,
+  };
   const lowered = fragment.toLowerCase();
   let index = 0;
   while (index !== -1 && index < fragment.length) {
     const open = fragment.indexOf("<", index);
     const tag = open === -1 ? undefined : readTag(fragment, open);
-    flat = { ...flat, text: flat.text + fragment.slice(index, open === -1 ? undefined : open) };
+    flat = add(flat, fragment.slice(index, open === -1 ? undefined : open));
     if (!tag) break;
     const handler = (tag.closing ? CLOSING : OPENING)[tag.name];
     if (handler) flat = handler(flat, tag.source);
