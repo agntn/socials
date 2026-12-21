@@ -2,6 +2,7 @@
 
 import { discourseHosts } from "./discourse.ts";
 import { InvalidReferenceError } from "./errors.ts";
+import { isStackExchangeSite } from "./stackexchange.ts";
 import {
   platforms,
   type AccountRef,
@@ -99,6 +100,8 @@ const HANDLE: Readonly<Record<Platform, RegExp>> = {
   hackernews: /^[\w-]{1,32}$/u,
   telegram: TELEGRAM_USERNAME,
   discourse: /^[\p{L}\p{N}_-][\p{L}\p{N}_.-]{0,59}$/u,
+  /** Display names, which repeat. The provider asks for the number instead. */
+  stackexchange: /^[^/?#\n]{1,64}$/u,
 };
 
 const DIGITS = /^\d+$/u;
@@ -184,8 +187,26 @@ function discourseProfile(host: string, handle: string): Target {
   }
 }
 
+/* The fragment names a comment or an answer. A long answer link has it in the path too. */
+function stackExchangePost(url: URL, id: string): string {
+  const [, comment, anchor] = /^#(?:comment(\d+)_\d+|(\d+))$/u.exec(url.hash) ?? [];
+  if (comment !== undefined) return `comment${comment}`;
+  return /^\/questions\/\d+\/[^/]+\/(\d+)/u.exec(url.pathname)?.[1] ?? anchor ?? id;
+}
+
+/* An `/a/<id>` link doesn't say which question it answers. The provider can ask. */
+function stackExchangeTarget(url: URL): Target {
+  const host = url.hostname;
+  const [, kind, id] = /^\/(questions|q|a|users)\/([1-9]\d*)(?:\/|$)/u.exec(url.pathname) ?? [];
+  if (id === undefined) return {};
+  if (kind === "users") return { host, account: { id } };
+  const post = stackExchangePost(url, id);
+  return { host, thread: id, post: kind === "a" ? { id: post } : { id: post, threadId: id } };
+}
+
 const LOCATORS: Readonly<Record<Platform, (url: URL, segments: readonly string[]) => Target>> = {
   discourse: discourseTarget,
+  stackexchange: stackExchangeTarget,
   x: (_, segments) => {
     const [, second, third] = segments;
     const status = second === "status" ? item(third) : undefined;
@@ -230,6 +251,11 @@ const LOCATORS: Readonly<Record<Platform, (url: URL, segments: readonly string[]
   },
 };
 
+function platformOf(host: string): Platform | undefined {
+  if (discourseHosts.some((known) => known === host)) return "discourse";
+  return isStackExchangeSite(host) ? "stackexchange" : HOSTS[host];
+}
+
 /**
  * Parses input as a URL on a known platform.
  *
@@ -240,9 +266,9 @@ function fromUrl(input: string): Located | undefined {
   if (!/^https?:\/\//iu.test(input) || !URL.canParse(input)) return undefined;
   const url = new URL(input);
   const host = url.hostname.toLowerCase().replace(/^(?:www|old|new|mobile|m|api)\./u, "");
-  const platform = discourseHosts.some((known) => known === host) ? "discourse" : HOSTS[host];
-  if (platform === "discourse") url.hostname = host;
+  const platform = platformOf(host);
   if (!platform) return undefined;
+  if (platform === "discourse" || platform === "stackexchange") url.hostname = host;
   return { platform, ...LOCATORS[platform](url, url.pathname.split("/").filter(Boolean)) };
 }
 
@@ -286,6 +312,7 @@ const BARE_POST: Readonly<
     const [, kind = "t3", bare] = /^(?:(t[13])_)?([a-z\d]+)$/u.exec(id) ?? [];
     return bare ? { id: `${kind}_${bare}` } : undefined;
   },
+  stackexchange: (id) => (/^(?:comment)?[1-9]\d*$/u.test(id) ? { id } : undefined),
   // `5218972.msg53649803` as the forum writes it, or the message id alone.
   bitcointalk: (id) => {
     const [, topic, message] = /^(?:(\d+)\.)?(?:msg)?(\d+)$/u.exec(id) ?? [];
@@ -389,8 +416,8 @@ function bareThread(text: string, on: Platform): ThreadRef {
   if (on === "discourse" && !/^[1-9]\d*$/u.test(text)) {
     throw new InvalidReferenceError("A Discourse thread needs a numeric topic id");
   }
-  if (on === "telegram") {
-    throw new InvalidReferenceError(`${JSON.stringify(text)} isn't a thread id on telegram`);
+  if (on === "telegram" || (on === "stackexchange" && text.startsWith("comment"))) {
+    throw new InvalidReferenceError(`${JSON.stringify(text)} isn't a thread id on ${on}`);
   }
   if (on !== "bitcointalk") return { platform: on, id: barePost(text, on).id };
   // A topic id may carry the page offset the forum appends, `5218972.40`.
@@ -462,6 +489,6 @@ function bareAccount(text: string, on: Platform): AccountRef {
   if (on === "telegram") return checkedAccount({ platform: on, handle: text.replace(/^@/u, "") });
   const name = text.replace(/^(?:@|\/?u\/)/u, "");
   // A Bitcointalk profile is `u=<number>`; a name there is only good for the archive.
-  const numbered = on === "bitcointalk" && DIGITS.test(name);
+  const numbered = (on === "bitcointalk" || on === "stackexchange") && DIGITS.test(name);
   return checkedAccount(numbered ? { platform: on, id: name } : { platform: on, handle: name });
 }

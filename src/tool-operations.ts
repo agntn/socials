@@ -10,13 +10,14 @@ import { sanitizeLine, sanitizeText } from "@agntn/tools";
 import { SocialsError } from "./core/errors.ts";
 import { getAccount, getAccountPosts, getPost, getThread, searchPosts } from "./core/operations.ts";
 import { isPlatform } from "./core/refs.ts";
-import { environmentKey, listProviders } from "./core/registry.ts";
+import { isReady, listProviders } from "./core/registry.ts";
 import type {
   Account,
   AccountPostsOptions,
   Platform,
   Post,
   PostPage,
+  Quota,
   SearchQuery,
   Thread,
 } from "./core/types.ts";
@@ -129,6 +130,16 @@ function count(value: number | undefined, unit: string): string | undefined {
 }
 
 /**
+ * Says how much of the source's allowance is left, so a caller can stop before it runs out.
+ *
+ * @param quota - The allowance, when the source reports one.
+ * @returns {string | undefined} `280 of 300 requests left`, or nothing.
+ */
+function allowance(quota: Readonly<Quota> | undefined): string | undefined {
+  return quota && `${quota.remaining} of ${quota.max} requests left`;
+}
+
+/**
  * Shows a display name beside a handle, when it adds something.
  *
  * @param name - The display name.
@@ -185,6 +196,7 @@ function header(post: Post): string[] {
       count(post.likes, "likes"),
       count(post.quotes, "quotes"),
       count(post.views, "views"),
+      allowance(post.quota),
     ]),
   ];
 }
@@ -219,7 +231,8 @@ function describePage(page: PostPage, more: string): string {
   const tail = page.nextCursor
     ? `Next: ${more} with cursor ${JSON.stringify(sanitizeLine(page.nextCursor))}`
     : "End of list.";
-  return [`${page.posts.length}${total} posts`, ...blocks, tail].join(RULE);
+  const head = line([`${page.posts.length}${total} posts`, allowance(page.quota)]);
+  return [head, ...blocks, tail].join(RULE);
 }
 
 /**
@@ -296,6 +309,7 @@ export async function accountGet(
       count(result.posts, "posts"),
       fact("reputation", result.reputation),
       result.verified ? "verified" : undefined,
+      allowance(result.quota),
     ]),
   ].filter((entry) => entry !== "");
   const about = result.description
@@ -370,7 +384,8 @@ export interface ProviderListing {
   url: string;
   /** Environment variable for the key, when the source needs one. */
   envKey?: string;
-  /** Whether a call can reach it now: no key needed, or the key is set. */
+  keyOptional?: boolean;
+  /** Whether a call can reach it now: no key needed, an optional one, or the key is set. */
   ready: boolean;
   explicitOnly?: boolean;
 }
@@ -379,10 +394,11 @@ export interface ProviderListing {
  * Says what a provider needs before a call can reach it.
  *
  * @param provider - The listing entry.
- * @returns {string} `no key`, or the variable and whether it is set.
+ * @returns {string} `no key`, or the variable and whether it is set or optional.
  */
 function keyState(provider: Readonly<ProviderListing>): string {
   if (provider.envKey === undefined) return "no key";
+  if (provider.keyOptional) return `no key needed, ${provider.envKey} raises the quota`;
   return `key ${provider.envKey} ${provider.ready ? "set" : "missing"}`;
 }
 
@@ -405,7 +421,8 @@ export function providersList(
       url: meta.defaultURL,
       ...(meta.explicitOnly ? { explicitOnly: true } : {}),
       ...(meta.envKey === undefined ? {} : { envKey: meta.envKey }),
-      ready: meta.envKey === undefined || environmentKey(meta.envKey) !== undefined,
+      ...(meta.keyOptional ? { keyOptional: true } : {}),
+      ready: isReady(meta),
     }));
   const lines = result.map((provider) =>
     line([

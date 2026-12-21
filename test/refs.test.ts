@@ -41,6 +41,57 @@ describe("Discourse references", () => {
   });
 });
 
+describe("Stack Exchange references", () => {
+  const host = "bitcoin.stackexchange.com";
+  const site = { platform: "stackexchange", host } as const;
+
+  it.each([
+    ["/questions/1", { id: "1", threadId: "1" }],
+    ["/questions/1/some-title", { id: "1", threadId: "1" }],
+    ["/questions/1/some-title/4#4", { id: "4", threadId: "1" }],
+    ["/questions/1/some-title#4", { id: "4", threadId: "1" }],
+    ["/questions/1/some-title#comment17_1", { id: "comment17", threadId: "1" }],
+    ["/q/1/5406", { id: "1", threadId: "1" }],
+    ["/a/4/5406", { id: "4" }],
+    ["/a/4#comment21_4", { id: "comment21" }],
+  ])("reads %s", (path, post) => {
+    expect(parsePostRef(`https://${host}${path}`)).toEqual({ ...site, ...post });
+  });
+
+  it.each([
+    "stackoverflow.com",
+    "meta.stackoverflow.com",
+    "es.meta.stackoverflow.com",
+    "superuser.com",
+    "mathoverflow.net",
+    "stackapps.com",
+    "meta.stackexchange.com",
+    "puzzling.meta.stackexchange.com",
+  ])("knows %s", (name) => {
+    expect(parseThreadRef(`https://${name}/q/1`)).toEqual({
+      platform: "stackexchange",
+      host: name,
+      id: "1",
+    });
+  });
+
+  it.each(["stackexchange.com", "chat.stackexchange.com", "notstackoverflow.com"])(
+    "leaves %s alone",
+    (name) => {
+      expect(() => parsePostRef(`https://${name}/questions/1`)).toThrow(InvalidReferenceError);
+    },
+  );
+
+  it("takes accounts by number and keeps comments out of thread ids", () => {
+    expect(parseAccountRef(`https://${host}/users/5406/murch`)).toEqual({ ...site, id: "5406" });
+    expect(parsePostRef({ ...site, id: "comment21" })).toEqual({ ...site, id: "comment21" });
+    expect(() => parseThreadRef("comment21", "stackexchange")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef(`https://${host}/questions/tagged/mining`)).toThrow(
+      InvalidReferenceError,
+    );
+  });
+});
+
 describe("parsePostRef", () => {
   it.each([
     ["https://x.com/jack/status/20", { platform: "x", id: "20", threadId: "20" }],

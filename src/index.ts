@@ -38,6 +38,7 @@ export type {
   ProviderCapabilities,
   ProviderCapability,
   ProviderConfig,
+  Quota,
   RequestOptions,
   SearchQuery,
   Thread,

@@ -65,6 +65,8 @@ export interface ProviderMeta {
   readonly defaultURL: string;
   /** Environment variable holding the key. Absent for a source that needs none. */
   readonly envKey?: string;
+  /** The source answers without the key too, just less often. */
+  readonly keyOptional?: boolean;
   /** Never send a request here unless the caller names this source. */
   readonly explicitOnly?: boolean;
 }

@@ -11,7 +11,7 @@ import {
   type ProviderAttempt,
 } from "./errors.ts";
 import type { Provider } from "./provider.ts";
-import { create, describeProvider, environmentKey, listProviders, providers } from "./registry.ts";
+import { create, describeProvider, isReady, listProviders, providers } from "./registry.ts";
 import type { Platform, ProviderCapability, ProviderConfig } from "./types.ts";
 
 /** What a call needs from a provider. */
@@ -45,7 +45,7 @@ export function candidates(route: Route): string[] {
   }
   return listProviders()
     .filter((meta) => !meta.explicitOnly && serves(meta))
-    .filter((meta) => meta.envKey === undefined || environmentKey(meta.envKey) !== undefined)
+    .filter(isReady)
     .map((meta) => meta.key);
 }
 

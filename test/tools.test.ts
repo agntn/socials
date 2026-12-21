@@ -253,12 +253,24 @@ describe("the socials tools", () => {
     await text(postSearchTool, args);
     expect(seen.map(({ url }) => new URL(url).hostname)).toEqual([host]);
     await expect(text(postSearchTool, { ...args, host: "example.org" })).rejects.toThrow(
-      ToolInputError,
+      /Choose a Discourse forum/u,
     );
     await expect(text(postSearchTool, { ...args, platform: "reddit" })).rejects.toThrow(
       /Discourse/u,
     );
     expect(seen).toHaveLength(1);
+  });
+
+  it("shows the Stack Exchange quota and names the site in the search", async () => {
+    const seen = serve({ "/search/advanced?": "stackexchange/search.json" });
+    const answer = await text(postSearchTool, {
+      query: "taproot script path",
+      platform: "stackexchange",
+      host: "bitcoin.stackexchange.com",
+    });
+    expect(seen).toHaveLength(1);
+    expect(answer).toMatch(/^2 posts · \d+ of 300 requests left\n/u);
+    expect(answer).toContain('provider stackexchange, with cursor "2/30"');
   });
 
   it("passes the Bitcointalk search window to the archive", async () => {

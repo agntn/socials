@@ -101,4 +101,13 @@ export const builtins: readonly ProviderEntry[] = [
     defaultURL: "https://forum.zcashcommunity.com",
     load: () => import("./discourse.ts").then((module) => module.Discourse),
   },
+  {
+    key: "stackexchange",
+    platforms: ["stackexchange"],
+    capabilities: ["post", "thread", "account", "accountPosts", "search"],
+    defaultURL: "https://api.stackexchange.com/2.3",
+    envKey: "STACKEXCHANGE_API_KEY",
+    keyOptional: true,
+    load: () => import("./stackexchange.ts").then((module) => module.StackExchange),
+  },
 ];

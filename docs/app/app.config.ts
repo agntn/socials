@@ -7,7 +7,7 @@ export default defineAppConfig({
   seo: {
     title: "@agntn/socials",
     description:
-      "Read posts from X, Reddit, Bitcointalk, Discourse, Stacker News, Hacker News and Telegram. One shape and no API key.",
+      "Read posts from X, Reddit, Bitcointalk, Discourse, Stack Exchange, Stacker News, Hacker News and Telegram. One shape and no API key.",
     schema: {
       type: "SoftwareApplication",
       applicationCategory: "DeveloperApplication",

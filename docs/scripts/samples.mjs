@@ -27,6 +27,7 @@ export const SAMPLES = [
     platform: "discourse",
     input: "https://forum.arbitrum.foundation/t/atm-council-updates/29627/1",
   },
+  { platform: "stackexchange", input: "https://bitcoin.stackexchange.com/questions/1" },
 ];
 
 const EXTENSIONS = { "application/json": "json", "application/atom+xml": "xml", "text/html": "html" };

@@ -151,6 +151,35 @@
         "likes": 0
       },
       "text": "@Entropy (Entropy Advisors) id 15627 · 2025-07-16T08:57:18.305Z · discourse via discourse\nhttps://forum.arbitrum.foundation/t/atm-council-updates/29627/1\nid 72557 · thread 29627 · edited 2025-11-05T16:48:36.496Z · 0 replies · 0 likes\nTitle: ATM Council Updates\n\nThis forum thread will be utilized by the Arbitrum Treasury Management (ATM) Council to post regular updates.\n\nFor a short overview of the ATM Council and helpful resources related to the initiative, please refer to the Arbitrum Treasury Management (ATM) Council Details forum post (https://forum.arbitrum.foundation/t/arbitrum-treasury-management-atm-council-details/29626)."
+    },
+    {
+      "platform": "stackexchange",
+      "input": "https://bitcoin.stackexchange.com/questions/1",
+      "post": {
+        "platform": "stackexchange",
+        "provider": "stackexchange",
+        "id": "1",
+        "url": "https://bitcoin.stackexchange.com/questions/1/what-open-source-miner-applications-are-there",
+        "author": {
+          "handle": "ilhan",
+          "id": "12",
+          "url": "https://bitcoin.stackexchange.com/users/12/ilhan"
+        },
+        "text": "What open source miner applications are there? Especially to see how the mining process works.",
+        "title": "What open source miner applications are there?",
+        "createdAt": "2011-08-30T21:12:34.000Z",
+        "editedAt": "2016-01-21T15:10:59.000Z",
+        "threadId": "1",
+        "community": "bitcoin.stackexchange.com",
+        "replies": 10,
+        "likes": 29,
+        "views": 41265,
+        "quota": {
+          "max": 300,
+          "remaining": 277
+        }
+      },
+      "text": "@ilhan id 12 · 2011-08-30T21:12:34.000Z · stackexchange via stackexchange\nhttps://bitcoin.stackexchange.com/questions/1/what-open-source-miner-applications-are-there\nid 1 · in bitcoin.stackexchange.com · edited 2016-01-21T15:10:59.000Z · 10 replies · 29 likes · 41265 views · 277 of 300 requests left\nTitle: What open source miner applications are there?\n\nWhat open source miner applications are there? Especially to see how the mining process works."
     }
   ]
 }
