@@ -46,6 +46,7 @@ describe("the registry", () => {
       "stackernews",
       "hackernews",
       "hnalgolia",
+      "telegram",
     ]);
   });
 
@@ -63,12 +64,15 @@ describe("the registry", () => {
     },
   );
 
-  it("covers every platform with a way to read a post, a thread and an account", () => {
+  it("covers every platform with posts and timelines, and discussions outside Telegram", () => {
     for (const platform of platforms) {
       for (const capability of ["post", "thread", "account", "accountPosts"] as const) {
-        expect(candidates({ platform, capability }), `${capability} on ${platform}`).not.toEqual(
-          [],
-        );
+        const supported =
+          platform !== "telegram" || capability === "post" || capability === "accountPosts";
+        expect(
+          candidates({ platform, capability }).length > 0,
+          `${capability} on ${platform}`,
+        ).toBe(supported);
       }
     }
   });

@@ -36,6 +36,12 @@
       "status": 200,
       "type": "application/json",
       "file": "05-hacker-news.firebaseio.com.json"
+    },
+    {
+      "url": "https://t.me/telegram/83?embed=1&mode=tme",
+      "status": 200,
+      "type": "text/html",
+      "file": "../telegram/post.html"
     }
   ]
 }

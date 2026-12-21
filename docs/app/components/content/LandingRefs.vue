@@ -9,7 +9,7 @@ const emit = defineEmits<{ pause: [paused: boolean] }>();
 const platform = computed(() => platformView(props.sample.platform));
 /** Parsed in this tab, by the same functions `getPost` and `getThread` call first. */
 const post = computed(() => parsePostRef(props.sample.input));
-const thread = computed(() => parseThreadRef(props.sample.input));
+const thread = computed(() => props.sample.platform === "telegram" ? undefined : parseThreadRef(props.sample.input));
 </script>
 
 <template>
@@ -62,7 +62,7 @@ const thread = computed(() => parseThreadRef(props.sample.input));
       </div>
       <div>
         <dt>thread id</dt>
-        <dd>{{ thread.id }}</dd>
+        <dd>{{ thread?.id ?? "post only" }}</dd>
       </div>
     </dl>
 

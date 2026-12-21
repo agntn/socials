@@ -157,7 +157,7 @@ describe("socials CLI", () => {
       code: 1,
       stdout: "",
       stderr:
-        '"pg" isn\'t a profile URL on a known platform. Pass a full URL, or the id with `platform` (x, reddit, bitcointalk, stackernews, hackernews).\n',
+        '"pg" isn\'t a profile URL on a known platform. Pass a full URL, or the id with `platform` (x, reddit, bitcointalk, stackernews, hackernews, telegram).\n',
     });
   });
 

@@ -34,6 +34,8 @@ const HOSTS: Readonly<Record<string, Platform>> = {
   "bitcointalk.org": "bitcointalk",
   "stacker.news": "stackernews",
   "news.ycombinator.com": "hackernews",
+  "t.me": "telegram",
+  "telegram.me": "telegram",
 };
 
 /** First path segments that are pages of the site, not accounts. */
@@ -55,6 +57,36 @@ const RESERVED: readonly string[] = [
   "stackers",
 ];
 
+/** Five is the minimum for a basic username. Collectible ones can have four. */
+const TELEGRAM_USERNAME = /^[A-Za-z][A-Za-z0-9_]{2,30}[A-Za-z0-9]$/u;
+const TELEGRAM_MESSAGE = /^[1-9]\d{0,9}$/u;
+
+/** t.me paths for pages and private invites; none of them is a public channel. */
+const TELEGRAM_ROUTES: readonly string[] = [
+  "addemoji",
+  "addlist",
+  "addproxy",
+  "addstickers",
+  "addtheme",
+  "bg",
+  "boost",
+  "c",
+  "confirmphone",
+  "contact",
+  "giftcode",
+  "invoice",
+  "iv",
+  "joinchat",
+  "login",
+  "proxy",
+  "s",
+  "setlanguage",
+  "share",
+  "socks",
+  "web",
+  "z",
+];
+
 /** What a handle may look like, so one can go into a URL path without a second look. */
 const HANDLE: Readonly<Record<Platform, RegExp>> = {
   x: /^\w{1,15}$/u,
@@ -63,6 +95,7 @@ const HANDLE: Readonly<Record<Platform, RegExp>> = {
   bitcointalk: /^[^\s/?#][^/?#\n]{0,63}$/u,
   stackernews: /^\w{1,32}$/u,
   hackernews: /^[\w-]{1,32}$/u,
+  telegram: TELEGRAM_USERNAME,
 };
 
 const DIGITS = /^\d+$/u;
@@ -76,6 +109,14 @@ const REDDIT_ID = /^[a-z\d]+$/u;
  */
 export function isPlatform(value: unknown): value is Platform {
   return typeof value === "string" && (platforms as readonly string[]).includes(value);
+}
+
+function isTelegramChannel(value: string): boolean {
+  return (
+    TELEGRAM_USERNAME.test(value) &&
+    !value.includes("__") &&
+    !TELEGRAM_ROUTES.includes(value.toLowerCase())
+  );
 }
 
 /**
@@ -151,6 +192,15 @@ const LOCATORS: Readonly<Record<Platform, (url: URL, segments: readonly string[]
     if (segments[0] === "user" && id) return { account: { handle: id } };
     return (segments[0] === "item" ? item(id) : undefined) ?? {};
   },
+  telegram: (_, segments) => {
+    const path = segments[0] === "s" ? segments.slice(1) : segments;
+    const [handle = "", id = ""] = path;
+    if (!isTelegramChannel(handle)) return {};
+    if (path.length === 1) return { account: { handle } };
+    return path.length === 2 && TELEGRAM_MESSAGE.test(id)
+      ? { post: { id: `${handle}/${id}` } }
+      : {};
+  },
 };
 
 /**
@@ -209,7 +259,40 @@ const BARE_POST: Readonly<
     if (!message) return undefined;
     return topic ? { id: message, threadId: topic } : { id: message };
   },
+  telegram: (id) => {
+    telegramPost(id);
+    return { id };
+  },
 };
+
+/**
+ * Checks a public Telegram channel username.
+ *
+ * @param value - Channel username, without `@` or a URL.
+ * @returns {string} The same username.
+ * @throws {InvalidReferenceError} When it isn't a public channel username.
+ */
+export function telegramChannel(value: string): string {
+  if (!isTelegramChannel(value)) {
+    throw new InvalidReferenceError(`${JSON.stringify(value)} isn't a public Telegram channel`);
+  }
+  return value;
+}
+
+/**
+ * Splits a Telegram post id into its channel and message number.
+ *
+ * @param value - `channel/message`, as a post reference stores it.
+ * @returns {{ channel: string; id: string }} The channel and numeric message id.
+ * @throws {InvalidReferenceError} When it isn't a public channel post.
+ */
+export function telegramPost(value: string): { channel: string; id: string } {
+  const [channel = "", id = "", ...rest] = value.split("/");
+  if (rest.length || !isTelegramChannel(channel) || !TELEGRAM_MESSAGE.test(id)) {
+    throw new InvalidReferenceError(`${JSON.stringify(value)} isn't a post id on telegram`);
+  }
+  return { channel, id };
+}
 
 /**
  * Shapes a bare post id the way the platform writes it.
@@ -263,6 +346,9 @@ export function parseThreadRef(
   const located = fromUrl(text);
   if (located?.thread) return { platform: located.platform, id: located.thread };
   const on = bareInput(text, { kind: "thread", found: located?.platform, platform });
+  if (on === "telegram") {
+    throw new InvalidReferenceError(`${JSON.stringify(text)} isn't a thread id on telegram`);
+  }
   if (on !== "bitcointalk") return { platform: on, id: barePost(text, on).id };
   // A topic id may carry the page offset the forum appends, `5218972.40`.
   const topic = /^(\d+)(?:\.\d+)?$/u.exec(text)?.[1];
@@ -281,6 +367,12 @@ function checkedAccount(ref: Readonly<AccountRef>): AccountRef {
   const { handle, id, platform } = ref;
   if (handle === undefined && id === undefined) {
     throw new InvalidReferenceError("An account reference needs a handle or an id");
+  }
+  if (platform === "telegram") {
+    if (handle === undefined) {
+      throw new InvalidReferenceError("A Telegram account reference needs a channel handle");
+    }
+    telegramChannel(handle);
   }
   if (handle !== undefined && !HANDLE[platform].test(handle)) {
     throw new InvalidReferenceError(
@@ -310,9 +402,14 @@ export function parseAccountRef(
   const located = fromUrl(text);
   if (located?.account) return checkedAccount({ platform: located.platform, ...located.account });
   const on = bareInput(text, { kind: "account", found: located?.platform, platform });
+  return bareAccount(text, on);
+}
+
+function bareAccount(text: string, on: Platform): AccountRef {
   if (on === "x" && /^id:\d+$/u.test(text)) {
     return checkedAccount({ platform: on, id: text.slice(3) });
   }
+  if (on === "telegram") return checkedAccount({ platform: on, handle: text.replace(/^@/u, "") });
   const name = text.replace(/^(?:@|\/?u\/)/u, "");
   // A Bitcointalk profile is `u=<number>`; a name there is only good for the archive.
   const numbered = on === "bitcointalk" && DIGITS.test(name);

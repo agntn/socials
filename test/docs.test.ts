@@ -23,6 +23,7 @@ describe("the landing samples", () => {
       ["bitcointalk", "bitcointalk"],
       ["stackernews", "stackernews"],
       ["hackernews", "hackernews"],
+      ["telegram", "telegram"],
     ]);
   });
 

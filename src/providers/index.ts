@@ -80,4 +80,11 @@ export const builtins: readonly ProviderEntry[] = [
     defaultURL: "https://hn.algolia.com",
     load: () => import("./hnalgolia.ts").then((module) => module.HnAlgolia),
   },
+  {
+    key: "telegram",
+    platforms: ["telegram"],
+    capabilities: ["post", "accountPosts"],
+    defaultURL: "https://t.me",
+    load: () => import("./telegram.ts").then((module) => module.Telegram),
+  },
 ];

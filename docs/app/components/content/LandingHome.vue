@@ -12,7 +12,7 @@ const { samples, sample, index, paused, step } = useLandingSamples();
       link="Links and ids"
       :checks="[
         'A fxtwitter.com or old.reddit.com link is still that post',
-        'A post link also stands for its thread',
+        'A post link opens its thread too, except on Telegram',
         'A bare id works too, once you say which platform',
       ]"
     >

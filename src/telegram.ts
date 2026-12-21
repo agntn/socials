@@ -1,5 +1,3 @@
-import { createReadStream } from "node:fs";
-import { buffer } from "node:stream/consumers";
 import { SocialsError } from "./core/errors.ts";
 
 export interface TelegramSelection {
@@ -90,6 +88,9 @@ function chats(data: unknown): readonly unknown[] {
 }
 
 async function readChat({ file, chatId, chatType }: TelegramSelection): Promise<Row> {
+  /** The docs import the registry in a browser, where Node streams don't exist. */
+  const { createReadStream } = await import("node:fs");
+  const { buffer } = await import("node:stream/consumers");
   const limit = 32 * 1024 * 1024;
   /** The inclusive end leaves one byte to detect overflow. */
   const json = await buffer(createReadStream(file, { end: limit })).catch(() => {

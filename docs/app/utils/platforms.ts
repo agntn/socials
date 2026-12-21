@@ -37,6 +37,11 @@ const VIEWS: Readonly<Record<Platform, Omit<PlatformView, "key" | "to">>> = {
     icon: "i-simple-icons-ycombinator",
     note: "The official API for single items, the Algolia index for whole trees.",
   },
+  telegram: {
+    name: "Telegram",
+    icon: "i-simple-icons-telegram",
+    note: "A post can have a widget even when the channel keeps its history to itself.",
+  },
 };
 
 /**
@@ -49,6 +54,7 @@ const PAGES: Readonly<Record<Platform, string>> = {
   bitcointalk: "/providers/bitcointalk",
   stackernews: "/providers/stackernews",
   hackernews: "/providers/hackernews",
+  telegram: "/providers/telegram",
 };
 
 /** Every platform the library knows, in its order, with how the site shows it. */
