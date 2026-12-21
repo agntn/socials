@@ -14,8 +14,9 @@ interface Row {
   readonly host: string;
   readonly operations: string;
   readonly served: number;
-  /** Place in the fallback order of its platform, from 1. */
+  /** Place in the automatic fallback order of its platform, from 1; 0 when explicit only. */
   readonly place: number;
+  readonly explicitOnly: boolean;
 }
 
 const rows = PROVIDERS.filter((provider) => props.platform === undefined || provider.platform.key === props.platform).map<Row>(
@@ -27,10 +28,12 @@ const rows = PROVIDERS.filter((provider) => props.platform === undefined || prov
     host: provider.host,
     operations: provider.operations.map((operation) => OPERATION_LABELS[operation]).join(" · "),
     served: provider.operations.length,
-    place:
-      PROVIDERS.filter((other) => other.platform.key === provider.platform.key).findIndex(
-        (other) => other.key === provider.key,
-      ) + 1,
+    explicitOnly: provider.explicitOnly,
+    place: provider.explicitOnly
+      ? 0
+      : PROVIDERS.filter(
+          (other) => other.platform.key === provider.platform.key && !other.explicitOnly,
+        ).findIndex((other) => other.key === provider.key) + 1,
   }),
 );
 
@@ -53,7 +56,7 @@ const columns: TableColumn<Row>[] = [
 
 const order = computed(() => {
   const [first] = sorting.value;
-  if (first === undefined) return "fallback order";
+  if (first === undefined) return "registration order";
   const label = columns.find((column) => "accessorKey" in column && column.accessorKey === first.id)?.header;
   return `by ${String(label).toLowerCase()} ${first.desc ? "descending" : "ascending"}`;
 });
@@ -77,7 +80,10 @@ const order = computed(() => {
         <NuxtLink :to="row.original.to" :class="[ROSTER_CLASS.name, 'max-w-full items-baseline']">
           <UIcon :name="row.original.icon" class="relative top-0.5 size-3.5 flex-none" aria-hidden="true" />
           <span class="truncate">{{ row.original.key }}</span>
-          <span :class="[ROSTER_CLASS.id, 'flex-none']">#{{ row.original.place }}</span>
+          <UTooltip v-if="row.original.explicitOnly" text="runs only when named">
+            <span :class="[ROSTER_CLASS.id, 'flex-none']">explicit</span>
+          </UTooltip>
+          <span v-else :class="[ROSTER_CLASS.id, 'flex-none']">#{{ row.original.place }}</span>
         </NuxtLink>
       </template>
       <template #platform-cell="{ row }">

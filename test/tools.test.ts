@@ -5,6 +5,7 @@ import {
   accountPostsTool,
   postGetTool,
   postSearchTool,
+  providersTool,
   socialsTools,
   threadGetTool,
 } from "../src/tools.ts";
@@ -30,6 +31,38 @@ describe("the socials tools", () => {
     expect(schema.enum).toEqual(
       platforms.filter((key) => sources.some((source) => source.platforms.includes(key))),
     );
+  });
+
+  it("distinguishes an optional source from an automatic fallback", async () => {
+    const listing = await text(providersTool, { platform: "telegram" });
+    expect(listing).toMatch(/^ica .*by name only/mu);
+    expect(listing).not.toMatch(/^telegram .*by name only/mu);
+  });
+
+  it("names the source for the next page even when this one has only a service notice", async () => {
+    serve({
+      "/json/telegram?limit=1&page=1": {
+        status: 200,
+        body: '{"count":2,"messages":[{"_":"messageService","id":84,"date":1512750583}]}',
+      },
+    });
+    const output = await text(accountPostsTool, {
+      account: "https://t.me/telegram",
+      provider: "ica",
+      limit: 1,
+    });
+    expect(output).toContain("Next: the same account, provider ica, with cursor");
+  });
+
+  it("shows a media URL alongside the Telegram caption", async () => {
+    serve({ "/json/telegram?limit=2&page=1": "telegram/rss-page-1.json" });
+    const output = await text(accountPostsTool, {
+      account: "https://t.me/telegram",
+      provider: "ica",
+      limit: 2,
+    });
+    expect(output).toContain("Signed Gifts.");
+    expect(output).toContain("Media: video https://tg.i-c-a.su/media/telegram/459");
   });
 
   it("reads a public Telegram widget without an export", async () => {

@@ -44,7 +44,7 @@ export function candidates(route: Route): string[] {
     return [route.provider];
   }
   return listProviders()
-    .filter((meta) => serves(meta))
+    .filter((meta) => !meta.explicitOnly && serves(meta))
     .filter((meta) => meta.envKey === undefined || environmentKey(meta.envKey) !== undefined)
     .map((meta) => meta.key);
 }

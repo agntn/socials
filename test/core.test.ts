@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe("the registry", () => {
-  it("lists the built-ins in fallback order", () => {
+  it("lists the built-ins in registration order", () => {
     expect(providers()).toEqual([
       "fxtwitter",
       "vxtwitter",
@@ -47,6 +47,7 @@ describe("the registry", () => {
       "hackernews",
       "hnalgolia",
       "telegram",
+      "ica",
     ]);
   });
 

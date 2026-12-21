@@ -26,7 +26,7 @@ const bands = PLATFORMS.map((platform) => ({
         <p class="registry-lead">
           A provider here is one real source, not a category. The platform's own API where it has
           one, a public proxy where it doesn't, an archive for the day both are down. The first in
-          each row is the one a call tries first.
+          each row is the one a call tries first. Muted sources sit this one out unless you name them.
         </p>
       </div>
 
@@ -40,8 +40,15 @@ const bands = PLATFORMS.map((platform) => ({
         </p>
         <ul class="registry-cells">
           <li v-for="(provider, place) in band.providers" :key="provider.key">
-            <UTooltip :text="provider.operations.map((operation) => OPERATION_LABELS[operation]).join(' · ')">
-              <NuxtLink :to="band.platform.to" class="registry-cell" :data-first="place === 0 ? '' : undefined">
+            <UTooltip
+              :text="`${provider.operations.map((operation) => OPERATION_LABELS[operation]).join(' · ')}${provider.explicitOnly ? ' · explicit only' : ''}`"
+            >
+              <NuxtLink
+                :to="band.platform.to"
+                class="registry-cell"
+                :data-first="place === 0 && !provider.explicitOnly ? '' : undefined"
+                :data-explicit="provider.explicitOnly ? '' : undefined"
+              >
                 <UIcon :name="band.platform.icon" class="registry-glyph" aria-hidden="true" />
                 <span class="registry-name">{{ provider.key }}</span>
                 <span class="registry-host">{{ provider.host }}</span>
@@ -54,7 +61,7 @@ const bands = PLATFORMS.map((platform) => ({
     </div>
 
     <footer class="console-footer console-footer-plain">
-      <span>Read from the registry, in fallback order</span>
+      <span>Read from the registry</span>
       <NuxtLink to="/providers" class="registry-link"><span aria-hidden="true">→ </span>every provider</NuxtLink>
     </footer>
   </div>
@@ -145,6 +152,9 @@ const bands = PLATFORMS.map((platform) => ({
 .registry-cell[data-first] .registry-node {
   background: var(--console-accent);
   box-shadow: none;
+}
+.registry-cell[data-explicit] .registry-name {
+  color: var(--ui-text-muted);
 }
 .registry-cell:hover {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--console-accent) 55%, transparent);
