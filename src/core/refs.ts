@@ -240,9 +240,8 @@ function fromUrl(input: string): Located | undefined {
   if (!/^https?:\/\//iu.test(input) || !URL.canParse(input)) return undefined;
   const url = new URL(input);
   const host = url.hostname.toLowerCase().replace(/^(?:www|old|new|mobile|m|api)\./u, "");
-  const platform = discourseHosts.some((known) => known === url.hostname)
-    ? "discourse"
-    : HOSTS[host];
+  const platform = discourseHosts.some((known) => known === host) ? "discourse" : HOSTS[host];
+  if (platform === "discourse") url.hostname = host;
   if (!platform) return undefined;
   return { platform, ...LOCATORS[platform](url, url.pathname.split("/").filter(Boolean)) };
 }

@@ -23,6 +23,16 @@ describe("Discourse references", () => {
     });
   });
 
+  it.each(["www", "mobile", "old", "new", "m", "api"])(
+    "normalizes the %s prefix before routing",
+    (prefix) => {
+      const base = `https://${prefix}.${host}`;
+      expect(parsePostRef(`${base}/posts/28`)).toEqual({ ...forum, id: "28" });
+      expect(parseThreadRef(`${base}/t/7`)).toEqual({ ...forum, id: "7" });
+      expect(parseAccountRef(`${base}/u/alice`)).toEqual({ ...forum, handle: "alice" });
+    },
+  );
+
   it("rejects unknown forums, malformed topic numbers and path separators in handles", () => {
     expect(() => parseThreadRef("https://example.org/t/test/7")).toThrow(InvalidReferenceError);
     expect(() => parseThreadRef("7/28", "discourse")).toThrow(InvalidReferenceError);

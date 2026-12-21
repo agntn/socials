@@ -368,6 +368,16 @@ describe("discourse", () => {
     expect(page).not.toHaveProperty("nextCursor");
   });
 
+  it("keeps a search hit's reply target only when the forum supplies one", async () => {
+    const posts = [
+      { id: 33, topic_id: 7, post_number: 4, reply_to_post_number: 2 },
+      { id: 34, topic_id: 7, post_number: 5 },
+    ];
+    serve({ "/search.json": { status: 200, body: JSON.stringify({ posts }) } });
+    const page = await searchPosts("governance", { platform: "discourse" });
+    expect(page.posts.map((post) => post.replyToId)).toEqual(["7/2", undefined]);
+  });
+
   it("stops a search when the response has no more pages", async () => {
     serve({ "search.json?q=Quorint": "discourse/search-rare.json" });
 

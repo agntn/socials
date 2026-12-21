@@ -415,7 +415,6 @@ export class Discourse extends Provider {
     const postNumber = string(action.post_number);
     if (topicId === undefined || postNumber === undefined) return [];
     const id = string(action.post_id) ?? `${topicId}/${postNumber}`;
-    const replyNumber = string(action.reply_to_post_number);
     const title = string(action.title);
     return [
       this.toPost(action, {
@@ -423,7 +422,7 @@ export class Discourse extends Provider {
         keepRaw: job.keepRaw,
         id,
         title: postNumber === "1" ? title : undefined,
-        replyToId: replyNumber === undefined ? undefined : `${topicId}/${replyNumber}`,
+        replyToId: this.replyTo(action, topicId),
         slug: string(action.slug),
         topicId,
         isPreview: when(action.truncated === true, true),
@@ -486,6 +485,7 @@ export class Discourse extends Provider {
         title: when(postNumber === "1", string(topic?.title)),
         slug: string(topic?.slug),
         topicId,
+        replyToId: this.replyTo(post, topicId),
         isPreview: true,
       }),
     ];
