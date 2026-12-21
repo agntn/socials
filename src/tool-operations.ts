@@ -425,11 +425,12 @@ export async function telegramMessages(
 ): Promise<ToolResult<TelegramMessage[]>> {
   const file = process.env["SOCIALS_TELEGRAM_EXPORT"];
   if (!file) throw new SocialsError("Set SOCIALS_TELEGRAM_EXPORT to a Telegram Desktop JSON file");
-  const result = await readTelegramExport({
+  const messages = await readTelegramExport({
     file,
     chatId: args.chatId,
     chatType: given(args.chatType),
     messageIds: args.messageIds.split(","),
   });
+  const result = messages.map((item) => ({ ...item, file: "SOCIALS_TELEGRAM_EXPORT" }));
   return answer(result.map((item) => sanitizeText(JSON.stringify(item))).join("\n"), result);
 }

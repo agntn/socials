@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
@@ -97,6 +97,11 @@ it("requires the chat type when bare peer IDs overlap", async () => {
   ]);
 });
 
+it("rejects oversized exports before attempting to parse them", async () => {
+  truncateSync(file, 32 * 1024 * 1024 + 1);
+  await expect(readTelegramExport({ file, ...args })).rejects.toThrow(/at most 32 MiB/u);
+});
+
 it("keeps JSON parser excerpts out of errors", async () => {
   writeFileSync(file, '{"private": secret}');
   await expect(readTelegramExport({ file, ...args })).rejects.toStrictEqual(
@@ -115,6 +120,8 @@ it("lets the MCP host choose the file, never the caller", async () => {
   expect(response.isError).not.toBe(true);
   expect(JSON.stringify(response.content)).toContain("hello world");
   expect(JSON.stringify(response)).not.toContain("private");
+  expect(JSON.stringify(response)).not.toContain(directory);
+  expect(JSON.stringify(response.content)).toContain("SOCIALS_TELEGRAM_EXPORT");
   const placeholder = await client.callTool({
     ...call,
     arguments: { ...call.arguments, chatType: "" },
@@ -141,4 +148,5 @@ it("selects a comma-separated list through the CLI", () => {
     ],
   });
   expect(result.stdout).not.toContain("private");
+  expect(result.stdout).not.toContain(directory);
 });

@@ -142,7 +142,7 @@ const found = await archive.searchPosts?.({ platform: "bitcointalk", text: "puzz
 
 That's most of it. There is also `getAccount` and `searchPosts`. Every post carries `provider`, so you know who to ask for the next slice. A provider has only the methods it can serve, hence the `?.`. Errors are `SocialsError` subclasses: `NotFoundError`, `RateLimitError`, `InvalidReferenceError` and a few more. You can guess which is which.
 
-For a Telegram Desktop JSON export, pick the chat first. Message 17 has plenty of namesakes in the other chats.
+For a Telegram Desktop JSON export (up to 32 MiB), pick the chat first. Message 17 has plenty of namesakes in the other chats.
 
 ```ts
 import { readTelegramExport } from "@agntn/socials";

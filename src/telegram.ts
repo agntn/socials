@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { buffer } from "node:stream/consumers";
 import { SocialsError } from "./core/errors.ts";
 
 export interface TelegramSelection {
@@ -89,12 +90,15 @@ function chats(data: unknown): readonly unknown[] {
 }
 
 async function readChat({ file, chatId, chatType }: TelegramSelection): Promise<Row> {
-  const json = await readFile(file, "utf8").catch(() => {
+  const limit = 32 * 1024 * 1024;
+  /** The inclusive end leaves one byte to detect overflow. */
+  const json = await buffer(createReadStream(file, { end: limit })).catch(() => {
     throw new SocialsError("Cannot read the Telegram Desktop JSON file");
   });
+  if (json.length > limit) throw new SocialsError("Choose a Telegram export of at most 32 MiB");
   let data: unknown;
   try {
-    data = JSON.parse(json);
+    data = JSON.parse(json.toString("utf8"));
   } catch {
     throw new SocialsError("Invalid JSON in the Telegram Desktop export");
   }
