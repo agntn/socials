@@ -94,6 +94,7 @@ const toolNames = [
   "socials_account_posts",
   "socials_post_search",
   "socials_providers",
+  "socials_telegram_messages",
 ];
 
 function run(...args: readonly string[]) {
@@ -180,7 +181,7 @@ describe("socials CLI", () => {
         arguments: { platform: "stackernews" },
       });
 
-      expect(tools).toHaveLength(6);
+      expect(tools).toHaveLength(toolNames.length);
       expect((answer.content as Array<{ text: string }>)[0]?.text).toMatch(
         /^stackernews · stackernews · /u,
       );

@@ -9,7 +9,9 @@
 
 ## Why?
 
-X wants a paid key for one post. Reddit answers JSON with a 403 and its feeds with a rate limit. Bitcointalk has no API at all, only HTML in Windows-1252 that swears it's ISO-8859-1. Give that to an agent and the session goes into scraping. This library knows which door is open on each platform. When one is shut, it tries the next.
+X wants a paid key for one post. Reddit answers JSON with a 403 and its feeds with a rate limit. Bitcointalk has no API at all, only HTML in Windows-1252 that swears it's ISO-8859-1. Give that to an agent and the session goes into scraping.
+
+This library knows which door is open on each platform. When one is shut, it tries the next. A Telegram Desktop export needs no network at all.
 
 ## ✨ Features
 
@@ -21,7 +23,7 @@ X wants a paid key for one post. Reddit answers JSON with a 403 and its feeds wi
 - ⏪ **Newest first.** Start a 60 page topic from its last page.
 - 🔎 **Search.** One platform per call, and the answer tells you how to get more.
 - 🧼 **Plain text.** Forum HTML is flattened. Terminal escape codes a stranger posted are gone.
-- 🤖 **Agent tools.** The same six operations for Pi, OMP, MCP and the AI SDK.
+- 🤖 **Agent tools.** The same seven operations for Pi, OMP, MCP and the AI SDK.
 
 ## 📦 Install
 
@@ -140,6 +142,18 @@ const found = await archive.searchPosts?.({ platform: "bitcointalk", text: "puzz
 
 That's most of it. There is also `getAccount` and `searchPosts`. Every post carries `provider`, so you know who to ask for the next slice. A provider has only the methods it can serve, hence the `?.`. Errors are `SocialsError` subclasses: `NotFoundError`, `RateLimitError`, `InvalidReferenceError` and a few more. You can guess which is which.
 
+For a Telegram Desktop JSON export (up to 32 MiB), pick the chat first. Message 17 has plenty of namesakes in the other chats.
+
+```ts
+import { readTelegramExport } from "@agntn/socials";
+
+const messages = await readTelegramExport({
+  file: "result.json",
+  chatId: "42",
+  messageIds: ["17", "23"],
+});
+```
+
 See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [errors](./src/core/errors.ts).
 
 ## 🗺️ Providers
@@ -184,7 +198,7 @@ socials mcp
 }
 ```
 
-Pi and OMP register the same read-only tools, and `socials mcp` serves them over stdio. They are `socials_post_get`, `socials_thread_get`, `socials_account_get`, `socials_account_posts`, `socials_post_search` and `socials_providers`. See the [tools](./src/tools.ts).
+Pi and OMP register the same [read-only tools](./src/tools.ts), and `socials mcp` serves them over stdio. Set `SOCIALS_TELEGRAM_EXPORT` only if the host may read messages from that file with `socials_telegram_messages`.
 
 For the AI SDK, install the `ai` peer dependency:
 

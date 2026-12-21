@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe("omp socials extension", () => {
-  it("registers the six tools as read-approval tools", async () => {
+  it("registers all tools for read approval", async () => {
     const host = await registerOmpExtension(socialsExtension);
 
     expect([...host.tools.keys()]).toEqual([
@@ -41,10 +41,11 @@ describe("omp socials extension", () => {
       "socials_account_posts",
       "socials_post_search",
       "socials_providers",
+      "socials_telegram_messages",
     ]);
     expect(host.labels).toEqual(["Socials"]);
     expect([...host.tools.values()].map((tool) => tool.approval)).toEqual(
-      Array.from({ length: 6 }, () => "read"),
+      Array.from({ length: host.tools.size }, () => "read"),
     );
     expect(host.tool("socials_thread_get").parameters).toEqual(wireSchema(threadGetTool));
   });
