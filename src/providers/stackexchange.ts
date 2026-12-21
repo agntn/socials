@@ -60,7 +60,7 @@ const TIMEOUT_MS = 30_000;
 /** A longer pause is the caller's to schedule. */
 const MAX_WAIT_MS = 10_000;
 
-/** When each method may be called again, on any site. Ignoring `backoff` gets a client banned. */
+/** When each method of an endpoint may be called again, on any site. Ignoring `backoff` gets a client banned. */
 const resting = new Map<string, number>();
 
 type RawItem = Readonly<Record<string, unknown>>;
@@ -161,17 +161,21 @@ export class StackExchange extends Provider {
       throw new RateLimitError(this.name, { retryAfter: Math.ceil(wait / 1000) });
     }
     await pause(wait, signal);
+    /** An answer that was still on its way may have asked for more. */
+    await this.rest(method, signal);
   }
 
   private async read(path: string, call: Call): Promise<Answer> {
     const { site, params, options } = call;
-    const method = path.replaceAll(/\d+/gu, "{id}");
+    const method = `${this.baseURL}${path.replaceAll(/\d+/gu, "{id}")}`;
     await this.rest(method, joinSignals(options.signal, this.signal));
     const search = query({ site, filter: FILTERS.plain, ...params, key: this.apiKey });
     const timeout = options.timeout ?? this.timeout ?? TIMEOUT_MS;
     const body = await this.json(`${this.baseURL}${path}${search}`, { ...options, timeout });
     const backoff = number(at(body, "backoff"));
-    if (backoff !== undefined) resting.set(method, Date.now() + backoff * 1000);
+    if (backoff !== undefined) {
+      resting.set(method, Math.max(resting.get(method) ?? 0, Date.now() + backoff * 1000));
+    }
     const items = at(body, "items");
     if (!Array.isArray(items)) {
       throw new ResponseError(`stackexchange answered ${path} without items`, {

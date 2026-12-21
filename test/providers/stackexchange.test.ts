@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   candidates,
   getAccount,
@@ -21,6 +21,10 @@ const question = `${site}/questions/1/what-open-source-miner-applications-are-th
 
 const json = (body: unknown, status = 200) => ({ status, body: JSON.stringify(body) });
 const params = (url = "") => Object.fromEntries(new URL(url).searchParams);
+
+beforeEach(() => {
+  vi.stubEnv("STACKEXCHANGE_API_KEY", "");
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -264,7 +268,6 @@ describe("stackexchange", () => {
   it("works without a key and sends one when it is set", async () => {
     const seen = serve({ "/questions/1?": "stackexchange/question.json" });
 
-    vi.stubEnv("STACKEXCHANGE_API_KEY", "");
     expect(candidates({ platform, capability: "post" })).toEqual(["stackexchange"]);
     await getPost(question);
     vi.stubEnv("STACKEXCHANGE_API_KEY", "example");
@@ -307,5 +310,49 @@ describe("stackexchange", () => {
     configured.abort(new Error("config"));
     await expect(second).rejects.toThrow("config");
     expect(seen).toHaveLength(1);
+  });
+
+  it("keeps the longest pause an answer still on its way asked for", async () => {
+    vi.useFakeTimers();
+    const answers: ((backoff: number) => void)[] = [];
+    vi.stubGlobal("fetch", () => {
+      const { promise, resolve } = Promise.withResolvers<Response>();
+      answers.push((backoff) => {
+        resolve(Response.json({ items: [], backoff }));
+      });
+      return promise;
+    });
+    const read = () => getAccountPosts(`${site}/users/7`);
+    const inFlight = [read(), read(), read()];
+    await vi.advanceTimersByTimeAsync(0);
+
+    answers[0]?.(3);
+    await vi.advanceTimersByTimeAsync(0);
+    const waiting = read();
+    await vi.advanceTimersByTimeAsync(1000);
+    answers[1]?.(6);
+    await vi.advanceTimersByTimeAsync(0);
+    answers[2]?.(1);
+    await Promise.all(inFlight);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(answers).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(answers).toHaveLength(4);
+    answers[3]?.(0);
+    await waiting;
+  });
+
+  it("doesn't make the official API wait for a mirror", async () => {
+    const body = json({ items: [{ question_id: 9 }], backoff: 60 });
+    const seen = serve({ "/search/advanced?": body });
+    const search = { platform, host } as const;
+
+    await searchPosts("x", { ...search, config: { baseURL: "https://mirror.example/2.3" } });
+    await searchPosts("x", search);
+
+    expect(seen.map(({ url }) => new URL(url).hostname)).toEqual([
+      "mirror.example",
+      "api.stackexchange.com",
+    ]);
   });
 });
