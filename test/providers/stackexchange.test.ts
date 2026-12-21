@@ -296,16 +296,16 @@ describe("stackexchange", () => {
     const item = { comment_id: 1, post_id: 1, link: `${question}#comment1_1` };
     const seen = serve({ "/comments/1?": json({ items: [item], backoff: 9 }) });
     const link = `${question}#comment1_1`;
-    const configured = new AbortController();
+    const [caller, configured] = [new AbortController(), new AbortController()];
+    const idle = new AbortController().signal;
 
     await getPost(link);
-    const waiting = getPost(link, {
-      signal: new AbortController().signal,
-      config: { signal: configured.signal },
-    });
-    configured.abort(new Error("enough"));
-
-    await expect(waiting).rejects.toThrow("enough");
+    const first = getPost(link, { signal: caller.signal, config: { signal: idle } });
+    caller.abort(new Error("caller"));
+    await expect(first).rejects.toThrow("caller");
+    const second = getPost(link, { signal: idle, config: { signal: configured.signal } });
+    configured.abort(new Error("config"));
+    await expect(second).rejects.toThrow("config");
     expect(seen).toHaveLength(1);
   });
 });
