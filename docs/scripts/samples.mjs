@@ -76,9 +76,12 @@ export async function buildSamples() {
   const manifest = record ? [] : saved.exchanges;
   const recordedAt = record ? new Date().toISOString().slice(0, 10) : saved.recordedAt;
   const restore = tape(manifest);
+  const environment = { ...process.env };
   try {
     const { postGet } = await import(new URL("src/tool-operations.ts", root).href);
-    const { getPost } = await import(new URL("src/index.ts", root).href);
+    const { getPost, listProviders } = await import(new URL("src/index.ts", root).href);
+    /** A key would miss the tape on replay and end up in the manifest on `--record`. */
+    for (const { envKey } of listProviders()) if (envKey) delete process.env[envKey];
     const samples = [];
     for (const sample of SAMPLES) {
       if (record && sample.platform === "telegram") {
@@ -100,6 +103,7 @@ export async function buildSamples() {
     }
     return { recordedAt, samples };
   } finally {
+    Object.assign(process.env, environment);
     restore();
   }
 }
