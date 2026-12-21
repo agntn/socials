@@ -66,14 +66,17 @@ describe("stackexchange", () => {
     expect(post).not.toHaveProperty("title");
   });
 
-  it("tries answers when a bare number isn't a question", async () => {
+  it("reads an /a/ link with one request and a bare question's id with two", async () => {
     const seen = serve({
-      "/questions/4?": "stackexchange/empty.json",
       "/answers/4?": "stackexchange/answer.json",
+      "/answers/1?": "stackexchange/empty.json",
+      "/questions/1?": "stackexchange/question.json",
     });
 
-    expect((await getPost({ platform, id: "4", host })).id).toBe("4");
-    expect(seen).toHaveLength(2);
+    expect((await getPost(`${site}/a/4`)).id).toBe("4");
+    expect(seen).toHaveLength(1);
+    expect((await getPost({ platform, id: "1", host })).id).toBe("1");
+    expect(seen).toHaveLength(3);
   });
 
   it("keeps a comment apart from the post with the same number", async () => {

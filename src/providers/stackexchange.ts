@@ -131,6 +131,12 @@ function quotaOf(body: unknown): Quota | undefined {
   return max === undefined || remaining === undefined ? undefined : { max, remaining };
 }
 
+/* A link to a question names it as its own thread, though an answer's id redirects there too. */
+function lookups({ id, threadId }: Readonly<PostRef>): readonly string[] {
+  if (threadId === undefined) return ["answers", "questions"];
+  return threadId === id ? ["questions", "answers"] : ["answers"];
+}
+
 /* A deleted account leaves its display name behind, or nothing at all. */
 function authorOf(owner: unknown): PostAuthor {
   return compact({
@@ -229,8 +235,8 @@ export class StackExchange extends Provider {
   }
 
   /**
-   * Fetches a question, an answer or a comment. A bare number may be either of the first two, so
-   * an answer without its question's id costs a second request.
+   * Fetches a question, an answer or a comment. Without a thread id the number is looked up among
+   * answers first, since that's what an `/a/` link leaves out. A miss costs a second request.
    *
    * @param ref - The reference, with its site in `host`.
    * @param options - Deadline, signal and `raw`.
@@ -249,8 +255,7 @@ export class StackExchange extends Provider {
       if (items[0]) return compact({ ...this.toComment(items[0], context), quota });
       throw this.missing(`comment ${comment}`, site);
     }
-    const isAnswer = ref.threadId !== undefined && ref.threadId !== ref.id;
-    for (const kind of isAnswer ? ["answers"] : ["questions", "answers"]) {
+    for (const kind of lookups(ref)) {
       // oxlint-disable-next-line no-await-in-loop -- The second lookup is only for a miss.
       const { items, quota } = await this.read(`/${kind}/${ref.id}`, { site, options });
       if (items[0]) return compact({ ...this.toPost(items[0], context), quota });
