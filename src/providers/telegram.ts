@@ -82,7 +82,7 @@ export class Telegram extends Provider {
     const [, fragment] = html.split(MESSAGE, 2);
     if (!fragment) throw unavailable(ref.id);
     const post = message(fragment, channel, options.raw);
-    if (!post.id.endsWith(`/${id}`)) throw unavailable(ref.id);
+    if (post.id.toLowerCase() !== ref.id.toLowerCase()) throw unavailable(ref.id);
     return post;
   }
 

@@ -59,7 +59,7 @@ if (servesSource(argv)) {
       name: "socials",
       version,
       description:
-        "Posts, threads and accounts from X, Reddit, Bitcointalk, Stacker News, Hacker News and Telegram",
+        "Posts, threads and accounts from X, Reddit, Bitcointalk, Stacker News and Hacker News, plus public Telegram posts",
       tools: socialsTools,
       mcp: true,
       expected: (error) => error instanceof SocialsError,

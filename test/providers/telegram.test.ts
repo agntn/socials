@@ -41,6 +41,8 @@ describe("Telegram public previews", () => {
     serve({ "t.me/": "telegram/post.html" });
     await expect(getPost("telegram/84", { platform: "telegram" })).rejects.toThrow(ResponseError);
     await expect(getPost("https://t.me/another/83")).rejects.toThrow(ResponseError);
+    await expect(getPost("https://t.me/telegram/3")).rejects.toThrow(ResponseError);
+    expect((await getPost("https://t.me/Telegram/83")).id).toBe("telegram/83");
   });
 
   it("distinguishes a missing post from a restricted widget, throttling and transport failure", async () => {
