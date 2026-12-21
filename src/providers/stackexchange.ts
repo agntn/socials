@@ -10,7 +10,7 @@ import {
   RateLimitError,
   ResponseError,
 } from "../core/errors.ts";
-import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
+import { checkAccountKind, checkSearchFilters, joinSignals, Provider } from "../core/provider.ts";
 import { stackExchangeSite } from "../core/stackexchange.ts";
 import {
   at,
@@ -60,7 +60,7 @@ const TIMEOUT_MS = 30_000;
 /** A longer pause is the caller's to schedule. */
 const MAX_WAIT_MS = 10_000;
 
-/** When each method may be called again. The API bans clients that ignore its `backoff`. */
+/** When each method may be called again, on any site. Ignoring `backoff` gets a client banned. */
 const resting = new Map<string, number>();
 
 type RawItem = Readonly<Record<string, unknown>>;
@@ -159,8 +159,8 @@ export class StackExchange extends Provider {
 
   private async read(path: string, call: Call): Promise<Answer> {
     const { site, params, options } = call;
-    const method = `${site}${path.replaceAll(/\d+/gu, "{id}")}`;
-    await this.rest(method, options.signal ?? this.signal);
+    const method = path.replaceAll(/\d+/gu, "{id}");
+    await this.rest(method, joinSignals(options.signal, this.signal));
     const search = query({ site, filter: FILTERS.plain, ...params, key: this.apiKey });
     const timeout = options.timeout ?? this.timeout ?? TIMEOUT_MS;
     const body = await this.json(`${this.baseURL}${path}${search}`, { ...options, timeout });

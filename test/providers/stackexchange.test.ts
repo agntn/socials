@@ -247,25 +247,6 @@ describe("stackexchange", () => {
     await expect(getPost(question)).rejects.toThrow(ResponseError);
   });
 
-  it("waits out a short backoff and hands a long one to the caller", async () => {
-    vi.useFakeTimers();
-    const user = (backoff: number) => json({ items: [{ user_id: 1, display_name: "a" }], backoff });
-    const seen = serve({ "/users/1?": [user(5), user(60)] });
-    const link = "https://cooking.stackexchange.com/users/1";
-
-    await getAccount(link);
-    const second = getAccount(link);
-    await vi.advanceTimersByTimeAsync(4000);
-    expect(seen).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(1000);
-    await second;
-    expect(seen).toHaveLength(2);
-
-    await expect(getAccount(link)).rejects.toMatchObject({ retryAfter: 60 });
-    await expect(getAccount(link)).rejects.toThrow(RateLimitError);
-    expect(seen).toHaveLength(2);
-  });
-
   it("gives the slow API thirty seconds unless the caller says otherwise", async () => {
     serve({ "/questions/1?": "stackexchange/question.json" });
     const timeout = vi.spyOn(AbortSignal, "timeout");
@@ -287,5 +268,41 @@ describe("stackexchange", () => {
     await getPost(question);
 
     expect(seen.map(({ url }) => params(url).key)).toEqual([undefined, "example"]);
+  });
+
+  it("waits out a short backoff on any site and hands a long one to the caller", async () => {
+    vi.useFakeTimers();
+    const user = (backoff: number) => json({ items: [{ user_id: 1, display_name: "a" }], backoff });
+    const seen = serve({ "/users/1?": [user(5), user(60)] });
+
+    await getAccount("https://cooking.stackexchange.com/users/1");
+    const second = getAccount("https://stackoverflow.com/users/1");
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(seen).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1000);
+    await second;
+    expect(seen).toHaveLength(2);
+
+    const link = "https://superuser.com/users/1";
+    await expect(getAccount(link)).rejects.toMatchObject({ retryAfter: 60 });
+    await expect(getAccount(link)).rejects.toThrow(RateLimitError);
+    expect(seen).toHaveLength(2);
+  });
+
+  it("stops waiting when either signal aborts", async () => {
+    const item = { comment_id: 1, post_id: 1, link: `${question}#comment1_1` };
+    const seen = serve({ "/comments/1?": json({ items: [item], backoff: 9 }) });
+    const link = `${question}#comment1_1`;
+    const configured = new AbortController();
+
+    await getPost(link);
+    const waiting = getPost(link, {
+      signal: new AbortController().signal,
+      config: { signal: configured.signal },
+    });
+    configured.abort(new Error("enough"));
+
+    await expect(waiting).rejects.toThrow("enough");
+    expect(seen).toHaveLength(1);
   });
 });
