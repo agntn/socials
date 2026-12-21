@@ -33,7 +33,7 @@ const discussionPlatform = Type.Optional(Type.Enum(DISCUSSIONS, platformDescript
 const provider = Type.Optional(
   Type.String({
     description:
-      "Use this provider only, as named by socials_providers. Leave out to try the platform's providers in order until one answers.",
+      "Use just this source from socials_providers. Without a name, calls skip sources marked 'by name only'.",
     maxLength: 64,
   }),
 );
@@ -182,7 +182,7 @@ export const accountPostsTool = defineTool({
   name: "socials_account_posts",
   title: "List Account Posts",
   description:
-    "List what an account posted, newest first, on X, Reddit, Bitcointalk, Stacker News, Hacker News or Telegram. Each entry has the same facts as socials_post_get with the text cut to a preview. Pass a profile URL, a handle with platform or `id:12` with platform `x`. Telegram reads a public channel preview and returns one page per call. When the answer ends with a `Next:` line there are older posts: repeat the call with that cursor and the provider it names. `End of list.` means there are none.",
+    "List what an account posted, newest first, on X, Reddit, Bitcointalk, Stacker News, Hacker News or Telegram. Each entry has the same facts as socials_post_get with the text cut to a preview. Pass a profile URL, a handle with platform or `id:12` with platform `x`. Telegram reads the public channel preview by default. Choose telegramrss for a page from tg.i-c-a.su instead. When the answer ends with a `Next:` line there are older posts: repeat the call with that cursor and the provider it names. `End of list.` means there are none.",
   snippet: "Use socials_account_posts to read an account's recent posts.",
   guidelines: ["Reddit dates pick Arctic Shift. Keep the dates, kind and provider when paging."],
   effect: "read",
@@ -276,7 +276,7 @@ export const providersTool = defineTool({
   name: "socials_providers",
   title: "List Providers",
   description:
-    "List the sources behind each platform in the order a call tries them: name, platforms, the operations each one serves (post, thread, account, accountPosts, search), whether it needs a key and its endpoint. Use a name from here as provider in the other socials tools.",
+    "List sources by platform, with their operations, key requirements and endpoints. Calls try them in order, skipping any marked 'by name only'. Pass a name as provider to use that source alone.",
   snippet: "Use socials_providers to see which sources serve each social platform.",
   effect: "read",
   cli: { command: "providers", description: "List sources per platform" },

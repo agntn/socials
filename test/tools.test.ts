@@ -5,6 +5,7 @@ import {
   accountPostsTool,
   postGetTool,
   postSearchTool,
+  providersTool,
   socialsTools,
   threadGetTool,
 } from "../src/tools.ts";
@@ -30,6 +31,12 @@ describe("the socials tools", () => {
     expect(schema.enum).toEqual(
       platforms.filter((key) => sources.some((source) => source.platforms.includes(key))),
     );
+  });
+
+  it("distinguishes an optional source from an automatic fallback", async () => {
+    const listing = await text(providersTool, { platform: "telegram" });
+    expect(listing).toMatch(/telegramrss .*by name only/u);
+    expect(listing).not.toMatch(/^telegram .*by name only/mu);
   });
 
   it("reads a public Telegram widget without an export", async () => {

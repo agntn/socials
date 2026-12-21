@@ -40,7 +40,7 @@ const VIEWS: Readonly<Record<Platform, Omit<PlatformView, "key" | "to">>> = {
   telegram: {
     name: "Telegram",
     icon: "i-simple-icons-telegram",
-    note: "A post can have a widget even when the channel keeps its history to itself.",
+    note: "A post can have a widget even when the channel hides its history. The JSON feed reads history only when you name it.",
   },
 };
 
@@ -82,15 +82,18 @@ export interface ProviderView {
   /** Host of the public endpoint, without the scheme. */
   readonly host: string;
   readonly keyless: boolean;
+  /** Only runs when named, never in automatic fallback. */
+  readonly explicitOnly: boolean;
 }
 
-/** Every registered provider, read from the library's registry, in fallback order. */
+/** The registry includes sources outside the fallback queue. */
 export const PROVIDERS: readonly ProviderView[] = listProviders().map((meta) => ({
   key: meta.key,
   platform: platformView(meta.platforms[0]!),
   operations: capabilities.filter((capability) => meta.capabilities.includes(capability)),
   host: new URL(meta.defaultURL).host,
   keyless: meta.envKey === undefined,
+  explicitOnly: meta.explicitOnly === true,
 }));
 
 /** The operations a provider can declare, in the library's order. */

@@ -370,6 +370,7 @@ export interface ProviderListing {
   envKey?: string;
   /** Whether a call can reach it now: no key needed, or the key is set. */
   ready: boolean;
+  explicitOnly?: boolean;
 }
 
 /**
@@ -384,7 +385,7 @@ function keyState(provider: Readonly<ProviderListing>): string {
 }
 
 /**
- * Lists the providers, in the order a call walks them.
+ * Lists the providers and marks the ones a call would skip.
  *
  * @param args - An optional platform to keep to.
  * @returns {ToolResult<ProviderListing[]>} One line per provider.
@@ -400,17 +401,19 @@ export function providersList(
       platforms: meta.platforms,
       capabilities: meta.capabilities,
       url: meta.defaultURL,
+      ...(meta.explicitOnly ? { explicitOnly: true } : {}),
       ...(meta.envKey === undefined ? {} : { envKey: meta.envKey }),
       ready: meta.envKey === undefined || environmentKey(meta.envKey) !== undefined,
     }));
   const lines = result.map((provider) =>
-    [
+    line([
       provider.name,
       provider.platforms.join(", "),
       provider.capabilities.join(", "),
       keyState(provider),
+      provider.explicitOnly ? "by name only" : undefined,
       provider.url,
-    ].join(" · "),
+    ]),
   );
   return answer(lines.length > 0 ? lines.join("\n") : "No providers for that platform.", result);
 }

@@ -88,6 +88,15 @@ interface Failure {
   readonly body: string;
 }
 
+function rateLimited(response: Response, provider?: string): boolean {
+  if (response.status === 429) return true;
+  return (
+    response.status === 403 &&
+    provider === "telegramrss" &&
+    /\bdetail=ban\b/u.test(response.headers.get("cache-status") ?? "")
+  );
+}
+
 /**
  * Turns a failed status into the error a caller can branch on.
  *
@@ -99,7 +108,7 @@ interface Failure {
 function statusError(response: Response, url: string, failure: Failure): SocialsError {
   const { status } = response;
   const { provider } = failure;
-  if (status === 429) {
+  if (rateLimited(response, provider)) {
     return new RateLimitError(provider, { retryAfter: retryAfter(response.headers) });
   }
   if (status === 404 || status === 410) {

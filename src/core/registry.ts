@@ -83,7 +83,7 @@ export async function create(
 }
 
 /**
- * Lists registered provider keys in registration order, which is also the fallback order.
+ * Lists registered provider keys, including sources that only answer by name.
  *
  * @returns {string[]} The keys.
  */

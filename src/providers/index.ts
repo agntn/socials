@@ -3,8 +3,7 @@
 import type { ProviderEntry } from "../core/provider.ts";
 
 /**
- * Every provider shipped with the package. The order is the fallback order within a platform:
- * the source closest to live data first, archives and thinner proxies after it.
+ * Fallback follows registration order within a platform, skipping explicit-only sources.
  *
  * A provider missing here is invisible to `create()`. Capabilities are declared here and nowhere
  * else; the class receives this entry, and a test checks every declared method exists.
@@ -86,5 +85,13 @@ export const builtins: readonly ProviderEntry[] = [
     capabilities: ["post", "accountPosts"],
     defaultURL: "https://t.me",
     load: () => import("./telegram.ts").then((module) => module.Telegram),
+  },
+  {
+    key: "telegramrss",
+    platforms: ["telegram"],
+    capabilities: ["post", "accountPosts"],
+    defaultURL: "https://tg.i-c-a.su",
+    explicitOnly: true,
+    load: () => import("./telegramrss.ts").then((module) => module.TelegramRSS),
   },
 ];
