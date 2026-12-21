@@ -58,7 +58,7 @@ const NOTES = [
       <div class="start-copy">
         <h2 class="start-title">Start with one install</h2>
         <p class="start-lead">
-          One package, six platforms. Call <code>getPost</code> with a link and read what comes
+          One package, seven platforms. Call <code>getPost</code> with a link and read what comes
           back. The same operations are a command line, an MCP server and extensions for Pi and
           OMP, so your agent gets them without you writing a wrapper.
         </p>

@@ -6,6 +6,41 @@ import {
   parseThreadRef,
 } from "../src/index.ts";
 
+describe("Discourse references", () => {
+  const host = "forum.arbitrum.foundation";
+  const forum = { platform: "discourse", host } as const;
+
+  it("keeps the forum and distinguishes a post number from a post id", () => {
+    const url = `https://${host}/t/2026-update/7/28?u=reader`;
+    expect(parsePostRef(url)).toEqual({ ...forum, id: "7/28", threadId: "7" });
+    expect(parsePostRef(`https://${host}/t/7/28`)).toEqual(parsePostRef(url));
+    expect(parsePostRef(`https://${host}/posts/28.json`)).toEqual({ ...forum, id: "28" });
+    expect(parsePostRef(`https://${host}/t/7`)).toEqual({ ...forum, id: "7/1", threadId: "7" });
+    expect(parseThreadRef(parseThreadRef(url))).toEqual({ ...forum, id: "7" });
+    expect(parseAccountRef(`https://${host}/u/alice/activity`)).toEqual({
+      ...forum,
+      handle: "alice",
+    });
+  });
+
+  it.each(["www", "mobile", "old", "new", "m", "api"])(
+    "normalizes the %s prefix before routing",
+    (prefix) => {
+      const base = `https://${prefix}.${host}`;
+      expect(parsePostRef(`${base}/posts/28`)).toEqual({ ...forum, id: "28" });
+      expect(parseThreadRef(`${base}/t/7`)).toEqual({ ...forum, id: "7" });
+      expect(parseAccountRef(`${base}/u/alice`)).toEqual({ ...forum, handle: "alice" });
+    },
+  );
+
+  it("rejects unknown forums, malformed topic numbers and path separators in handles", () => {
+    expect(() => parseThreadRef("https://example.org/t/test/7")).toThrow(InvalidReferenceError);
+    expect(() => parseThreadRef("7/28", "discourse")).toThrow(InvalidReferenceError);
+    expect(() => parsePostRef(`https://${host}/t/test/7/0`)).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef(`https://${host}/u/a%2Fb`)).toThrow(InvalidReferenceError);
+  });
+});
+
 describe("parsePostRef", () => {
   it.each([
     ["https://x.com/jack/status/20", { platform: "x", id: "20", threadId: "20" }],
@@ -53,7 +88,7 @@ describe("parsePostRef", () => {
   it("refuses a bare id without a platform, naming the platforms", () => {
     expect(() => parsePostRef("20")).toThrow(InvalidReferenceError);
     expect(() => parsePostRef("20")).toThrow(
-      /x, reddit, bitcointalk, stackernews, hackernews, telegram/u,
+      /x, reddit, bitcointalk, stackernews, hackernews, telegram, discourse/u,
     );
   });
 

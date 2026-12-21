@@ -127,6 +127,30 @@
         "createdAt": "2017-12-08T16:29:42.000Z"
       },
       "text": "@telegram · 2017-12-08T16:29:42.000Z · telegram via telegram\nhttps://t.me/telegram/83\nid telegram/83\n\nBonus track. An embeddable HTML-widget is now available for all messages in public groups and channels. You can see it when you open links to such messages in your browser – try this with t.me/telegram/81 (http://t.me/telegram/81).\n\nBelow the widget is a button that reveals the code to embed it on any website. Journalists quoting Telegram channel posts in their articles are going to love this."
+    },
+    {
+      "platform": "discourse",
+      "input": "https://forum.arbitrum.foundation/t/atm-council-updates/29627/1",
+      "post": {
+        "platform": "discourse",
+        "provider": "discourse",
+        "id": "72557",
+        "url": "https://forum.arbitrum.foundation/t/atm-council-updates/29627/1",
+        "author": {
+          "handle": "Entropy",
+          "id": "15627",
+          "name": "Entropy Advisors",
+          "url": "https://forum.arbitrum.foundation/u/Entropy"
+        },
+        "text": "This forum thread will be utilized by the Arbitrum Treasury Management (ATM) Council to post regular updates.\n\nFor a short overview of the ATM Council and helpful resources related to the initiative, please refer to the Arbitrum Treasury Management (ATM) Council Details forum post (https://forum.arbitrum.foundation/t/arbitrum-treasury-management-atm-council-details/29626).",
+        "title": "ATM Council Updates",
+        "createdAt": "2025-07-16T08:57:18.305Z",
+        "editedAt": "2025-11-05T16:48:36.496Z",
+        "threadId": "29627",
+        "replies": 0,
+        "likes": 0
+      },
+      "text": "@Entropy (Entropy Advisors) id 15627 · 2025-07-16T08:57:18.305Z · discourse via discourse\nhttps://forum.arbitrum.foundation/t/atm-council-updates/29627/1\nid 72557 · thread 29627 · edited 2025-11-05T16:48:36.496Z · 0 replies · 0 likes\nTitle: ATM Council Updates\n\nThis forum thread will be utilized by the Arbitrum Treasury Management (ATM) Council to post regular updates.\n\nFor a short overview of the ATM Council and helpful resources related to the initiative, please refer to the Arbitrum Treasury Management (ATM) Council Details forum post (https://forum.arbitrum.foundation/t/arbitrum-treasury-management-atm-council-details/29626)."
     }
   ]
 }

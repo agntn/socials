@@ -2,7 +2,7 @@
 import { htmlToText } from "#socials/text";
 import { SAMPLES } from "../../composables/useLandingSamples";
 
-/** The one sample that arrives as HTML: a Bitcointalk post, exactly as the forum served it. */
+/** The one sample that keeps its raw HTML: a Bitcointalk post, exactly as the forum served it. */
 const sample = SAMPLES.find((entry) => entry.html !== undefined)!;
 const html = sample.html ?? "";
 /** Flattened in this tab by the function every HTML source goes through. */

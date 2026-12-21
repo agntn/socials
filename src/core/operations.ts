@@ -179,7 +179,10 @@ export async function searchPosts(
   text: string,
   options: Readonly<SearchOptions>,
 ): Promise<PostPage> {
-  const { platform, community, author, since, until, oldestFirst, kind, field } = options;
+  const { platform, host, community, author, since, until, oldestFirst, kind, field } = options;
+  if (host !== undefined && platform !== "discourse") {
+    throw new InvalidReferenceError("Only Discourse searches take a forum host");
+  }
   const providerName = searchProvider(options);
   return run(
     { platform, capability: "search", provider: providerName },
@@ -188,7 +191,7 @@ export async function searchPosts(
       if (!operation) throw new UnsupportedOperationError(provider.name, "search", platform);
       return operation.call(
         provider,
-        { platform, text, community, author, since, until, oldestFirst, kind, field },
+        { platform, text, host, community, author, since, until, oldestFirst, kind, field },
         options,
       );
     },

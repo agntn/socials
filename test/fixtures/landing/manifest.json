@@ -42,6 +42,12 @@
       "status": 200,
       "type": "text/html",
       "file": "../telegram/post.html"
+    },
+    {
+      "url": "https://forum.arbitrum.foundation/t/29627/1.json",
+      "status": 200,
+      "type": "application/json",
+      "file": "../discourse/topic.json"
     }
   ]
 }

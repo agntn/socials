@@ -94,4 +94,11 @@ export const builtins: readonly ProviderEntry[] = [
     explicitOnly: true,
     load: () => import("./ica.ts").then((module) => module.Ica),
   },
+  {
+    key: "discourse",
+    platforms: ["discourse"],
+    capabilities: ["post", "thread", "account", "accountPosts", "search"],
+    defaultURL: "https://forum.zcashcommunity.com",
+    load: () => import("./discourse.ts").then((module) => module.Discourse),
+  },
 ];

@@ -24,6 +24,7 @@ describe("the landing samples", () => {
       ["stackernews", "stackernews"],
       ["hackernews", "hackernews"],
       ["telegram", "telegram"],
+      ["discourse", "discourse"],
     ]);
   });
 

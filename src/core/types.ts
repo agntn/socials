@@ -8,19 +8,25 @@ export const platforms = [
   "stackernews",
   "hackernews",
   "telegram",
+  "discourse",
 ] as const;
 
 /** A network of accounts and posts. A provider is one source that serves a platform. */
 export type Platform = (typeof platforms)[number];
+
+interface ForumScope {
+  /** Discourse IDs and usernames belong to one forum. */
+  host?: string;
+}
 
 /**
  * Points at one post.
  *
  * `id` is the platform's own: an X status id, a Reddit fullname (`t3_…` for a submission, `t1_…`
  * for a comment), a Bitcointalk message id, a Stacker News or Hacker News item id, or a Telegram
- * `channel/message`.
+ * `channel/message`. On Discourse, use a post id or `topicId/postNumber`.
  */
-export interface PostRef {
+export interface PostRef extends ForumScope {
   platform: Platform;
   id: string;
   /** The thread the post sits in. Bitcointalk itself can't find a message without its topic. */
@@ -28,7 +34,7 @@ export interface PostRef {
 }
 
 /** Points at one thread by the id of its root: a topic, a submission, a story or a status. */
-export interface ThreadRef {
+export interface ThreadRef extends ForumScope {
   platform: Platform;
   id: string;
 }
@@ -38,7 +44,7 @@ export interface ThreadRef {
  * by numeric `id`, the Ninjastic archive of the same forum by `handle`; Telegram channels go by
  * their public `handle`.
  */
-export interface AccountRef {
+export interface AccountRef extends ForumScope {
   platform: Platform;
   handle?: string;
   id?: string;
@@ -153,7 +159,7 @@ interface ArchiveWindow {
 }
 
 /** What to search for. */
-export interface SearchQuery extends ArchiveWindow {
+export interface SearchQuery extends ArchiveWindow, ForumScope {
   platform: Platform;
   text: string;
   /** Keep a Reddit search inside one subreddit. */
