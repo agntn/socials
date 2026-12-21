@@ -125,6 +125,16 @@ describe("socials CLI", () => {
     }
   });
 
+  it("distinguishes account dates from search dates in help", () => {
+    const posts = run("posts", "--help").stdout.split("\n");
+    const search = run("search", "--help").stdout.split("\n");
+
+    for (const flag of ["--since", "--until"]) {
+      expect(posts.find((line) => line.includes(flag))).toContain("Reddit only");
+      expect(search.find((line) => line.includes(flag))).toMatch(/Reddit.*Bitcointalk/u);
+    }
+  });
+
   it("lists providers as text and as JSON, offline", () => {
     const listed = run("providers", "--platform", "hackernews");
     const json = run("providers", "--platform", "x", "--json");
