@@ -179,6 +179,25 @@ describe("Nostr", () => {
     expect(seen.filters[2]).toMatchObject({ "#e": [id] });
   });
 
+  it("pages by rank even when a better match is older", async () => {
+    serve({ "one.example": { status: 200, body: '{"supported_nips":[50]}' } });
+    const hits = [300, 100, 50, 200].map((time, index) => [
+      "EVENT",
+      { ...event, created_at: time, id: String(index).repeat(64) },
+    ]);
+    const seen = relay(
+      [...hits.slice(0, 3), ...empty],
+      [...hits, ...empty],
+      [...hits.reverse(), ...empty],
+    );
+    const first = await searchPosts("hello", { ...options, limit: 2 });
+    const next = { ...options, limit: 2, cursor: first.nextCursor };
+    const second = await searchPosts("hello", next);
+    expect(second.posts.map((post) => post.id)).toEqual(["2".repeat(64), "3".repeat(64)]);
+    expect(seen.filters[1]).toEqual({ kinds: [1], search: "hello", limit: 5 });
+    await expect(searchPosts("hello", next)).rejects.toThrow(/changed/u);
+  });
+
   it("only sends search to a relay advertising NIP-50", async () => {
     serve({
       "one.example": { status: 200, body: '{"supported_nips":[1]}' },

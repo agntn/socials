@@ -92,6 +92,13 @@ function boundary(cursor?: string) {
   return { until: Number(match[1]), id: match[2] ?? "", skipped: Number(match[3]) };
 }
 
+function searchBoundary(cursor?: string) {
+  if (cursor === undefined) return { start: 0 };
+  const match = /^rank:([1-9]\d{0,3}):([a-f0-9]{64})$/u.exec(cursor);
+  if (!match) throw new InvalidReferenceError("Expected a Nostr search cursor");
+  return { start: Number(match[1]), previous: match[2] };
+}
+
 function newest(a: RelayEvent, b: RelayEvent): number {
   return b.created_at - a.created_at || a.id.localeCompare(b.id);
 }
@@ -162,7 +169,7 @@ export class Nostr extends Provider {
         if (filter.search !== undefined && !(await this.searchable(url, options))) continue;
         supported = true;
         const events = await subscribe(url, request);
-        if (events.length) return events.sort(newest);
+        if (events.length) return events;
       } catch (error) {
         signal?.throwIfAborted();
         failure = error;
@@ -220,7 +227,9 @@ export class Nostr extends Provider {
     const { until, id, skipped } = boundary(options.cursor);
     const filter = { ...selection.filter, until };
     const events = await this.read({ ...selection, filter, limit: size + skipped + 1 }, options);
-    const remaining = events.filter((event) => event.created_at !== until || event.id > id);
+    const remaining = events
+      .sort(newest)
+      .filter((event) => event.created_at !== until || event.id > id);
     const slice = remaining.slice(0, size);
     const last = slice.at(-1);
     const posts = slice.map((event) => toPost(event, options.raw));
@@ -244,7 +253,20 @@ export class Nostr extends Provider {
     options: Readonly<PageOptions> = {},
   ): Promise<PostPage> {
     checkSearchFilters(query, this.name);
-    return this.page({ filter: { kinds: [1], search: query.text } }, options);
+    const size = clampLimit(options.limit, { fallback: 20, max: 100 });
+    const { start, previous } = searchBoundary(options.cursor);
+    const end = start + size;
+    const filter = { kinds: [1], search: query.text };
+    const events = await this.read({ filter, limit: end + 1 }, options);
+    if (start && events[start - 1]?.id !== previous) {
+      throw new ResponseError("Nostr search results changed. Start again without the cursor.", {
+        provider: this.name,
+      });
+    }
+    const posts = events.slice(start, end).map((event) => toPost(event, options.raw));
+    const last = events[end - 1];
+    if (!last || events.length <= end) return { posts };
+    return { posts, nextCursor: `rank:${end}:${last.id}` };
   }
 
   override async getThread(
