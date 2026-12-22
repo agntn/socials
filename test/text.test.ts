@@ -30,6 +30,16 @@ describe("htmlToText", () => {
     );
     expect(htmlToText("<ul><li>a<ol><li>b</li></ol></li><li>c</li></ul>")).toBe("- a\n1. b\n- c");
     expect(htmlToText('<ol start="99999999999"><li>a</li></ol>')).toBe("1. a");
+    expect(htmlToText('<ol><li>a</li><li value="4">b</li><li>c</li></ol>')).toBe(
+      "1. a\n4. b\n5. c",
+    );
+  });
+
+  it("numbers a list only by its own attributes", () => {
+    expect(htmlToText('<ol title="use start=9 here" START="3"><li>a</li></ol>')).toBe("3. a");
+    expect(htmlToText('<ol data-start="9"><li data-value="4">a</li></ol>')).toBe("1. a");
+    expect(htmlToText('<ul start="3"><li value="4">a</li></ul>')).toBe("- a");
+    expect(htmlToText("<ol reversed><li>a</li><li>b</li></ol>")).toBe("- a\n- b");
   });
 
   it("keeps the blank lines around a list and inside an item", () => {

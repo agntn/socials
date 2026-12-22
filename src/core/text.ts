@@ -81,15 +81,47 @@ function append(addition: string): Handler {
   return (flat) => add(flat, addition);
 }
 
+/** One attribute of a tag, or the space before it. */
+const ATTRIBUTE =
+  /[\t\n\f\r /]+|([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)(?:"|$)|'([^']*)(?:'|$)|([^\t\n\f\r "'>][^\t\n\f\r >]*))?)?/guy;
+
+/**
+ * Reads an attribute of a tag. Text inside another attribute's value doesn't count.
+ *
+ * @param source - The tag's source.
+ * @param name - Lowercase attribute name.
+ * @returns {string | undefined} Its value, empty without one, or nothing when it isn't there.
+ */
+function attribute(source: string, name: string): string | undefined {
+  ATTRIBUTE.lastIndex = 0;
+  for (const [, key, double, single, bare] of source.matchAll(ATTRIBUTE)) {
+    if (key?.toLowerCase() === name) return double ?? single ?? bare ?? "";
+  }
+  return undefined;
+}
+
+/**
+ * Reads an attribute as a whole number.
+ *
+ * @param source - The tag's source.
+ * @param name - Lowercase attribute name.
+ * @returns {number | undefined} The number, or nothing without a usable one.
+ */
+function integer(source: string, name: string): number | undefined {
+  const digits = /^\s*([+-]?\d{1,9})(?!\d)/u.exec(attribute(source, name) ?? "")?.[1];
+  return digits === undefined ? undefined : Number(digits);
+}
+
 /**
  * Starts a list item: right under the previous one, whatever whitespace came between them.
  *
  * @param flat - The text so far.
+ * @param source - The tag's source.
  * @returns {Flat} The text with a number or a dash waiting for its item.
  */
-const openItem: Handler = (flat) => {
+const openItem: Handler = (flat, source) => {
   const { list } = flat;
-  const next = list?.next;
+  const next = list?.next === undefined ? undefined : (integer(source, "value") ?? list.next);
   return {
     ...flat,
     text: `${flat.text}${flat.listed ? "" : flat.gap}\n${next === undefined ? "-" : `${next}.`} `,
@@ -124,13 +156,13 @@ function openList(flat: Flat, next?: number): Flat {
 }
 
 /**
- * Reads where an `<ol>` starts counting.
+ * Reads where an `<ol>` starts counting. A reversed one gets dashes: it counts down to its last item.
  *
  * @param source - The tag's source.
- * @returns {number} Its `start`, or 1 without a usable one.
+ * @returns {number | undefined} Its `start`, 1 without a usable one, nothing when reversed.
  */
-function firstNumber(source: string): number {
-  return Number(/\sstart\s*=\s*["']?\s*([+-]?\d{1,9})(?!\d)/iu.exec(source)?.[1] ?? 1);
+function firstNumber(source: string): number | undefined {
+  return attribute(source, "reversed") === undefined ? (integer(source, "start") ?? 1) : undefined;
 }
 
 /**
@@ -192,10 +224,8 @@ function tagEnd(fragment: string, open: number): number {
   name.lastIndex = open;
   if (!name.test(fragment)) return fragment.indexOf(">", open) + 1 || -1;
   let end = name.lastIndex;
-  const attribute =
-    /[\t\n\f\r /]+|[^\t\n\f\r />][^\t\n\f\r />=]*(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^\t\n\f\r "'>][^\t\n\f\r >]*)?)?/uy;
-  attribute.lastIndex = end;
-  while (attribute.test(fragment)) end = attribute.lastIndex;
+  ATTRIBUTE.lastIndex = end;
+  while (ATTRIBUTE.test(fragment)) end = ATTRIBUTE.lastIndex;
   return fragment[end] === ">" ? end + 1 : -1;
 }
 
