@@ -68,9 +68,20 @@ describe("htmlToText", () => {
     expect(htmlToText("a<script>hidden</script-extra>still hidden")).toBe("a");
   });
 
+  it("reads past a > inside a quoted attribute", () => {
+    expect(htmlToText('<a title="a > b" href="https://e.x">label</a>')).toBe("label (https://e.x)");
+    expect(htmlToText("<img title='a > b' alt=\"cat\">")).toBe("cat");
+    expect(htmlToText('a<script>x</script x=">">tail')).toBe("atail");
+    expect(htmlToText('a<script data="></script>">x</script>tail')).toBe("atail");
+    expect(htmlToText('a<b x"y>b</b>c<i title=>d</i>')).toBe("abcd");
+    expect(htmlToText('a<b title="never closed>b')).toBe("a");
+  });
+
   it("stays linear on a long run of unclosed tags", () => {
     const started = performance.now();
     htmlToText('<a href="'.repeat(50_000));
+    htmlToText(`<script>${"</script ".repeat(50_000)}`);
+    htmlToText(`<a${" ".repeat(50_000)}${"b ".repeat(50_000)}`);
     expect(performance.now() - started).toBeLessThan(2000);
   });
 });
