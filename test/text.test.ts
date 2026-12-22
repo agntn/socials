@@ -38,6 +38,7 @@ describe("htmlToText", () => {
   it("numbers a list only by its own attributes", () => {
     expect(htmlToText('<ol title="use start=9 here" START="3"><li>a</li></ol>')).toBe("3. a");
     expect(htmlToText('<ol data-start="9"><li data-value="4">a</li></ol>')).toBe("1. a");
+    expect(htmlToText('<ol start="&#53;"><li>a</li></ol>')).toBe("5. a");
     expect(htmlToText('<ul start="3"><li value="4">a</li></ul>')).toBe("- a");
     expect(htmlToText("<ol reversed><li>a</li><li>b</li></ol>")).toBe("- a\n- b");
   });

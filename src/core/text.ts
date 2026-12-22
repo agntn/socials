@@ -95,7 +95,7 @@ const ATTRIBUTE =
 function attribute(source: string, name: string): string | undefined {
   ATTRIBUTE.lastIndex = 0;
   for (const [, key, double, single, bare] of source.matchAll(ATTRIBUTE)) {
-    if (key?.toLowerCase() === name) return double ?? single ?? bare ?? "";
+    if (key?.toLowerCase() === name) return decodeEntities(double ?? single ?? bare ?? "");
   }
   return undefined;
 }
