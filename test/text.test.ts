@@ -56,6 +56,18 @@ describe("htmlToText", () => {
     expect(htmlToText("a<script>x()</script><!-- note -->b<style>p{}</style>c")).toBe("abc");
   });
 
+  it("keeps the first letter after a script or style even when lowercasing expands İ", () => {
+    expect(htmlToText("İ<script>hidden</ScRiPt>Hello")).toBe("İHello");
+    expect(htmlToText("<style>/* İ */</STYLE >Hello")).toBe("Hello");
+  });
+
+  it("skips code up to the matching end tag, not a longer name", () => {
+    expect(htmlToText('a<script>"</scripture>"</script>b')).toBe("ab");
+    expect(htmlToText("a<style>/* </stylesheet> */</style>b")).toBe("ab");
+    expect(htmlToText("a<script-box>b</script-box>c")).toBe("abc");
+    expect(htmlToText("a<script>hidden</script-extra>still hidden")).toBe("a");
+  });
+
   it("stays linear on a long run of unclosed tags", () => {
     const started = performance.now();
     htmlToText('<a href="'.repeat(50_000));

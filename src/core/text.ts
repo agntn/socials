@@ -155,9 +155,6 @@ const CLOSING: Readonly<Record<string, Handler>> = {
   ...Object.fromEntries(BLOCKS.map((name): [string, Handler] => [name, append("\n")])),
 };
 
-/** Elements whose contents are code, not text. */
-const RAW: readonly string[] = ["script", "style"];
-
 /**
  * Reads the tag or comment that opens at `open`.
  *
@@ -171,21 +168,24 @@ function readTag(fragment: string, open: number): Tag | undefined {
   if (close === -1) return undefined;
   if (comment) return { name: "", closing: false, source: "", end: close + 3 };
   const source = fragment.slice(open + 1, close);
-  const name = /^\/?([a-z][a-z\d]*)/iu.exec(source)?.[1] ?? "";
+  const name = /^\/?([A-Za-z][A-Za-z\d]*)(?=[\t\n\f\r /]|$)/u.exec(source)?.[1] ?? "";
   return { name: name.toLowerCase(), closing: source.startsWith("/"), source, end: close + 1 };
 }
 
 /**
  * Finds where text resumes after a tag, jumping over the contents of a script or a style.
  *
- * @param lowered - The HTML in lowercase, for the search.
+ * @param fragment - Original HTML. Lowercasing `İ` shifts every offset after it.
  * @param tag - The tag just read.
  * @returns {number} The index to continue from, or -1 when the element never ends.
  */
-function resume(lowered: string, tag: Tag): number {
-  if (tag.closing || !RAW.includes(tag.name)) return tag.end;
-  const end = lowered.indexOf(`</${tag.name}`, tag.end);
-  const after = end === -1 ? -1 : lowered.indexOf(">", end);
+function resume(fragment: string, tag: Tag): number {
+  if (tag.closing || (tag.name !== "script" && tag.name !== "style")) return tag.end;
+  const close =
+    tag.name === "script" ? /<\/script(?=[\t\n\f\r />])/gi : /<\/style(?=[\t\n\f\r />])/gi;
+  close.lastIndex = tag.end;
+  if (!close.test(fragment)) return -1;
+  const after = fragment.indexOf(">", close.lastIndex);
   return after === -1 ? -1 : after + 1;
 }
 
@@ -209,7 +209,6 @@ export function htmlToText(fragment: string): string {
     listed: false,
     marked: false,
   };
-  const lowered = fragment.toLowerCase();
   let index = 0;
   while (index !== -1 && index < fragment.length) {
     const open = fragment.indexOf("<", index);
@@ -218,7 +217,7 @@ export function htmlToText(fragment: string): string {
     if (!tag) break;
     const handler = (tag.closing ? CLOSING : OPENING)[tag.name];
     if (handler) flat = handler(flat, tag.source);
-    index = resume(lowered, tag);
+    index = resume(fragment, tag);
   }
   return decodeEntities(flat.text)
     .replaceAll(NBSP, " ")
