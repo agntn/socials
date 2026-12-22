@@ -14,8 +14,14 @@ describe("htmlToText", () => {
     expect(htmlToText("<ul>\n<li>a</li>\n<li>b</li>\n</ul>")).toBe("- a\n- b");
     expect(htmlToText("<ul>\n<li>\n<p>a</p>\n</li>\n<li><p>b</p></li>\n</ul>")).toBe("- a\n- b");
     expect(htmlToText("<ol>\n<li>a\n\n<ul>\n<li>nested</li>\n</ul></li>\n<li>b</li>\n</ol>")).toBe(
-      "1. a\n- nested\n2. b",
+      "1. a\n  - nested\n2. b",
     );
+  });
+
+  it("keeps substeps under their parent and resumes each list at its own level", () => {
+    expect(
+      htmlToText("<ul><li>a<ul><li>b<ol><li>c</li></ol></li><li>d</li></ul></li><li>e</li></ul>"),
+    ).toBe("- a\n  - b\n    1. c\n  - d\n- e");
   });
 
   it("numbers an ordered list as the page did", () => {
@@ -26,9 +32,9 @@ describe("htmlToText", () => {
       "9. a\n10. b",
     );
     expect(htmlToText("<ol start=0><li>a<ol start='4'><li>b</li></ol></li><li>c</li></ol>")).toBe(
-      "0. a\n4. b\n1. c",
+      "0. a\n  4. b\n1. c",
     );
-    expect(htmlToText("<ul><li>a<ol><li>b</li></ol></li><li>c</li></ul>")).toBe("- a\n1. b\n- c");
+    expect(htmlToText("<ul><li>a<ol><li>b</li></ol></li><li>c</li></ul>")).toBe("- a\n  1. b\n- c");
     expect(htmlToText('<ol start="99999999999"><li>a</li></ol>')).toBe("1. a");
     expect(htmlToText('<ol><li>a</li><li value="4">b</li><li>c</li></ol>')).toBe(
       "1. a\n4. b\n5. c",
