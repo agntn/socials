@@ -21,6 +21,8 @@ export function decodeEntities(text: string): string {
 interface List {
   /** The list around it. */
   readonly outer: List | undefined;
+  /** Capped so deep lists can't balloon the output. */
+  readonly indent: string;
   /** What the next item is numbered, nothing in a list of dashes. */
   readonly next: number | undefined;
 }
@@ -122,9 +124,11 @@ function integer(source: string, name: string): number | undefined {
 const openItem: Handler = (flat, source) => {
   const { list } = flat;
   const next = list?.next === undefined ? undefined : (integer(source, "value") ?? list.next);
+  const indent = list ? list.indent : "";
+  const marker = next === undefined ? "-" : `${next}.`;
   return {
     ...flat,
-    text: `${flat.text}${flat.listed ? "" : flat.gap}\n${next === undefined ? "-" : `${next}.`} `,
+    text: `${flat.text}${flat.listed ? "" : flat.gap}\n${indent}${marker} `,
     gap: "",
     list: list && next !== undefined ? { ...list, next: next + 1 } : list,
     listed: true,
@@ -150,7 +154,7 @@ const openCode: Handler = (flat) => ({ ...flat, marked: false });
 function openList(flat: Flat, next?: number): Flat {
   return {
     ...flat,
-    list: { outer: flat.list, next },
+    list: { outer: flat.list, next, indent: flat.list ? `${flat.list.indent}  `.slice(0, 32) : "" },
     listed: flat.list !== undefined && flat.listed,
   };
 }
