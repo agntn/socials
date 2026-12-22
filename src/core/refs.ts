@@ -2,6 +2,7 @@
 
 import { discourseHosts } from "./discourse.ts";
 import { InvalidReferenceError } from "./errors.ts";
+import { decodeNostr, parseNip05, stripNostr } from "./nostr.ts";
 import { isStackExchangeSite } from "./stackexchange.ts";
 import {
   platforms,
@@ -64,6 +65,9 @@ const RESERVED: readonly string[] = [
 const TELEGRAM_USERNAME = /^[A-Za-z][A-Za-z0-9_]{2,30}[A-Za-z0-9]$/u;
 const TELEGRAM_MESSAGE = /^[1-9]\d{0,9}$/u;
 
+/** Input that says it is Nostr: a `nostr:` URI or a NIP-19 entity. `nsec` is here to be refused. */
+const NOSTR_ENTITY = /^(?:nostr:|(?:note|nevent|npub|nprofile|nsec)1[\da-z]+$)/iu;
+
 /** t.me paths for pages and private invites; none of them is a public channel. */
 const TELEGRAM_ROUTES: readonly string[] = [
   "addemoji",
@@ -102,6 +106,8 @@ const HANDLE: Readonly<Record<Platform, RegExp>> = {
   discourse: /^[\p{L}\p{N}_-][\p{L}\p{N}_.-]{0,59}$/u,
   /** Display names, which repeat. The provider asks for the number instead. */
   stackexchange: /^[^/?#\n]{1,64}$/u,
+  /** A NIP-05 address, which {@link checkedNostrAccount} checks along with `npub`. */
+  nostr: /^[^\s/?#]+$/u,
 };
 
 const DIGITS = /^\d+$/u;
@@ -205,6 +211,7 @@ function stackExchangeTarget(url: URL): Target {
 }
 
 const LOCATORS: Readonly<Record<Platform, (url: URL, segments: readonly string[]) => Target>> = {
+  nostr: () => ({}),
   discourse: discourseTarget,
   stackexchange: stackExchangeTarget,
   x: (_, segments) => {
@@ -291,6 +298,7 @@ function bareInput(
     );
   }
   if (platform) return platform;
+  if (NOSTR_ENTITY.test(input)) return "nostr";
   throw new InvalidReferenceError(
     `${JSON.stringify(input)} isn't ${kind === "account" ? "a profile" : `a ${kind}`} URL on a known platform. Pass a full URL, or the id with \`platform\` (${platforms.join(", ")}).`,
   );
@@ -322,6 +330,11 @@ const BARE_POST: Readonly<
   telegram: (id) => {
     telegramPost(id);
     return { id };
+  },
+  nostr: (id) => {
+    const hex = decodeNostr(id, "post").id;
+    const bare = stripNostr(id);
+    return { id: bare.length === 64 ? hex : bare };
   },
 };
 
@@ -438,12 +451,18 @@ function checkedAccount(ref: Readonly<AccountRef>): AccountRef {
   if (handle === undefined && id === undefined) {
     throw new InvalidReferenceError("An account reference needs a handle or an id");
   }
+  if (platform === "nostr") return checkedNostrAccount(ref);
   if (platform === "telegram") {
     if (handle === undefined) {
       throw new InvalidReferenceError("A Telegram account reference needs a channel handle");
     }
     telegramChannel(handle);
   }
+  return checkedFields(ref);
+}
+
+function checkedFields(ref: Readonly<AccountRef>): AccountRef {
+  const { handle, id, platform } = ref;
   if (handle !== undefined && !HANDLE[platform].test(handle)) {
     throw new InvalidReferenceError(
       `${JSON.stringify(handle)} isn't an account name on ${platform}`,
@@ -453,6 +472,33 @@ function checkedAccount(ref: Readonly<AccountRef>): AccountRef {
     throw new InvalidReferenceError(`${JSON.stringify(id)} isn't an account id`);
   }
   return { ...ref };
+}
+
+/**
+ * Checks a Nostr account: `id` holds an `npub`, `nprofile` or hex key, `handle` a NIP-05 address
+ * or an `npub`.
+ *
+ * @param ref - The reference.
+ * @returns {AccountRef} The reference, without `nostr:` and with a hex key lowercased.
+ * @throws {InvalidReferenceError} When either half is something else.
+ */
+function checkedNostrAccount(ref: Readonly<AccountRef>): AccountRef {
+  const out = { ...ref };
+  if (ref.id !== undefined) {
+    const hex = decodeNostr(ref.id, "account").id;
+    const bare = stripNostr(ref.id);
+    out.id = bare.length === 64 ? hex : bare;
+  }
+  if (ref.handle !== undefined && !parseNip05(ref.handle)) {
+    if (!NOSTR_ENTITY.test(ref.handle)) {
+      throw new InvalidReferenceError(
+        `${JSON.stringify(ref.handle)} isn't a name@domain address or an npub`,
+      );
+    }
+    decodeNostr(ref.handle, "account");
+    out.handle = stripNostr(ref.handle);
+  }
+  return out;
 }
 
 /**
@@ -487,6 +533,11 @@ function bareAccount(text: string, on: Platform): AccountRef {
     return checkedAccount({ platform: on, id: text.slice(3) });
   }
   if (on === "telegram") return checkedAccount({ platform: on, handle: text.replace(/^@/u, "") });
+  if (on === "nostr") {
+    return checkedAccount(
+      text.includes("@") ? { platform: on, handle: text } : { platform: on, id: text },
+    );
+  }
   const name = text.replace(/^(?:@|\/?u\/)/u, "");
   // A Bitcointalk profile is `u=<number>`; a name there is only good for the archive.
   const numbered = (on === "bitcointalk" || on === "stackexchange") && DIGITS.test(name);

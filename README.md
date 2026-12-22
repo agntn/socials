@@ -5,7 +5,7 @@
 [![license](https://npmx.dev/api/registry/badge/license/@agntn/socials)](https://npmx.dev/package/@agntn/socials)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/agntn/socials)
 
-🗣️ Eight platforms, fourteen sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
+🗣️ Nine platforms, fifteen sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
 
 ## Why?
 
@@ -105,7 +105,7 @@ Next: the same query, provider hnalgolia, with cursor "1"
 
 The last line is the next call. Pass that cursor with `--cursor` and the provider with `--provider`. A cursor only works where it was issued. `End of list.` means the provider has no next page.
 
-A bare id needs `--platform`. A URL doesn't. Use `-n` for the limit, `--newest-first` on a thread, and `--json` for the record instead of text. See `socials <command> --help`.
+A bare id needs `--platform`. A URL doesn't, and neither does a Nostr `note1`, `nevent1`, `npub1` or `nprofile1`, with or without `nostr:`. Hex ids and `name@domain` do. Use `-n` for the limit, `--newest-first` on a thread, and `--json` for the record instead of text. See `socials <command> --help`.
 
 ```bash
 socials search --platform bitcointalk --author satoshi --since 2009-01-01T00:00:00Z --until 2010-01-01T00:00:00Z --oldest-first bitcoin
@@ -174,10 +174,13 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `ica`           | Telegram       | ✓    |        |         | ✓             |        | tg.i-c-a.su media links, `--provider ica`   |
 | `discourse`     | Discourse      | ✓    | ✓      | ✓       | ✓             | ✓      | Public Discourse forums over their JSON     |
 | `stackexchange` | Stack Exchange | ✓    | ✓      | ✓       | ✓             | ✓      | The official API, 300 requests a day        |
+| `nostr`         | Nostr          | ✓    | ✓      | ✓       | ✓             | ✓      | Public relays, signatures not checked       |
 
 Fallback follows this order within a platform but skips `ica` unless you name it. Bitcointalk finds a profile by its `u=` number, and Ninjastic by forum name. Give either and the right one answers.
 
 Missing a reply on X? `thread` shows the replies FxTwitter returns. Try `post` with the reply's URL.
+
+Nostr is read only, and everything from it says `unverified: true`. Search goes to `wss://search.nos.today`. To pick your own relays, pass `config.relays` or `config.baseURL`, then search uses those too and they need NIP-50.
 
 Reddit's feeds allow about one request every half minute. Past that you get a `RateLimitError` with `retryAfter`, or the archive answers instead. FxTwitter sometimes says 404 for an account that exists. That's what the second proxy is for.
 

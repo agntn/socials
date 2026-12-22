@@ -10,6 +10,7 @@ export const platforms = [
   "telegram",
   "discourse",
   "stackexchange",
+  "nostr",
 ] as const;
 
 /** A network of accounts and posts. A provider is one source that serves a platform. */
@@ -76,6 +77,8 @@ export interface Quota {
 
 /** One post, reply or comment. Counts are absent when the source doesn't report them. */
 export interface Post {
+  /** Nostr event ids and signatures haven't been checked. */
+  unverified?: true;
   platform: Platform;
   /** The provider that answered. */
   provider: string;
@@ -141,6 +144,8 @@ export interface Thread extends PostPage {
 
 /** One account. */
 export interface Account {
+  /** Nostr metadata comes from a relay, not a verified signature. */
+  unverified?: true;
   platform: Platform;
   provider: string;
   handle: string;
@@ -215,6 +220,10 @@ export interface ThreadOptions extends PageOptions {
 
 /** How a provider instance is set up. */
 export interface ProviderConfig {
+  /** Nostr relays in fallback order. Hints can reorder this list, never extend it. */
+  relays?: readonly string[];
+  /** Hosts allowed to answer NIP-05 lookups instead of the built-in list. */
+  nip05Domains?: readonly string[];
   /** Key or token for a source that needs one. Falls back to the provider's environment variable. */
   apiKey?: string;
   /** Replaces the source's public endpoint, for a mirror or a self-hosted instance. */

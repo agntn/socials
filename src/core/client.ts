@@ -13,7 +13,7 @@ import {
 import { at } from "./text.ts";
 import { version } from "../version.ts";
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+export const DEFAULT_TIMEOUT_MS = 15_000;
 
 /** A forum page with a hundred long posts stays under 2 MB; past this something is wrong. */
 const MAX_BODY_BYTES = 16 * 1024 * 1024;

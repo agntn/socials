@@ -180,6 +180,25 @@
         }
       },
       "text": "@ilhan id 12 · 2011-08-30T21:12:34.000Z · stackexchange via stackexchange\nhttps://bitcoin.stackexchange.com/questions/1/what-open-source-miner-applications-are-there\nid 1 · in bitcoin.stackexchange.com · edited 2016-01-21T15:10:59.000Z · 10 replies · 29 likes · 41265 views · 277 of 300 requests left\nTitle: What open source miner applications are there?\n\nWhat open source miner applications are there? Especially to see how the mining process works."
+    },
+    {
+      "platform": "nostr",
+      "input": "nostr:note137kkdlrvs49xvf9xsgp6c2mz2qjn89as9kthvuytwl0yac9la44qt8trvv",
+      "post": {
+        "platform": "nostr",
+        "provider": "nostr",
+        "unverified": true,
+        "id": "8fad66fc6c854a6624a68203ac2b6250253397b02d9776708b77de4ee0bfed6a",
+        "url": "nostr:note137kkdlrvs49xvf9xsgp6c2mz2qjn89as9kthvuytwl0yac9la44qt8trvv",
+        "text": "## Amber 7.0.1\n\n### Android\n\n- Fix background OEM kills of the connectivity service triggering false abnormal exit crash reports on the next launch\n\nDownload it with [Zapstore](https://zapstore.dev/apps/com.greenart7c3.nostrsigner), [Obtainium](https://github.com/ImranR98/Obtainium), [f-droid](https://f-droid.org/packages/com.greenart7c3.nostrsigner) or download it directly in the [releases page](https://github.com/greenart7c3/Amber/releases/tag/v7.0.1)\n\nIf you like my work consider making a [donation](https://greenart7c3.com)\n\nhttps://github.com/greenart7c3/Amber/releases/tag/v7.0.1",
+        "author": {
+          "id": "eee391eec3551ed23b961027de2355c0f2d89a92baf498d9b74863778d0b97c2",
+          "handle": "npub1am3ermkr250dywukzqnaug64cred3x5jht6f3kdhfp3h0rgtjlpqecxrv7"
+        },
+        "threadId": "8fad66fc6c854a6624a68203ac2b6250253397b02d9776708b77de4ee0bfed6a",
+        "createdAt": "2026-12-14T20:12:11.000Z"
+      },
+      "text": "@npub1am3ermkr250dywukzqnaug64cred3x5jht6f3kdhfp3h0rgtjlpqecxrv7 id eee391eec3551ed23b961027de2355c0f2d89a92baf498d9b74863778d0b97c2 · 2026-12-14T20:12:11.000Z · nostr via nostr · unverified event\nnostr:note137kkdlrvs49xvf9xsgp6c2mz2qjn89as9kthvuytwl0yac9la44qt8trvv\nid 8fad66fc6c854a6624a68203ac2b6250253397b02d9776708b77de4ee0bfed6a\n\n## Amber 7.0.1\n\n### Android\n\n- Fix background OEM kills of the connectivity service triggering false abnormal exit crash reports on the next launch\n\nDownload it with [Zapstore](https://zapstore.dev/apps/com.greenart7c3.nostrsigner), [Obtainium](https://github.com/ImranR98/Obtainium), [f-droid](https://f-droid.org/packages/com.greenart7c3.nostrsigner) or download it directly in the [releases page](https://github.com/greenart7c3/Amber/releases/tag/v7.0.1)\n\nIf you like my work consider making a [donation](https://greenart7c3.com)\n\nhttps://github.com/greenart7c3/Amber/releases/tag/v7.0.1"
     }
   ]
 }

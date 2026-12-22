@@ -36,7 +36,7 @@ export default defineNuxtConfig({
   llms: {
     title: "@agntn/socials",
     description:
-      "Read posts from X, Reddit, Bitcointalk, Discourse, Stack Exchange, Stacker News, Hacker News and Telegram. One shape and no API key.",
+      "Read posts from X, Reddit, Bitcointalk, Discourse, Stack Exchange, Stacker News, Hacker News, Telegram and Nostr. One shape and no API key.",
     sections: [
       {
         title: "MCP",
@@ -65,7 +65,7 @@ export default defineNuxtConfig({
   /** Docus pages define their own OG images; the alt text is the one thing they leave unset. */
   ogImage: {
     defaults: {
-      alt: "@agntn/socials: posts from eight platforms without an API key",
+      alt: "@agntn/socials: posts from nine platforms without an API key",
     },
   },
   icon: {
@@ -99,6 +99,7 @@ export default defineNuxtConfig({
         "lucide:triangle-alert",
         "lucide:x",
         "lucide:zap",
+        "lucide:antenna",
         "simple-icons:bitcoin",
         "simple-icons:discourse",
         "simple-icons:github",

@@ -15,6 +15,7 @@ const NAV_ICONS: Record<string, string> = {
   "/providers/telegram": "i-simple-icons-telegram",
   "/providers/discourse": "i-simple-icons-discourse",
   "/providers/stackexchange": "i-simple-icons-stackexchange",
+  "/providers/nostr": "i-lucide-antenna",
 };
 
 function withIcons(items: readonly ContentNavigationItem[]): ContentNavigationItem[] {

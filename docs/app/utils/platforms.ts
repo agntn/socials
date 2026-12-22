@@ -52,6 +52,11 @@ const VIEWS: Readonly<Record<Platform, Omit<PlatformView, "key" | "to">>> = {
     icon: "i-simple-icons-stackexchange",
     note: "The official API, 300 requests a day. Every answer says how many you have left.",
   },
+  nostr: {
+    name: "Nostr",
+    icon: "i-lucide-antenna",
+    note: "No website, just relays. Nobody rechecks the signatures, and the answer admits it.",
+  },
 };
 
 /**
@@ -67,6 +72,7 @@ const PAGES: Readonly<Record<Platform, string>> = {
   telegram: "/providers/telegram",
   discourse: "/providers/discourse",
   stackexchange: "/providers/stackexchange",
+  nostr: "/providers/nostr",
 };
 
 /** Every platform the library knows, in its order, with how the site shows it. */

@@ -28,6 +28,7 @@ export const SAMPLES = [
     input: "https://forum.arbitrum.foundation/t/atm-council-updates/29627/1",
   },
   { platform: "stackexchange", input: "https://bitcoin.stackexchange.com/questions/1" },
+  { platform: "nostr", input: "nostr:note137kkdlrvs49xvf9xsgp6c2mz2qjn89as9kthvuytwl0yac9la44qt8trvv" },
 ];
 
 const EXTENSIONS = { "application/json": "json", "application/atom+xml": "xml", "text/html": "html" };
@@ -67,6 +68,80 @@ function tape(manifest) {
 }
 
 /**
+ * The same tape for Nostr relays, which speak over a `WebSocket` instead of `fetch`. An exchange is
+ * one `REQ` filter and the frames that answered it, stored without the random subscription id.
+ *
+ * @param {Array<{ url: string; body: unknown; status: number; type: string; file: string }>} manifest - Recorded exchanges.
+ * @returns {() => void} Restores the real `WebSocket`.
+ */
+function relayTape(manifest) {
+  const Real = globalThis.WebSocket;
+  /** Asks a real relay and collects its frames up to the one that ends the subscription. */
+  const ask = (url, filter) =>
+    new Promise((resolve, reject) => {
+      const socket = new Real(url);
+      const frames = [];
+      const timer = setTimeout(() => socket.close(), 15_000);
+      socket.onclose = () => {
+        clearTimeout(timer);
+        reject(new Error(`No answer from ${url}`));
+      };
+      socket.onopen = () => socket.send(JSON.stringify(["REQ", "record", filter]));
+      socket.onmessage = ({ data }) => {
+        const [type, , ...rest] = JSON.parse(data);
+        frames.push([type, ...rest]);
+        if (type !== "EVENT") {
+          socket.close();
+          resolve(frames);
+        }
+      };
+    });
+  globalThis.WebSocket = class {
+    readyState = 0;
+
+    constructor(url) {
+      this.url = String(url);
+      queueMicrotask(() => {
+        this.readyState = 1;
+        this.onopen?.({});
+      });
+    }
+
+    async send(data) {
+      const [command, subscription, body] = JSON.parse(data);
+      if (command !== "REQ") return;
+      const key = JSON.stringify({ url: this.url, body });
+      let entry = manifest.find((item) => JSON.stringify({ url: item.url, body: item.body }) === key);
+      if (!entry) {
+        if (!record) {
+          this.onerror?.({});
+          return;
+        }
+        const frames = await ask(this.url, body).catch(() => undefined);
+        if (!frames) {
+          this.onerror?.({});
+          return;
+        }
+        const file = `${String(manifest.length + 1).padStart(2, "0")}-${new URL(this.url).hostname}.json`;
+        writeFileSync(new URL(file, recordings), `${JSON.stringify(frames)}\n`);
+        entry = { url: this.url, body, status: 101, type: "application/json", file };
+        manifest.push(entry);
+      }
+      for (const [type, ...rest] of JSON.parse(readFileSync(new URL(entry.file, recordings), "utf8"))) {
+        this.onmessage?.({ data: JSON.stringify([type, subscription, ...rest]) });
+      }
+    }
+
+    close() {
+      this.readyState = 3;
+    }
+  };
+  return () => {
+    globalThis.WebSocket = Real;
+  };
+}
+
+/**
  * Runs every sample through the tool executor.
  *
  * @returns {Promise<object>} The samples, with the date the responses were recorded.
@@ -76,6 +151,7 @@ export async function buildSamples() {
   const manifest = record ? [] : saved.exchanges;
   const recordedAt = record ? new Date().toISOString().slice(0, 10) : saved.recordedAt;
   const restore = tape(manifest);
+  const restoreRelays = relayTape(manifest);
   const environment = { ...process.env };
   try {
     const { postGet } = await import(new URL("src/tool-operations.ts", root).href);
@@ -105,6 +181,7 @@ export async function buildSamples() {
   } finally {
     Object.assign(process.env, environment);
     restore();
+    restoreRelays();
   }
 }
 

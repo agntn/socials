@@ -54,6 +54,21 @@
       "status": 200,
       "type": "application/json",
       "file": "../stackexchange/question.json"
+    },
+    {
+      "url": "wss://relay.damus.io/",
+      "body": {
+        "kinds": [
+          1
+        ],
+        "ids": [
+          "8fad66fc6c854a6624a68203ac2b6250253397b02d9776708b77de4ee0bfed6a"
+        ],
+        "limit": 1
+      },
+      "status": 101,
+      "type": "application/json",
+      "file": "06-relay.damus.io.json"
     }
   ]
 }

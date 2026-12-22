@@ -50,6 +50,7 @@ describe("the registry", () => {
       "ica",
       "discourse",
       "stackexchange",
+      "nostr",
     ]);
   });
 

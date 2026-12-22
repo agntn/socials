@@ -5,6 +5,7 @@ import {
   parsePostRef,
   parseThreadRef,
 } from "../src/index.ts";
+import { decodeNostr, nostrURI } from "../src/core/nostr.ts";
 
 describe("Discourse references", () => {
   const host = "forum.arbitrum.foundation";
@@ -261,5 +262,54 @@ describe("parseAccountRef", () => {
     expect(() => parseAccountRef({ platform: "telegram", id: "durov" })).toThrow(
       /needs a channel handle/u,
     );
+  });
+});
+
+describe("Nostr references", () => {
+  /** Public profile from the NIP-19 examples. */
+  const key = "3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d";
+  const npub = "npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6";
+  const nprofile =
+    "nprofile1qqsrhuxx8l9ex335q7he0f09aej04zpazpl0ne2cgukyawd24mayt8gpp4mhxue69uhhytnc9e3k7mgpz4mhxue69uhkg6nzv9ejuumpv34kytnrdaksjlyr9p";
+  const note = nostrURI(key, "post").slice("nostr:".length);
+
+  it("decodes hex, npub and nprofile to the same key, with the profile's relay hints", () => {
+    expect(decodeNostr(key.toUpperCase(), "account")).toEqual({ id: key, relays: [] });
+    expect(decodeNostr(`nostr:${npub}`, "account")).toEqual({ id: key, relays: [] });
+    expect(decodeNostr(nprofile, "account")).toEqual({
+      id: key,
+      relays: ["wss://r.x.com", "wss://djbas.sadkb.com"],
+    });
+    expect(nostrURI(nprofile, "account")).toBe(`nostr:${npub}`);
+  });
+
+  it("infers the platform from an entity and keeps it in the reference", () => {
+    expect(parseAccountRef(`nostr:${nprofile}`)).toEqual({ platform: "nostr", id: nprofile });
+    expect(parsePostRef(`nostr:${note}`)).toEqual({ platform: "nostr", id: note });
+    expect(parseThreadRef(note)).toEqual({ platform: "nostr", id: note });
+    expect(parsePostRef(key.toUpperCase(), "nostr")).toEqual({ platform: "nostr", id: key });
+    expect(parseAccountRef("_@example.com", "nostr")).toEqual({
+      platform: "nostr",
+      handle: "_@example.com",
+    });
+  });
+
+  it("wants a platform for hex and name@domain", () => {
+    expect(() => parsePostRef(key)).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef("bob@example.com")).toThrow(InvalidReferenceError);
+  });
+
+  it("refuses the wrong entity, a broken checksum and a malformed address", () => {
+    expect(() => parsePostRef(npub)).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef(note)).toThrow(InvalidReferenceError);
+    expect(() => parseAccountRef(`${npub.slice(0, -1)}q`)).toThrow(InvalidReferenceError);
+    for (const address of ["bob@localhost", "bob@127.0.0.1", "bob@a.com/x", "a b@a.com"]) {
+      expect(() => parseAccountRef(address, "nostr")).toThrow(InvalidReferenceError);
+    }
+  });
+
+  it("doesn't repeat a private key in the refusal", () => {
+    const nsec = "nsec1vlnotakey";
+    expect(() => parseAccountRef(nsec)).toThrow(/^(?!.*nsec1vl).*Not a Nostr account/u);
   });
 });

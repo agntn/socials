@@ -110,4 +110,11 @@ export const builtins: readonly ProviderEntry[] = [
     keyOptional: true,
     load: () => import("./stackexchange.ts").then((module) => module.StackExchange),
   },
+  {
+    key: "nostr",
+    platforms: ["nostr"],
+    capabilities: ["post", "thread", "account", "accountPosts", "search"],
+    defaultURL: "wss://relay.damus.io",
+    load: () => import("./nostr.ts").then((module) => module.Nostr),
+  },
 ];

@@ -1,0 +1,190 @@
+import { bech32 } from "@agntn/encodings/bech32";
+import { hex } from "@agntn/encodings/hex";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  getAccount,
+  getAccountPosts,
+  getPost,
+  getThread,
+  InvalidReferenceError,
+  NotFoundError,
+  ResponseError,
+  searchPosts,
+  UnsupportedOperationError,
+} from "../../src/index.ts";
+import { fixture, serve } from "../helpers.ts";
+
+const platform = "nostr";
+const config = { baseURL: "wss://one.example" };
+const options = { platform, config } as const;
+const note = "note137kkdlrvs49xvf9xsgp6c2mz2qjn89as9kthvuytwl0yac9la44qt8trvv";
+const id = "8fad66fc6c854a6624a68203ac2b6250253397b02d9776708b77de4ee0bfed6a";
+const pubkey = "eee391eec3551ed23b961027de2355c0f2d89a92baf498d9b74863778d0b97c2";
+const event = { id, pubkey, kind: 1, content: "hello", tags: [], created_at: 300 };
+const recorded = JSON.parse(
+  new TextDecoder().decode(fixture("landing/06-relay.damus.io.json")),
+) as readonly (readonly unknown[])[];
+
+function relay(...answers: readonly (readonly (readonly unknown[])[])[]) {
+  const urls: string[] = [];
+  const filters: unknown[] = [];
+  const closed: string[] = [];
+  class Socket {
+    static readonly OPEN = 1;
+    readonly readyState = 1;
+    onopen?: () => void;
+    onmessage?: (message: { readonly data: string }) => void;
+    constructor(url: string) {
+      urls.push(url);
+      queueMicrotask(() => this.onopen?.());
+    }
+    send(data: string) {
+      const [command, key, filter] = JSON.parse(data) as [string, string, unknown];
+      if (command === "CLOSE") {
+        closed.push(key);
+        return;
+      }
+      const reply = answers[filters.length];
+      filters.push(filter);
+      for (const [type, ...parts] of reply ?? []) {
+        this.onmessage?.({ data: JSON.stringify([type, key, ...parts]) });
+      }
+    }
+    close() {
+      this.onmessage = undefined;
+    }
+  }
+  vi.stubGlobal("WebSocket", Socket);
+  return { urls, filters, closed };
+}
+
+const empty = [["EOSE"]];
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Nostr", () => {
+  it("tries another relay after an empty EOSE and closes both subscriptions", async () => {
+    const seen = relay(empty, recorded);
+    const post = await getPost(note, { raw: true });
+    expect(post).toMatchObject({
+      platform,
+      id,
+      url: `nostr:${note}`,
+      unverified: true,
+      author: { id: pubkey },
+      raw: { kind: 1 },
+    });
+    expect(post.text).toContain("Amber 7.0.1");
+    expect(seen.filters).toEqual(
+      Array.from({ length: 2 }, () => ({ ids: [id], kinds: [1], limit: 1 })),
+    );
+    expect(seen.closed).toHaveLength(2);
+  });
+
+  it("moves only trusted nevent hints to the front", async () => {
+    const hints = ["wss://untrusted.example", "wss://two.example"].flatMap((url) => [
+      1,
+      url.length,
+      ...new TextEncoder().encode(url),
+    ]);
+    const nevent = bech32.encode(
+      "nevent",
+      Uint8Array.from([0, 32, ...hex.decode(id), ...hints]),
+      5000,
+    );
+    const seen = relay(recorded);
+    expect(
+      await getPost(nevent, { config: { relays: [config.baseURL, "wss://two.example"] } }),
+    ).toMatchObject({ id });
+    expect(seen.urls).toEqual(["wss://two.example/"]);
+  });
+
+  it("distinguishes no match, refusal, timeout and cancellation", async () => {
+    relay([["EVENT", { ...event, id: pubkey }], ["EOSE"]]);
+    await expect(getPost(id, options)).rejects.toBeInstanceOf(NotFoundError);
+    relay([["CLOSED", "restricted"]]);
+    await expect(getPost(id, options)).rejects.toThrow(/refused/u);
+    relay([]);
+    await expect(getPost(id, { ...options, timeout: 5 })).rejects.toThrow(/timed out/u);
+    const seen = relay();
+    await expect(getPost(id, { ...options, signal: AbortSignal.abort() })).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    expect(seen.urls).toEqual([]);
+  });
+
+  it("resolves an allowed NIP-05 host and reads kind zero without claiming verification", async () => {
+    const http = serve({
+      "nostr.json?name=alice": { status: 200, body: JSON.stringify({ names: { alice: pubkey } }) },
+    });
+    const seen = relay([
+      ["EVENT", { ...event, kind: 0, content: '{"name":"Alice","about":"Hi"}' }],
+      ["EOSE"],
+    ]);
+    await expect(getAccount("alice@elsewhere.example", options)).rejects.toBeInstanceOf(
+      InvalidReferenceError,
+    );
+    const account = await getAccount("alice@primal.net", options);
+    expect(account).toMatchObject({
+      name: "Alice",
+      description: "Hi",
+      unverified: true,
+      id: pubkey,
+    });
+    expect(account.raw).toBeUndefined();
+    expect(http.map((entry) => entry.url)).toEqual([
+      "https://primal.net/.well-known/nostr.json?name=alice",
+    ]);
+    expect(seen.filters).toEqual([{ kinds: [0], authors: [pubkey], limit: 1 }]);
+    relay([["EVENT", { ...event, kind: 0 }], ["EOSE"]]);
+    await expect(getAccount(account.url, options)).rejects.toBeInstanceOf(ResponseError);
+  });
+
+  it("keeps notes from the same second across inclusive until pages", async () => {
+    const first = { ...event, id: "1".repeat(64) };
+    const second = { ...event, id: "2".repeat(64) };
+    const batch = [["EVENT", second], ["EVENT", first], ["EVENT", first], ["EOSE"]];
+    const seen = relay(batch, batch);
+    const page = await getAccountPosts(pubkey, { ...options, limit: 1 });
+    expect(page.posts.map((post) => post.id)).toEqual([first.id]);
+    const next = await getAccountPosts(pubkey, { ...options, limit: 1, cursor: page.nextCursor });
+    expect(next.posts.map((post) => post.id)).toEqual([second.id]);
+    expect(next.nextCursor).toBeUndefined();
+    expect(seen.filters[1]).toEqual({ kinds: [1], authors: [pubkey], until: 300, limit: 3 });
+  });
+
+  it("finds the root from a nested reply and leaves out mentions", async () => {
+    const child = { ...event, id: "1".repeat(64), tags: [["e", id, "", "root"]] };
+    const reply = {
+      ...event,
+      id: "2".repeat(64),
+      tags: [...child.tags, ["e", child.id, "", "reply"]],
+    };
+    const mention = { ...event, id: "3".repeat(64), tags: [["e", id, "", "mention"]] };
+    const seen = relay([["EVENT", reply], ["EOSE"]], recorded, [
+      ["EVENT", child],
+      ["EVENT", reply],
+      ["EVENT", mention],
+      ["EOSE"],
+    ]);
+    const thread = await getThread(reply.id, options);
+    expect(thread.root?.id).toBe(id);
+    expect(thread.posts.map((post) => post.replyToId)).toEqual([id, child.id]);
+    expect(seen.filters[2]).toMatchObject({ "#e": [id] });
+  });
+
+  it("only sends search to a relay advertising NIP-50", async () => {
+    serve({
+      "one.example": { status: 200, body: '{"supported_nips":[1]}' },
+      "two.example": { status: 200, body: '{"supported_nips":[1,50]}' },
+    });
+    const seen = relay(recorded);
+    await expect(searchPosts("Amber", options)).rejects.toBeInstanceOf(UnsupportedOperationError);
+    const page = await searchPosts("Amber", {
+      platform,
+      config: { relays: [config.baseURL, "wss://two.example"] },
+    });
+    expect(page.posts[0]?.id).toBe(id);
+    expect(seen.urls).toEqual(["wss://two.example/"]);
+    expect(seen.filters[0]).toMatchObject({ search: "Amber", kinds: [1] });
+  });
+});

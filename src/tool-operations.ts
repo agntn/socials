@@ -183,6 +183,7 @@ function header(post: Post): string[] {
       post.createdAt ?? "no date",
       `${post.platform} via ${post.provider}`,
       post.isPreview ? "preview only" : undefined,
+      post.unverified ? "unverified event" : undefined,
     ]),
     sanitizeLine(post.url),
     line([
@@ -309,6 +310,7 @@ export async function accountGet(
       count(result.posts, "posts"),
       fact("reputation", result.reputation),
       result.verified ? "verified" : undefined,
+      result.unverified ? "unverified event" : undefined,
       allowance(result.quota),
     ]),
   ].filter((entry) => entry !== "");
