@@ -155,8 +155,24 @@ const CLOSING: Readonly<Record<string, Handler>> = {
   ...Object.fromEntries(BLOCKS.map((name): [string, Handler] => [name, append("\n")])),
 };
 
-/** Elements whose contents are code, not text. */
-const RAW: readonly string[] = ["script", "style"];
+/**
+ * Finds where a tag ends. A `>` inside a quoted attribute value doesn't count.
+ *
+ * @param fragment - The HTML.
+ * @param open - Index of a `<`.
+ * @returns {number} The index right after the tag, or -1 when it never closes.
+ */
+function tagEnd(fragment: string, open: number): number {
+  const name = /<\/?[A-Za-z][^\t\n\f\r />]*/uy;
+  name.lastIndex = open;
+  if (!name.test(fragment)) return fragment.indexOf(">", open) + 1 || -1;
+  let end = name.lastIndex;
+  const attribute =
+    /[\t\n\f\r /]+|[^\t\n\f\r />][^\t\n\f\r />=]*(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^\t\n\f\r "'>][^\t\n\f\r >]*)?)?/uy;
+  attribute.lastIndex = end;
+  while (attribute.test(fragment)) end = attribute.lastIndex;
+  return fragment[end] === ">" ? end + 1 : -1;
+}
 
 /**
  * Reads the tag or comment that opens at `open`.
@@ -166,27 +182,31 @@ const RAW: readonly string[] = ["script", "style"];
  * @returns {Tag | undefined} The tag, or nothing when it never closes.
  */
 function readTag(fragment: string, open: number): Tag | undefined {
-  const comment = fragment.startsWith("<!--", open);
-  const close = fragment.indexOf(comment ? "-->" : ">", open);
-  if (close === -1) return undefined;
-  if (comment) return { name: "", closing: false, source: "", end: close + 3 };
-  const source = fragment.slice(open + 1, close);
-  const name = /^\/?([a-z][a-z\d]*)/iu.exec(source)?.[1] ?? "";
-  return { name: name.toLowerCase(), closing: source.startsWith("/"), source, end: close + 1 };
+  if (fragment.startsWith("<!--", open)) {
+    const close = fragment.indexOf("-->", open);
+    return close === -1 ? undefined : { name: "", closing: false, source: "", end: close + 3 };
+  }
+  const end = tagEnd(fragment, open);
+  if (end === -1) return undefined;
+  const source = fragment.slice(open + 1, end - 1);
+  const name = /^\/?([A-Za-z][A-Za-z\d]*)(?=[\t\n\f\r /]|$)/u.exec(source)?.[1] ?? "";
+  return { name: name.toLowerCase(), closing: source.startsWith("/"), source, end };
 }
 
 /**
  * Finds where text resumes after a tag, jumping over the contents of a script or a style.
  *
- * @param lowered - The HTML in lowercase, for the search.
+ * @param fragment - Original HTML. Lowercasing `İ` shifts every offset after it.
  * @param tag - The tag just read.
  * @returns {number} The index to continue from, or -1 when the element never ends.
  */
-function resume(lowered: string, tag: Tag): number {
-  if (tag.closing || !RAW.includes(tag.name)) return tag.end;
-  const end = lowered.indexOf(`</${tag.name}`, tag.end);
-  const after = end === -1 ? -1 : lowered.indexOf(">", end);
-  return after === -1 ? -1 : after + 1;
+function resume(fragment: string, tag: Tag): number {
+  if (tag.closing || (tag.name !== "script" && tag.name !== "style")) return tag.end;
+  const close =
+    tag.name === "script" ? /<\/script(?=[\t\n\f\r />])/gi : /<\/style(?=[\t\n\f\r />])/gi;
+  close.lastIndex = tag.end;
+  const match = close.exec(fragment);
+  return match ? tagEnd(fragment, match.index) : -1;
 }
 
 /**
@@ -209,7 +229,6 @@ export function htmlToText(fragment: string): string {
     listed: false,
     marked: false,
   };
-  const lowered = fragment.toLowerCase();
   let index = 0;
   while (index !== -1 && index < fragment.length) {
     const open = fragment.indexOf("<", index);
@@ -218,7 +237,7 @@ export function htmlToText(fragment: string): string {
     if (!tag) break;
     const handler = (tag.closing ? CLOSING : OPENING)[tag.name];
     if (handler) flat = handler(flat, tag.source);
-    index = resume(lowered, tag);
+    index = resume(fragment, tag);
   }
   return decodeEntities(flat.text)
     .replaceAll(NBSP, " ")
