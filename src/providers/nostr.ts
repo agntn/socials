@@ -155,13 +155,20 @@ export class Nostr extends Provider {
     return new Set([...preferred, ...targets]);
   }
 
+  private subscription(filter: RelayFilter, options: Readonly<RequestOptions>) {
+    return {
+      filter,
+      timeout: options.timeout ?? this.timeout,
+      signal: joinSignals(this.signal, options.signal),
+    };
+  }
+
   private async read(
     selection: Selection & { readonly limit: number },
     options: Readonly<RequestOptions>,
   ) {
     const { filter, limit } = selection;
-    const signal = joinSignals(this.signal, options.signal);
-    const request = { timeout: this.timeout, ...options, filter: { ...filter, limit }, signal };
+    const request = this.subscription({ ...filter, limit }, options);
     let failure: unknown;
     let supported = false;
     for (const url of this.targets(selection)) {
@@ -171,7 +178,7 @@ export class Nostr extends Provider {
         const events = await subscribe(url, request);
         if (events.length) return events;
       } catch (error) {
-        signal?.throwIfAborted();
+        request.signal?.throwIfAborted();
         failure = error;
       }
     }
@@ -275,10 +282,14 @@ export class Nostr extends Provider {
   ): Promise<Thread> {
     const event = await this.note(ref.id, options);
     const id = parents(event).threadId ?? event.id;
-    const root =
-      options.cursor === undefined
-        ? toPost(id === event.id ? event : await this.note(id, options), options.raw)
-        : undefined;
+    let root: Post | undefined;
+    if (options.cursor === undefined) {
+      try {
+        root = toPost(id === event.id ? event : await this.note(id, options), options.raw);
+      } catch (error) {
+        if (!(error instanceof NotFoundError)) throw error;
+      }
+    }
     const page = await this.page(
       { filter: { kinds: [1], "#e": [id] }, hints: decodeNostr(ref.id, "post").relays },
       options,

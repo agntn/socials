@@ -159,6 +159,26 @@ describe("Nostr", () => {
     expect(seen.filters[1]).toEqual({ kinds: [1], authors: [pubkey], until: 300, limit: 3 });
   });
 
+  it("returns replies when the relay has lost the root, but not when it refuses the lookup", async () => {
+    const child = { ...event, id: "1".repeat(64), tags: [["e", id, "", "root"]] };
+    const replies = [["EVENT", child], ...empty];
+    const seen = relay(replies, empty, replies);
+    const thread = await getThread(child.id, options);
+    expect(thread.id).toBe(id);
+    expect(thread.root).toBeUndefined();
+    expect(thread.posts.map((post) => post.id)).toEqual([child.id]);
+    expect(seen.filters[2]).toMatchObject({ "#e": [id] });
+    relay(replies, [["CLOSED", "restricted"]]);
+    await expect(getThread(child.id, options)).rejects.toThrow(/refused/u);
+  });
+
+  it("keeps the configured deadline when the call has no timeout", async () => {
+    relay([]);
+    await expect(
+      getPost(note, { config: { ...config, timeout: 5 }, timeout: undefined }),
+    ).rejects.toThrow(/timed out/u);
+  });
+
   it("finds the root from a nested reply and leaves out mentions", async () => {
     const child = { ...event, id: "1".repeat(64), tags: [["e", id, "", "root"]] };
     const reply = {
