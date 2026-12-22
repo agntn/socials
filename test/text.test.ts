@@ -14,8 +14,22 @@ describe("htmlToText", () => {
     expect(htmlToText("<ul>\n<li>a</li>\n<li>b</li>\n</ul>")).toBe("- a\n- b");
     expect(htmlToText("<ul>\n<li>\n<p>a</p>\n</li>\n<li><p>b</p></li>\n</ul>")).toBe("- a\n- b");
     expect(htmlToText("<ol>\n<li>a\n\n<ul>\n<li>nested</li>\n</ul></li>\n<li>b</li>\n</ol>")).toBe(
-      "- a\n- nested\n- b",
+      "1. a\n- nested\n2. b",
     );
+  });
+
+  it("numbers an ordered list as the page did", () => {
+    expect(htmlToText("<ol><li>a</li><li>b</li></ol><p>See 2.</p><ol><li>c</li></ol>")).toBe(
+      "1. a\n2. b\n\nSee 2.\n\n1. c",
+    );
+    expect(htmlToText('<ol class="start lines" start="9"><li>a</li><li>b</li></ol>')).toBe(
+      "9. a\n10. b",
+    );
+    expect(htmlToText("<ol start=0><li>a<ol start='4'><li>b</li></ol></li><li>c</li></ol>")).toBe(
+      "0. a\n4. b\n1. c",
+    );
+    expect(htmlToText("<ul><li>a<ol><li>b</li></ol></li><li>c</li></ul>")).toBe("- a\n1. b\n- c");
+    expect(htmlToText('<ol start="99999999999"><li>a</li></ol>')).toBe("1. a");
   });
 
   it("keeps the blank lines around a list and inside an item", () => {
@@ -82,6 +96,7 @@ describe("htmlToText", () => {
     htmlToText('<a href="'.repeat(50_000));
     htmlToText(`<script>${"</script ".repeat(50_000)}`);
     htmlToText(`<a${" ".repeat(50_000)}${"b ".repeat(50_000)}`);
+    htmlToText("<ol><li>".repeat(50_000));
     expect(performance.now() - started).toBeLessThan(2000);
   });
 });
