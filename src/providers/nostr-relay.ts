@@ -65,7 +65,6 @@ function message(data: unknown, subscription: string): readonly unknown[] {
     throw failure("sent invalid JSON");
   }
   if (!Array.isArray(frame)) throw failure("sent a malformed message");
-  if (frame[0] === "NOTICE") throw failure("returned a notice instead of results");
   return frame[1] === subscription ? frame : [];
 }
 

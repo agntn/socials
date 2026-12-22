@@ -88,9 +88,10 @@ function relayTape(manifest) {
       };
       socket.onopen = () => socket.send(JSON.stringify(["REQ", "record", filter]));
       socket.onmessage = ({ data }) => {
-        const [type, , ...rest] = JSON.parse(data);
+        const [type, subscription, ...rest] = JSON.parse(data);
+        if (subscription !== "record") return;
         frames.push([type, ...rest]);
-        if (type !== "EVENT") {
+        if (type === "EOSE" || type === "CLOSED") {
           socket.close();
           resolve(frames);
         }

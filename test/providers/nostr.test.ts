@@ -47,7 +47,8 @@ function relay(...answers: readonly (readonly (readonly unknown[])[])[]) {
       const reply = answers[filters.length];
       filters.push(filter);
       for (const [type, ...parts] of reply ?? []) {
-        this.onmessage?.({ data: JSON.stringify([type, key, ...parts]) });
+        const frame = type === "NOTICE" ? [type, ...parts] : [type, key, ...parts];
+        this.onmessage?.({ data: JSON.stringify(frame) });
       }
     }
     close() {
@@ -62,6 +63,12 @@ const empty = [["EOSE"]];
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Nostr", () => {
+  it("keeps reading after a relay greeting", async () => {
+    const seen = relay([["NOTICE", "Welcome"], ...recorded]);
+    expect((await getPost(note, options)).id).toBe(id);
+    expect(seen.closed).toHaveLength(1);
+  });
+
   it("tries another relay after an empty EOSE and closes both subscriptions", async () => {
     const seen = relay(empty, recorded);
     const post = await getPost(note, { raw: true });
