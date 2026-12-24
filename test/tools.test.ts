@@ -65,6 +65,19 @@ describe("the socials tools", () => {
     expect(output).toContain("Media: video https://tg.i-c-a.su/media/telegram/459");
   });
 
+  it("shows how to continue a Telegram channel search", async () => {
+    serve({ "/s/telegram?q=Bot": "telegram/preview.html" });
+    const output = await text(postSearchTool, {
+      platform: "telegram",
+      author: "telegram",
+      query: "Bot",
+    });
+    expect(output).toContain("https://t.me/telegram/441");
+    expect(output).toContain(
+      'Next: the same query, filters and sort order, provider telegram, with cursor "441"',
+    );
+  });
+
   it("reads a public Telegram widget without an export", async () => {
     serve({ "/telegram/83?embed=1&mode=tme": "telegram/post.html" });
     const output = await text(postGetTool, { post: "telegram/83", platform: "telegram" });

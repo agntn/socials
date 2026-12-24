@@ -183,7 +183,7 @@ export interface SearchQuery extends ArchiveWindow, ForumScope {
   text: string;
   /** Keep a Reddit search inside one subreddit. */
   community?: string;
-  /** Reddit or Bitcointalk username, not a numeric id. */
+  /** Required on Telegram: the channel handle. On Reddit and Bitcointalk, a username rather than an id. */
   author?: string;
   /** Search just one part of a Reddit submission. Omit to search both. */
   field?: "title" | "selftext";

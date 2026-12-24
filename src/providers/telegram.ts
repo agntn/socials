@@ -2,16 +2,18 @@
 
 import { cutToDates } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
-import { accountDates, Provider } from "../core/provider.ts";
+import { accountDates, checkSearchFilters, Provider } from "../core/provider.ts";
 import { telegramChannel, telegramPost } from "../core/refs.ts";
 import { clampLimit, compact, htmlToText, isoFromDate } from "../core/text.ts";
 import type {
   AccountPostsOptions,
   AccountRef,
+  PageOptions,
   Post,
   PostPage,
   PostRef,
   RequestOptions,
+  SearchQuery,
 } from "../core/types.ts";
 
 const MESSAGE = /<div class="tgme_widget_message [^"]*" data-post="/u;
@@ -51,7 +53,7 @@ function message(fragment: string, channel: string, raw?: boolean): Post {
   });
 }
 
-function preview(html: string, channel: string, options: Readonly<AccountPostsOptions>): PostPage {
+function preview(html: string, channel: string, options: Readonly<PageOptions>): PostPage {
   const [header, ...fragments] = html.split(MESSAGE);
   const limit = clampLimit(options.limit, { fallback: 20, max: 100 });
   const posts: Post[] = [];
@@ -92,14 +94,43 @@ export class Telegram extends Provider {
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
     const dates = accountDates(options, this.name);
-    const channel = telegramChannel(ref.handle ?? "");
+    const page = await this.channelPage(telegramChannel(ref.handle ?? ""), options);
+    return cutToDates(page, dates);
+  }
+
+  override async searchPosts(
+    { author, ...search }: Readonly<SearchQuery>,
+    options: Readonly<PageOptions> = {},
+  ): Promise<PostPage> {
+    if (!author) {
+      throw new InvalidReferenceError("Telegram search needs a public channel handle in author");
+    }
+    const channel = telegramChannel(author.replace(/^@/u, ""));
+    checkSearchFilters(search, this.name);
+    if (!search.text.trim()) {
+      throw new InvalidReferenceError("Enter text to search for in the Telegram channel");
+    }
+    return this.channelPage(channel, options, search.text);
+  }
+
+  private async channelPage(
+    channel: string,
+    options: Readonly<PageOptions>,
+    query?: string,
+  ): Promise<PostPage> {
     const { cursor } = options;
     if (cursor !== undefined && !/^[1-9]\d{0,9}$/u.test(cursor)) {
       throw new InvalidReferenceError("Use the message number from the previous Telegram page", {
         provider: this.name,
       });
     }
-    const url = `${this.baseURL}/s/${channel}${cursor ? `?before=${cursor}` : ""}`;
-    return cutToDates(preview(await this.text(url, options), channel, options), dates);
+    const url = new URL(`${this.baseURL}/s/${channel}`);
+    if (query !== undefined) url.searchParams.set("q", query);
+    if (cursor) url.searchParams.set("before", cursor);
+    const html = await this.text(url.href, options);
+    if (query !== undefined && html.includes('<div class="tme_no_messages_found">')) {
+      return { posts: [] };
+    }
+    return preview(html, channel, options);
   }
 }

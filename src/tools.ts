@@ -237,7 +237,7 @@ export const postSearchTool = defineTool({
   name: "socials_post_search",
   title: "Search Posts",
   description:
-    "Search posts by text on one platform: x, reddit, bitcointalk (through the Ninjastic archive), discourse, stackexchange (questions only), stackernews, hackernews or nostr (NIP-50 relays only). Each match has the same facts as socials_post_get with the text cut to a preview. community keeps a Reddit search to one subreddit. When the answer ends with a `Next:` line there are more matches: repeat the call with that cursor and the provider it names.",
+    "Search posts by text on one platform: x, reddit, bitcointalk (through the Ninjastic archive), discourse, stackexchange (questions only), stackernews, hackernews, nostr (NIP-50 relays only) or telegram (one public channel). Each match has the same facts as socials_post_get with the text cut to a preview. community keeps a Reddit search to one subreddit. For more matches, repeat the same query and filters with the cursor and provider from `Next:`.",
   snippet: "Use socials_post_search to search posts on one social platform.",
   guidelines: [
     "Dates work on Bitcointalk and Reddit. Arctic Shift needs a Reddit author or community.",
@@ -254,7 +254,7 @@ export const postSearchTool = defineTool({
   input: Type.Object(
     {
       query: Type.String({ description: "Text to search for", minLength: 1, maxLength: 512 }),
-      platform: Type.Enum(DISCUSSIONS, { description: "Platform to search" }),
+      platform: Type.Enum([...PLATFORMS], { description: "Platform to search" }),
       host: Type.Optional(
         Type.String({
           description: `Required on Stack Exchange: the site, e.g. bitcoin.stackexchange.com or stackoverflow.com. On Discourse: ${discourseHosts.join(" (default) or ")}.`,
@@ -263,7 +263,8 @@ export const postSearchTool = defineTool({
       ),
       author: Type.Optional(
         Type.String({
-          description: "Reddit or Bitcointalk username, not a user id",
+          description:
+            "Required on Telegram: the public channel handle. Reddit or Bitcointalk username, not a user id",
           maxLength: 128,
         }),
       ),
