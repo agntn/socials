@@ -24,6 +24,27 @@ describe("htmlToText", () => {
     ).toBe("- a\n  - b\n    1. c\n  - d\n- e");
   });
 
+  it("lines up a nested item's next line with its text", () => {
+    expect(htmlToText("<ul><li>a<ul><li>b<br>c</li></ul></li></ul>")).toBe("- a\n  - b\n    c");
+    expect(htmlToText("<ul><li>a<ul><li><p>b</p><p>c</p></li></ul></li></ul>")).toBe(
+      "- a\n  - b\n\n    c",
+    );
+  });
+
+  it("follows the width of each number and resumes the parent indent", () => {
+    expect(
+      htmlToText(
+        "<ul><li>a<ol start=9><li>b<br> c</li><li>d<br>\t<em>e</em><ul><li>f</li></ul>g</li></ol>h<br>i</li></ul>",
+      ),
+    ).toBe("- a\n  9. b\n     c\n  10. d\n      e\n    - f\n      g\nh\ni");
+  });
+
+  it("keeps the code's own indent on top of the item's", () => {
+    expect(htmlToText("<ul><li>a<ul><li>b<br><pre>  x\n    y</pre> z</li></ul></li></ul>")).toBe(
+      "- a\n  - b\n      x\n        y\n    z",
+    );
+  });
+
   it("numbers an ordered list as the page did", () => {
     expect(htmlToText("<ol><li>a</li><li>b</li></ol><p>See 2.</p><ol><li>c</li></ol>")).toBe(
       "1. a\n2. b\n\nSee 2.\n\n1. c",
