@@ -161,7 +161,7 @@ describe("routing", () => {
     expect(page.nextCursor).toBe(cursor);
     const options = { platform: "reddit", provider, cursor } as const;
     expect(await searchPosts("test", options)).toEqual(page);
-    expect(await getAccountPosts("example", options)).toEqual(page);
+    expect(await getAccountPosts("example", options)).toEqual({ ...page, provider });
   });
 
   it("reports mixed failures together, each under its provider", async () => {

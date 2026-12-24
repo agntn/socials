@@ -162,10 +162,14 @@ describe("account dates elsewhere", () => {
       "/v0/user/pg.json": { status: 503 },
       "hn.algolia.com": { status: 200, body: '{"hits":[{}],"nbHits":2,"nbPages":2}' },
     });
-    const args = { account: "pg", platform: "hackernews", limit: 1, since };
-    const { content } = await invokeTool(accountPostsTool, args);
-    expect(content.find((part) => part.type === "text")?.text).toContain(
+    const args = { account: "pg", platform: "hackernews", limit: 1 };
+    const dated = await invokeTool(accountPostsTool, { ...args, since });
+    expect(dated.content.find((part) => part.type === "text")?.text).toContain(
       `Next: the same account, since ${since}, provider hnalgolia, with cursor "1"`,
+    );
+    const unbounded = await invokeTool(accountPostsTool, args);
+    expect(unbounded.content.find((part) => part.type === "text")?.text).toContain(
+      `Next: the same account, provider hnalgolia, with cursor "1"`,
     );
   });
 

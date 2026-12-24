@@ -63,10 +63,15 @@ function postsInWindow(page: PostPage, { since, until }: DateWindow): PostPage["
  */
 export function checkAccountPage(page: PostPage, dates: AccountDates): PostPage {
   const { since, until, provider } = dates;
-  if (since === undefined && until === undefined) return page;
-  const posts = postsInWindow(page, dates);
-  if (posts === page.posts) return page.provider === provider ? page : { ...page, provider };
-  return compact({ provider, posts, nextCursor: page.nextCursor, quota: page.quota });
+  if (since === undefined && until === undefined) {
+    if (page.posts.length > 0 || page.nextCursor === undefined) return page;
+  } else {
+    const posts = postsInWindow(page, dates);
+    if (posts !== page.posts) {
+      return compact({ provider, posts, nextCursor: page.nextCursor, quota: page.quota });
+    }
+  }
+  return page.provider === provider ? page : { ...page, provider };
 }
 
 /**
