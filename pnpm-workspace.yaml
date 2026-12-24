@@ -34,9 +34,9 @@ catalogs:
     nuxt: 4.6.3
     ufo: 1.6.4
   dev:
-    "@iconify-json/lucide": 1.2.151
-    "@iconify-json/simple-icons": 1.2.101
-    "@iconify-json/vscode-icons": 1.2.96
+    "@iconify-json/lucide": 1.2.168
+    "@iconify-json/simple-icons": 1.2.107
+    "@iconify-json/vscode-icons": 1.2.109
     "@nuxt/content": 3.16.1
     "@nuxt/ui": 4.12.0
     shiki: 4.5.0
