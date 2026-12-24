@@ -169,7 +169,8 @@ function redditIds(url: URL, segments: readonly string[]): (string | undefined)[
     return [fourth, sixth];
   }
   if (first === "comments") return [second, fourth];
-  return url.hostname.toLowerCase().endsWith("redd.it") ? [first] : [];
+  if (url.hostname.endsWith("redd.it")) return [first];
+  return first === "gallery" && segments.length === 2 ? [second] : [];
 }
 
 function discourseTarget(url: URL): Target {
