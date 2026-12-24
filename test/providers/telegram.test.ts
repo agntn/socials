@@ -104,7 +104,7 @@ describe("Telegram public previews", () => {
         { status: 200, body: '<div class="tgme_page_action">View in Telegram</div>' },
       ],
     });
-    await expect(getAccountPosts(CHANNEL)).rejects.toThrow(/redirected/u);
+    await expect(getAccountPosts(CHANNEL)).rejects.toThrow(/HTTP 302/u);
     await expect(getAccountPosts(CHANNEL)).rejects.toThrow(/no public preview/u);
     expect(seen).toHaveLength(2);
   });
