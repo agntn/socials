@@ -1,6 +1,6 @@
 {
   "name": "@agntn/socials",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Posts, threads and accounts from X, Reddit, Bitcointalk, Discourse, Stack Exchange, Stacker News, Hacker News and Nostr, plus public Telegram posts",
   "keywords": [
     "agents",
