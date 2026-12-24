@@ -159,6 +159,15 @@ describe("Nostr", () => {
     expect(seen.filters[1]).toEqual({ kinds: [1], authors: [pubkey], until: 300, limit: 3 });
   });
 
+  it("tries the next relay when every note predates since", async () => {
+    const old = { ...event, id: "1".repeat(64), created_at: 299 };
+    relay([["EVENT", old], ...empty], [["EVENT", event], ...empty]);
+
+    const page = await getAccountPosts(pubkey, { platform, since: "1970-01-01T00:05:00Z" });
+
+    expect(page.posts.map((post) => post.id)).toEqual([event.id]);
+  });
+
   it("sends the dates to the relay and keeps since on the next page", async () => {
     const notes = [340, 320, 299].map((created_at, index) => [
       "EVENT",

@@ -42,12 +42,19 @@ function isEvent(value: unknown): value is RelayEvent {
   );
 }
 
+function matchesTime(seconds: number, filter: RelayFilter): boolean {
+  return (
+    Number.isSafeInteger(seconds) &&
+    isoFromSeconds(seconds) !== undefined &&
+    (filter.since === undefined || seconds >= filter.since) &&
+    (filter.until === undefined || seconds <= filter.until)
+  );
+}
+
 function matches(event: RelayEvent, filter: RelayFilter): boolean {
   return (
     filter.kinds.includes(event.kind) &&
-    Number.isSafeInteger(event.created_at) &&
-    isoFromSeconds(event.created_at) !== undefined &&
-    (filter.until === undefined || event.created_at <= filter.until) &&
+    matchesTime(event.created_at, filter) &&
     (!filter.ids || filter.ids.includes(event.id)) &&
     (!filter.authors || filter.authors.includes(event.pubkey))
   );
