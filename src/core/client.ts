@@ -220,7 +220,7 @@ async function exchange(
  *
  * @param url - Absolute URL.
  * @param options - Provider name, deadline, headers and an optional JSON body.
- * @returns {Promise<ClientResponse>} Status, headers and body bytes of a 2xx or 3xx answer.
+ * @returns {Promise<ClientResponse>} Status, headers and body bytes of a 2xx response.
  * @throws {SocialsError} Typed by what went wrong; a caller's abort passes through untouched.
  */
 export async function request(url: string, options: ClientRequest = {}): Promise<ClientResponse> {
