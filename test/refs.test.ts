@@ -105,6 +105,19 @@ describe("post and thread links", () => {
     },
   );
 
+  it("finds the same post and thread behind a Reddit gallery and its permalink", () => {
+    const gallery = "https://www.reddit.com/gallery/1xnocue";
+    const permalink = "https://www.reddit.com/r/Bitcoin/comments/1xnocue/";
+    expect(parsePostRef(gallery)).toEqual(parsePostRef(permalink));
+    expect(parseThreadRef(`${gallery}/?share_id=abc`)).toEqual(parseThreadRef(permalink));
+  });
+
+  it.each(["gallery", "gallery/bad-id", "gallery/1xnocue/extra"])("rejects Reddit /%s", (path) => {
+    const url = `https://reddit.com/${path}`;
+    expect(() => parsePostRef(url)).toThrow(InvalidReferenceError);
+    expect(() => parseThreadRef(url)).toThrow(InvalidReferenceError);
+  });
+
   it.each(["user", "u"])("keeps the profile, post and comment apart under /%s/", (prefix) => {
     const profile = `https://www.reddit.com/${prefix}/reddit`;
     const post = `${profile}/comments/1d1z7lq/`;
