@@ -4,9 +4,9 @@
  */
 
 import { query } from "../core/client.ts";
-import { dateWindow, instant } from "../core/date-window.ts";
+import { dateWindow, instant, type DateWindow } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
+import { accountDates, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -40,16 +40,21 @@ const ORIGIN = "https://bitcointalk.org/index.php";
 
 type Filter = Readonly<Record<string, string | undefined>>;
 
-function searchFilter(search: Readonly<SearchQuery>): Filter {
-  const author = search.author?.trim();
-  if (author === "") throw new InvalidReferenceError("Give a Bitcointalk username for author");
-  const { since, until } = dateWindow(search);
+function dateFilter({ since, until }: DateWindow): Filter {
   return {
-    content: search.text,
-    author,
     after_date: since,
     /** Ninjastic includes both endpoints. */
     before_date: until && new Date(Date.parse(until) - 1).toISOString(),
+  };
+}
+
+function searchFilter(search: Readonly<SearchQuery>): Filter {
+  const author = search.author?.trim();
+  if (author === "") throw new InvalidReferenceError("Give a Bitcointalk username for author");
+  return {
+    content: search.text,
+    author,
+    ...dateFilter(dateWindow(search)),
     order: search.oldestFirst ? "ASC" : undefined,
   };
 }
@@ -247,8 +252,8 @@ export class Ninjastic extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
-    return this.list({ author: this.handle(ref) }, options);
+    const dates = accountDates(options, this.name);
+    return this.list({ author: this.handle(ref), ...dateFilter(dates) }, options);
   }
 
   override async searchPosts(

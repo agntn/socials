@@ -113,7 +113,7 @@ socials search --platform bitcointalk --author satoshi --since 2009-01-01T00:00:
 
 That's all of 2009. Midnight belongs to the next year. `searchPosts` takes `author`, `since`, `until` and `oldestFirst` on Bitcointalk. Repeat the same search with `cursor` for the next page. Unsupported filters now raise an error, including `community` outside Reddit.
 
-On Reddit, `--kind comments` searches the replies. Often that's where the answer is. Give Arctic Shift an `--author` or `--community`. `--since` and `--until` work on both `search` and `posts`.
+On Reddit, `--kind comments` searches the replies. Often that's where the answer is. Give Arctic Shift an `--author` or `--community`. `--since` and `--until` work on `search` here too, and on `posts` for every platform.
 
 ## 🧠 Library
 

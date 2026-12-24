@@ -4,13 +4,14 @@
  */
 
 import { pause, query } from "../core/client.ts";
+import { cutToDates, epochSeconds } from "../core/date-window.ts";
 import {
   InvalidReferenceError,
   NotFoundError,
   RateLimitError,
   ResponseError,
 } from "../core/errors.ts";
-import { checkAccountKind, checkSearchFilters, joinSignals, Provider } from "../core/provider.ts";
+import { accountDates, checkSearchFilters, joinSignals, Provider } from "../core/provider.ts";
 import { stackExchangeSite } from "../core/stackexchange.ts";
 import {
   at,
@@ -391,10 +392,16 @@ export class StackExchange extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const dates = accountDates(options, this.name);
     const site = stackExchangeSite(ref.host);
     const path = `/users/${this.accountId(ref)}/posts`;
-    return this.list(path, { site, options, params: { sort: "creation" } });
+    const params = {
+      sort: "creation",
+      fromdate: dates.since && epochSeconds(dates.since),
+      /** Inclusive in the docs, exclusive in the answers. The page gets cut either way. */
+      todate: dates.until && epochSeconds(dates.until),
+    };
+    return cutToDates(await this.list(path, { site, options, params }), dates);
   }
 
   /**

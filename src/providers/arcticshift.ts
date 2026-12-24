@@ -4,7 +4,7 @@
  */
 
 import { pause, query } from "../core/client.ts";
-import { dateWindow } from "../core/date-window.ts";
+import { dateWindow, epochSeconds } from "../core/date-window.ts";
 import {
   HTTPError,
   InvalidReferenceError,
@@ -119,8 +119,8 @@ function parameters(filters: Filters, stream: Stream) {
     subreddit: community,
     [key]: text,
     /** Both archive bounds are strict and Reddit timestamps are whole seconds. */
-    after: since ? Math.ceil(Date.parse(since) / 1000) - 1 : undefined,
-    before: until ? Math.ceil(Date.parse(until) / 1000) : undefined,
+    after: since ? epochSeconds(since) - 1 : undefined,
+    before: until ? epochSeconds(until) : undefined,
   };
 }
 

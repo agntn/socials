@@ -4,8 +4,9 @@
  */
 
 import { query } from "../core/client.ts";
+import { epochSeconds } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
+import { accountDates, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -204,8 +205,15 @@ export class HnAlgolia extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
-    const params = { tags: `author_${this.handle(ref)}` };
+    const dates = accountDates(options, this.name);
+    const bounds = [
+      dates.since && `created_at_i>=${epochSeconds(dates.since)}`,
+      dates.until && `created_at_i<${epochSeconds(dates.until)}`,
+    ];
+    const params = {
+      tags: `author_${this.handle(ref)}`,
+      numericFilters: string(bounds.filter(Boolean).join(",")),
+    };
     return this.search("search_by_date", { params, options });
   }
 

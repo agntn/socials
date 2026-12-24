@@ -1,3 +1,4 @@
+import { cutToDates, epochSeconds } from "../core/date-window.ts";
 import {
   InvalidReferenceError,
   NotFoundError,
@@ -5,7 +6,7 @@ import {
   UnsupportedOperationError,
 } from "../core/errors.ts";
 import { decodeNostr, nostrURI, parseNip05 } from "../core/nostr.ts";
-import { checkAccountKind, checkSearchFilters, joinSignals, Provider } from "../core/provider.ts";
+import { accountDates, checkSearchFilters, joinSignals, Provider } from "../core/provider.ts";
 import type { ProviderMeta } from "../core/provider.ts";
 import { clampLimit, compact, isoFromSeconds, record, string } from "../core/text.ts";
 import type {
@@ -232,7 +233,7 @@ export class Nostr extends Provider {
   private async page(selection: Selection, options: Readonly<PageOptions>): Promise<PostPage> {
     const size = clampLimit(options.limit, { fallback: 20, max: 100 });
     const { until, id, skipped } = boundary(options.cursor);
-    const filter = { ...selection.filter, until };
+    const filter = { ...selection.filter, until: until ?? selection.filter.until };
     const events = await this.read({ ...selection, filter, limit: size + skipped + 1 }, options);
     const remaining = events
       .sort(newest)
@@ -250,9 +251,16 @@ export class Nostr extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const dates = accountDates(options, this.name);
     const { id, relays } = await this.identity(ref, options);
-    return this.page({ filter: { kinds: [1], authors: [id] }, hints: relays }, options);
+    const filter = {
+      kinds: [1],
+      authors: [id],
+      since: dates.since === undefined ? undefined : epochSeconds(dates.since),
+      /** A relay includes the second it's given. */
+      until: dates.until === undefined ? undefined : epochSeconds(dates.until) - 1,
+    };
+    return cutToDates(await this.page({ filter, hints: relays }, options), dates);
   }
 
   override async searchPosts(

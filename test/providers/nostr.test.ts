@@ -159,6 +159,29 @@ describe("Nostr", () => {
     expect(seen.filters[1]).toEqual({ kinds: [1], authors: [pubkey], until: 300, limit: 3 });
   });
 
+  it("sends the dates to the relay and keeps since on the next page", async () => {
+    const notes = [340, 320, 299].map((created_at, index) => [
+      "EVENT",
+      { ...event, id: String(index + 1).repeat(64), created_at },
+    ]);
+    const seen = relay([...notes, ["EOSE"]], [...notes.slice(1), ["EOSE"]]);
+    const dates = { since: "1970-01-01T00:05:00Z", until: "1970-01-01T00:06:00Z" };
+
+    const page = await getAccountPosts(pubkey, { ...options, ...dates, limit: 1 });
+    const cursor = page.nextCursor;
+    const next = await getAccountPosts(pubkey, { ...options, ...dates, limit: 2, cursor });
+
+    expect(seen.filters).toEqual([
+      { kinds: [1], authors: [pubkey], since: 300, until: 359, limit: 2 },
+      { kinds: [1], authors: [pubkey], since: 300, until: 340, limit: 4 },
+    ]);
+    expect([...page.posts, ...next.posts].map(({ createdAt }) => createdAt)).toEqual([
+      "1970-01-01T00:05:40.000Z",
+      "1970-01-01T00:05:20.000Z",
+    ]);
+    expect(next.nextCursor).toBeUndefined();
+  });
+
   it("returns replies when the relay has lost the root, but not when it refuses the lookup", async () => {
     const child = { ...event, id: "1".repeat(64), tags: [["e", id, "", "root"]] };
     const replies = [["EVENT", child], ...empty];
