@@ -121,6 +121,8 @@ export interface Post {
 
 /** A slice of posts and where the next one starts. */
 export interface PostPage {
+  /** Who issued the cursor, on a page cut to dates. It may have no post left to say so. */
+  provider?: string;
   posts: Post[];
   /** Pass back as `cursor` for the next slice; absent on the last one. */
   nextCursor?: string;

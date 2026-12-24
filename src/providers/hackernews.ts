@@ -3,8 +3,9 @@
  * single posts and accounts; whole threads and search go to the Algolia index.
  */
 
+import { cutToDates } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { checkAccountKind, Provider } from "../core/provider.ts";
+import { accountDates, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -130,16 +131,14 @@ export class HackerNews extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const dates = accountDates(options, this.name);
     const { submitted } = await this.user(ref, options);
     const start = numericCursor(options.cursor) ?? 0;
     const end = start + clampLimit(options.limit, LIMITS);
     const ids = submitted.slice(start, end).flatMap((id) => string(id) ?? []);
     const items = await Promise.all(ids.map(async (id) => this.item(id, options)));
-    return compact({
-      posts: items.flat(),
-      total: submitted.length,
-      nextCursor: when(end < submitted.length, String(end)),
-    });
+    const nextCursor = when(end < submitted.length, String(end));
+    const page = compact({ posts: items.flat(), total: submitted.length, nextCursor });
+    return cutToDates(page, dates);
   }
 }

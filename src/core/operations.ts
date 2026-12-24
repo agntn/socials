@@ -1,5 +1,6 @@
 /** The five reads, each routed to the first provider that can answer for the platform. */
 
+import { dateWindow } from "./date-window.ts";
 import { OPERATIONS } from "./provider.ts";
 import { parseAccountRef, parsePostRef, parseThreadRef } from "./refs.ts";
 import { run } from "./resolve.ts";
@@ -110,8 +111,9 @@ export async function getAccount(
  * Lists what an account posted, newest first.
  *
  * @param input - Profile URL, handle or account reference. X also takes `id:12`.
- * @param options - Routing, window, deadline and signal.
- * @returns {Promise<PostPage>} A slice of the account's posts.
+ * @param options - Routing, window, dates, deadline and signal.
+ * @returns {Promise<PostPage>} A slice of the account's posts. With dates it can be
+ *   empty and still carry a cursor.
  */
 export async function getAccountPosts(
   input: string | Readonly<AccountRef>,
@@ -121,6 +123,7 @@ export async function getAccountPosts(
   if (options.includeReplies && ref.platform !== "x") {
     throw new SocialsError("includeReplies is only available on X timelines");
   }
+  dateWindow(options);
   const providerName = archiveProvider(ref.platform, options);
   return run(
     { platform: ref.platform, capability: "accountPosts", provider: providerName },
@@ -140,7 +143,8 @@ function archiveProvider(
   options: Readonly<AccountPostsOptions & RouteOptions>,
 ): string | undefined {
   const { kind, since, until, provider, cursor } = options;
-  if (kind !== undefined || since !== undefined || until !== undefined) {
+  const dated = platform === "reddit" && (since !== undefined || until !== undefined);
+  if (kind !== undefined || dated) {
     return requireArchive(platform, provider);
   }
   if (provider === undefined && platform === "reddit" && cursor?.startsWith("as:")) {

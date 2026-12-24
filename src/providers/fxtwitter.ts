@@ -1,6 +1,7 @@
 /** FxTwitter (FixTweet): a public proxy that answers X reads as JSON, no key needed. */
 
 import { query } from "../core/client.ts";
+import { cutToDates } from "../core/date-window.ts";
 import {
   HTTPError,
   InvalidReferenceError,
@@ -10,7 +11,7 @@ import {
   SearchUnavailableError,
 } from "../core/errors.ts";
 import { getAccount } from "../core/operations.ts";
-import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
+import { accountDates, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   compact,
@@ -139,12 +140,34 @@ function timelineQuery(options: Readonly<AccountPostsOptions>) {
   return { params, includeReplies: continued ? true : options.includeReplies };
 }
 
-function onTimeline(status: Readonly<Record<string, unknown>>, owner: TimelineFilter): boolean {
+type Status = Readonly<Record<string, unknown>>;
+
+function isOwner(user: unknown, owner: TimelineFilter): boolean {
+  if (owner.id) return string(at(user, "id")) === owner.id;
+  return text(at(user, "screen_name")).toLowerCase() === owner.handle?.toLowerCase();
+}
+
+function onTimeline(status: Status, owner: TimelineFilter): boolean {
   const repost = status["reposted_by"];
   if (!owner.includeReplies && !repost && status["replying_to"]) return false;
-  const actor = repost ?? status["author"];
-  if (owner.id) return string(at(actor, "id")) === owner.id;
-  return text(at(actor, "screen_name")).toLowerCase() === owner.handle?.toLowerCase();
+  return isOwner(repost ?? status["author"], owner);
+}
+
+/**
+ * Dates the end of a page by the last status the account wrote. Reposts keep the original's date.
+ *
+ * @param sent - Every status, hidden replies too.
+ * @param owner - The account, and `first` when a pin may open the page.
+ * @returns {string | undefined} The date, unless only a pin could tell.
+ */
+function reach(
+  sent: readonly Status[],
+  owner: TimelineFilter & { readonly first: boolean },
+): string | undefined {
+  const last = sent.findLastIndex(
+    (status) => !status["reposted_by"] && isOwner(status["author"], owner),
+  );
+  return last > 0 || !owner.first ? isoFromSeconds(sent[last]?.["created_timestamp"]) : undefined;
 }
 
 export class FxTwitter extends Provider {
@@ -318,15 +341,17 @@ export class FxTwitter extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const dates = accountDates(options, this.name);
     const { params, includeReplies } = timelineQuery(options);
+    const answer = (body: unknown, account: Pick<AccountRef, "handle" | "id">) => {
+      const owner = { ...account, includeReplies, first: options.cursor === undefined };
+      const oldest = reach(records(at(body, "results")), owner);
+      return cutToDates(this.toPage(body, { raw: options.raw, owner }), { ...dates, oldest });
+    };
     const key = this.timelineKey(ref);
     const first = await this.timeline(`/${key}/statuses${params}`, options);
     if (!(first instanceof NotFoundError)) {
-      const owner = ref.handle
-        ? { handle: ref.handle, includeReplies }
-        : { id: ref.id, includeReplies };
-      return this.toPage(first, { raw: options.raw, owner });
+      return answer(first, ref.handle ? { handle: ref.handle } : { id: ref.id });
     }
     if (!ref.handle) {
       throw new ResponseError(`fxtwitter answered HTTP 404 for the timeline of ${key}. Try again`, {
@@ -339,7 +364,7 @@ export class FxTwitter extends Provider {
       ? await this.timeline(`/id:${encodeURIComponent(id)}/statuses${params}`, options)
       : first;
     if (!(byId instanceof NotFoundError)) {
-      return this.toPage(byId, { raw: options.raw, owner: { id, includeReplies } });
+      return answer(byId, { id });
     }
     throw new ResponseError(
       `@${ref.handle} exists, but fxtwitter answered HTTP 404 for its timeline. Try again`,

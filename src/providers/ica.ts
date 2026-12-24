@@ -1,6 +1,7 @@
 import { query } from "../core/client.ts";
+import { cutToDates } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
-import { checkAccountKind, Provider } from "../core/provider.ts";
+import { accountDates, Provider } from "../core/provider.ts";
 import { telegramChannel, telegramPost } from "../core/refs.ts";
 import {
   clampLimit,
@@ -148,7 +149,7 @@ export class Ica extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const dates = accountDates(options, this.name);
     const channel = publicChannel(ref.handle ?? "");
     const key = channel.toLowerCase();
     const { limit, page } = pagination(key, options);
@@ -161,10 +162,7 @@ export class Ica extends Provider {
       if (entry) posts.push(entry);
     }
     const more = messages.length === limit && (total === undefined || page * limit < total);
-    return compact({
-      posts,
-      total,
-      nextCursor: more ? `ica:${key}:${limit}:${page + 1}` : undefined,
-    });
+    const nextCursor = more ? `ica:${key}:${limit}:${page + 1}` : undefined;
+    return cutToDates(compact({ posts, total, nextCursor }), dates);
   }
 }

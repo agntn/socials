@@ -9,6 +9,7 @@ export interface RelayFilter {
   readonly authors?: readonly string[];
   readonly "#e"?: readonly string[];
   readonly search?: string;
+  readonly since?: number;
   readonly until?: number;
   readonly limit: number;
 }

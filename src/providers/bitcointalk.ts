@@ -3,8 +3,9 @@
  * pages: twenty posts to a topic page, twenty to a page of an account's history.
  */
 
+import { cutToDates } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { checkAccountKind, Provider } from "../core/provider.ts";
+import { accountDates, Provider } from "../core/provider.ts";
 import { compact, decodeEntities, htmlToText, numericCursor, string, when } from "../core/text.ts";
 import type {
   Account,
@@ -347,7 +348,7 @@ export class Bitcointalk extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const dates = accountDates(options, this.name);
     const id = this.accountId(ref);
     const start = numericCursor(options.cursor) ?? 0;
     const url = `${this.baseURL}/index.php?action=profile;u=${id};sa=showPosts;start=${start}`;
@@ -363,10 +364,8 @@ export class Bitcointalk extends Provider {
       .slice(1)
       .flatMap((block) => this.historyPost(block, author, options.raw));
     const more = start + PAGE_SIZE <= lastOffset(page, /sa=showPosts;start=(\d+)"/gu);
-    return compact({
-      posts,
-      nextCursor: when(posts.length > 0 && more, String(start + PAGE_SIZE)),
-    });
+    const nextCursor = when(posts.length > 0 && more, String(start + PAGE_SIZE));
+    return cutToDates(compact({ posts, nextCursor }), dates);
   }
 
   /**

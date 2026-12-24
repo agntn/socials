@@ -1,7 +1,8 @@
 /** Stacker News through its own GraphQL endpoint, the one the site itself calls. No key for reads. */
 
+import { cutToDates } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
-import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
+import { accountDates, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -196,11 +197,11 @@ export class StackerNews extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const dates = accountDates(options, this.name);
     const limit = clampLimit(options.limit, LIMITS);
     const variables = { name: this.handle(ref), cursor: options.cursor, limit };
     const data = await this.graphql("items", { variables, options });
-    return this.toPage(at(data, "items"), options.raw);
+    return cutToDates(this.toPage(at(data, "items"), options.raw), dates);
   }
 
   override async searchPosts(

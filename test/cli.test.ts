@@ -125,12 +125,12 @@ describe("socials CLI", () => {
     }
   });
 
-  it("distinguishes account dates from search dates in help", () => {
+  it("offers account dates everywhere and search dates on two platforms", () => {
     const posts = run("posts", "--help").stdout.split("\n");
     const search = run("search", "--help").stdout.split("\n");
 
     for (const flag of ["--since", "--until"]) {
-      expect(posts.find((line) => line.includes(flag))).toContain("Reddit only");
+      expect(posts.find((line) => line.includes(flag))).toContain("Any platform");
       expect(search.find((line) => line.includes(flag))).toMatch(/Reddit.*Bitcointalk/u);
     }
   });

@@ -1,6 +1,7 @@
 /** What a provider is: one concrete source serving some operations on some platforms. */
 
 import { requestJSON, requestText, type ClientRequest } from "./client.ts";
+import { dateWindow, type AccountDates } from "./date-window.ts";
 import { InvalidReferenceError } from "./errors.ts";
 import type {
   Account,
@@ -43,16 +44,25 @@ export function checkSearchFilters(search: Readonly<SearchQuery>, provider: stri
   }
 }
 
-export function checkAccountKind(options: Readonly<AccountPostsOptions>, provider: string): void {
-  if (options.since !== undefined || options.until !== undefined) {
-    throw new InvalidReferenceError("Account dates need Arctic Shift on Reddit", { provider });
-  }
+/**
+ * Reads the dates of an account listing and refuses a kind, which only Arctic Shift knows.
+ *
+ * @param options - What the caller asked for.
+ * @param provider - Source about to list the posts.
+ * @returns {AccountDates} The checked dates, for {@link cutToDates}.
+ * @throws {InvalidReferenceError} On a kind or a malformed date.
+ */
+export function accountDates(
+  options: Readonly<AccountPostsOptions>,
+  provider: string,
+): AccountDates {
   if (options.kind !== undefined) {
     throw new InvalidReferenceError(
       `${provider} can't filter account posts by kind. Use arcticshift on Reddit.`,
       { provider },
     );
   }
+  return { provider, ...dateWindow(options) };
 }
 
 /** What the registry answers about a provider without loading its module. */
@@ -198,7 +208,7 @@ export interface Provider {
   /** Fetch one account. */
   getAccount?(ref: Readonly<AccountRef>, options?: Readonly<RequestOptions>): Promise<Account>;
 
-  /** List what an account posted, newest first. */
+  /** List what an account posted, newest first. Honors `since` and `until`, or throws. */
   getAccountPosts?(
     ref: Readonly<AccountRef>,
     options?: Readonly<AccountPostsOptions>,

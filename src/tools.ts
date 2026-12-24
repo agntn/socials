@@ -195,7 +195,11 @@ export const accountPostsTool = defineTool({
   description:
     "List what an account posted, newest first, on X, Reddit, Bitcointalk, Discourse, Stack Exchange, Stacker News, Hacker News, Nostr or Telegram. Each entry has the same facts as socials_post_get with the text cut to a preview. Pass a profile URL, a handle with platform or `id:12` with platform `x`. Telegram reads the public channel preview by default. Choose ica for a page from tg.i-c-a.su instead. When the answer ends with a `Next:` line there are older posts: repeat the call with that cursor and the provider it names. `End of list.` means there are none.",
   snippet: "Use socials_account_posts to read an account's recent posts.",
-  guidelines: ["Reddit dates pick Arctic Shift. Keep the dates, kind and provider when paging."],
+  guidelines: [
+    "Use since to see what's new on an account. A repost on X goes by the original's date.",
+    "Reddit dates pick Arctic Shift. Keep the dates, kind and provider when paging.",
+    "With dates, an empty page can still have a `Next:` line. Follow it.",
+  ],
   effect: "read",
   openWorld: true,
   cli: {
@@ -217,7 +221,7 @@ export const accountPostsTool = defineTool({
       limit,
       cursor,
       kind,
-      ...dateFilters("Reddit only"),
+      ...dateFilters("Any platform"),
       includeReplies: Type.Optional(
         Type.Boolean({
           description: "Include replies the account wrote on X. Off by default.",

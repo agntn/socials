@@ -5,8 +5,9 @@
 
 import { query } from "../core/client.ts";
 import { discourseOrigin } from "../core/discourse.ts";
+import { cutToDates } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
-import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
+import { accountDates, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   at,
   clampLimit,
@@ -442,7 +443,7 @@ export class Discourse extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const dates = accountDates(options, this.name);
     const handle = accountHandle(ref, this.name);
     const origin = discourseOrigin(ref.host, this.baseURL);
     const limit = clampLimit(options.limit, LIMITS);
@@ -458,10 +459,8 @@ export class Discourse extends Provider {
     const posts = records(actions).flatMap((action) =>
       this.actionPost(action, { origin, fallback: handle, keepRaw: options.raw }),
     );
-    return compact({
-      posts,
-      nextCursor: when(actions.length >= limit, String(offset + actions.length)),
-    });
+    const nextCursor = when(actions.length >= limit, String(offset + actions.length));
+    return cutToDates(compact({ posts, nextCursor }), dates);
   }
 
   private searchPost(

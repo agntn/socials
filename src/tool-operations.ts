@@ -244,7 +244,7 @@ function describePage(page: PostPage, more: string): string {
  * @returns {string} `, provider name,`, or an empty string if unknown.
  */
 function issuer(page: PostPage, pinned?: string): string {
-  const provider = page.posts[0]?.provider ?? pinned;
+  const provider = page.posts[0]?.provider ?? page.provider ?? pinned;
   return provider ? `, provider ${provider},` : "";
 }
 

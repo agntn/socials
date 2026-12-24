@@ -5,7 +5,7 @@
 
 import { query } from "../core/client.ts";
 import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
-import { checkAccountKind, checkSearchFilters, Provider } from "../core/provider.ts";
+import { accountDates, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   clampLimit,
   compact,
@@ -203,7 +203,12 @@ export class RedditRss extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const { since, until } = accountDates(options, this.name);
+    if (since !== undefined || until !== undefined) {
+      throw new InvalidReferenceError("On Reddit, account dates need arcticshift", {
+        provider: this.name,
+      });
+    }
     if (!ref.handle) {
       throw new InvalidReferenceError("redditrss looks accounts up by name", {
         provider: this.name,

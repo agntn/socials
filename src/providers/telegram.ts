@@ -1,7 +1,8 @@
 /** Telegram serves a post widget even when it won't show the channel history. */
 
+import { cutToDates } from "../core/date-window.ts";
 import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
-import { checkAccountKind, Provider } from "../core/provider.ts";
+import { accountDates, Provider } from "../core/provider.ts";
 import { telegramChannel, telegramPost } from "../core/refs.ts";
 import { clampLimit, compact, htmlToText, isoFromDate } from "../core/text.ts";
 import type {
@@ -90,7 +91,7 @@ export class Telegram extends Provider {
     ref: Readonly<AccountRef>,
     options: Readonly<AccountPostsOptions> = {},
   ): Promise<PostPage> {
-    checkAccountKind(options, this.name);
+    const dates = accountDates(options, this.name);
     const channel = telegramChannel(ref.handle ?? "");
     const { cursor } = options;
     if (cursor !== undefined && !/^[1-9]\d{0,9}$/u.test(cursor)) {
@@ -99,6 +100,6 @@ export class Telegram extends Provider {
       });
     }
     const url = `${this.baseURL}/s/${channel}${cursor ? `?before=${cursor}` : ""}`;
-    return preview(await this.text(url, options), channel, options);
+    return cutToDates(preview(await this.text(url, options), channel, options), dates);
   }
 }
