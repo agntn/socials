@@ -184,8 +184,7 @@ async function readBody(response: Response, provider: string | undefined): Promi
 /**
  * Performs the exchange: one fetch, the whole body read, both under the same signal.
  *
- * Redirects aren't followed. Every source is asked at its own address, and an answer that points
- * somewhere else is a failure, not a place to go and read from.
+ * Reject every 3xx without following Location.
  *
  * @param url - Absolute URL.
  * @param options - Headers and an optional JSON body.
@@ -209,7 +208,7 @@ async function exchange(
   });
   if (response.status >= 300 && response.status < 400) {
     throw new ResponseError(
-      `${options.provider ?? "source"} redirected ${sanitizeUrl(url)} elsewhere (HTTP ${response.status})`,
+      `${options.provider ?? "source"} answered HTTP ${response.status} for ${sanitizeUrl(url)}`,
       { provider: options.provider },
     );
   }

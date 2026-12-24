@@ -378,16 +378,28 @@ describe("the client", () => {
     expect(sent).toBeLessThan(32);
   });
 
-  it("doesn't follow a redirect to another address", async () => {
-    const seen = serve({
-      "a.example": { status: 302, headers: { location: "http://127.0.0.1:8080/admin" } },
-    });
+  it.each([
+    { status: 301, location: "https://a.example/x" },
+    { status: 302, location: "http://127.0.0.1:8080/admin" },
+  ])(
+    "reports HTTP $status without following or printing Location",
+    async ({ status, location }) => {
+      const url = "https://a.example/x";
+      const fetch = vi
+        .fn()
+        .mockResolvedValue(new Response(null, { status, headers: { location } }));
+      vi.stubGlobal("fetch", fetch);
 
-    await expect(request("https://a.example/x", { provider: "test" })).rejects.toThrow(
-      "test redirected https://a.example/x elsewhere (HTTP 302)",
-    );
-    expect(seen).toHaveLength(1);
-  });
+      await expect(request(url, { provider: "test" })).rejects.toMatchObject({
+        message: `test answered HTTP ${status} for ${url}`,
+        provider: "test",
+      });
+      expect(fetch).toHaveBeenCalledExactlyOnceWith(
+        url,
+        expect.objectContaining({ redirect: "manual" }),
+      );
+    },
+  );
 
   it("identifies itself and sends JSON as a POST", async () => {
     const seen = serve({ "a.example": { status: 200, body: "{}" } });
