@@ -1,6 +1,6 @@
 /** The five reads, each routed to the first provider that can answer for the platform. */
 
-import { dateWindow } from "./date-window.ts";
+import { checkAccountPage, dateWindow } from "./date-window.ts";
 import { OPERATIONS } from "./provider.ts";
 import { parseAccountRef, parsePostRef, parseThreadRef } from "./refs.ts";
 import { run } from "./resolve.ts";
@@ -123,16 +123,17 @@ export async function getAccountPosts(
   if (options.includeReplies && ref.platform !== "x") {
     throw new SocialsError("includeReplies is only available on X timelines");
   }
-  dateWindow(options);
+  const dates = dateWindow(options);
   const providerName = archiveProvider(ref.platform, options);
   return run(
     { platform: ref.platform, capability: "accountPosts", provider: providerName },
-    (provider) => {
+    async (provider) => {
       const operation = provider[OPERATIONS.accountPosts];
       if (!operation) {
         throw new UnsupportedOperationError(provider.name, "accountPosts", ref.platform);
       }
-      return operation.call(provider, ref, options);
+      const page = await operation.call(provider, ref, options);
+      return checkAccountPage(page, { ...dates, provider: provider.name });
     },
     options.config,
   );
