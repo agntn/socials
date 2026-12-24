@@ -23,6 +23,8 @@ interface List {
   readonly outer: List | undefined;
   /** Capped so deep lists can't balloon the output. */
   readonly indent: string;
+  /** Later lines belong under the text, not the marker. */
+  readonly continuation: string;
   /** What the next item is numbered, nothing in a list of dashes. */
   readonly next: number | undefined;
 }
@@ -39,6 +41,8 @@ interface Flat {
   readonly listed: boolean;
   /** The last thing written is a bare `- ` or `1. `. */
   readonly marked: boolean;
+  /** Spaces in a code block count. */
+  readonly pre: boolean;
 }
 
 /** One tag as the scanner met it. */
@@ -65,9 +69,14 @@ type Handler = (flat: Flat, source: string) => Flat;
 function add(flat: Flat, run: string): Flat {
   const visible = run.trimEnd();
   if (visible === "") return flat.marked ? flat : { ...flat, gap: flat.gap + run };
+  const line = flat.gap + (flat.marked ? visible.trimStart() : visible);
+  const indent = flat.list?.indent && flat.list.continuation;
+  const aligned = indent
+    ? line.replaceAll(flat.pre ? /\n(?!\n)/gu : /\n[ \t]*(?=[^ \t\n])/gu, `\n${indent}`)
+    : line;
   return {
     ...flat,
-    text: flat.text + flat.gap + (flat.marked ? visible.trimStart() : visible),
+    text: flat.text + aligned,
     gap: run.slice(visible.length),
     marked: false,
   };
@@ -130,7 +139,10 @@ const openItem: Handler = (flat, source) => {
     ...flat,
     text: `${flat.text}${flat.listed ? "" : flat.gap}\n${indent}${marker} `,
     gap: "",
-    list: list && next !== undefined ? { ...list, next: next + 1 } : list,
+    list:
+      list && next !== undefined
+        ? { ...list, next: next + 1, continuation: indent + " ".repeat(marker.length + 1) }
+        : list,
     listed: true,
     marked: true,
   };
@@ -142,7 +154,7 @@ const openItem: Handler = (flat, source) => {
  * @param flat - The text so far.
  * @returns {Flat} The same text.
  */
-const openCode: Handler = (flat) => ({ ...flat, marked: false });
+const openCode: Handler = (flat) => ({ ...flat, marked: false, pre: true });
 
 /**
  * Enters a list. A nested one carries on the items of the list around it.
@@ -152,9 +164,10 @@ const openCode: Handler = (flat) => ({ ...flat, marked: false });
  * @returns {Flat} The same text, one list deeper.
  */
 function openList(flat: Flat, next?: number): Flat {
+  const indent = flat.list ? `${flat.list.indent}  `.slice(0, 32) : "";
   return {
     ...flat,
-    list: { outer: flat.list, next, indent: flat.list ? `${flat.list.indent}  `.slice(0, 32) : "" },
+    list: { outer: flat.list, next, indent, continuation: `${indent}  ` },
     listed: flat.list !== undefined && flat.listed,
   };
 }
@@ -207,10 +220,11 @@ const OPENING: Readonly<Record<string, Handler>> = {
   },
 };
 
-const BLOCKS = ["p", "div", "tr", "table", "blockquote", "pre", "h1", "h2", "h3", "h4", "h5", "h6"];
+const BLOCKS = ["p", "div", "tr", "table", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6"];
 
 const CLOSING: Readonly<Record<string, Handler>> = {
   a: closeLink,
+  pre: (flat) => add({ ...flat, pre: false }, "\n"),
   ul: closeList,
   ol: closeList,
   ...Object.fromEntries(BLOCKS.map((name): [string, Handler] => [name, append("\n")])),
@@ -287,6 +301,7 @@ export function htmlToText(fragment: string): string {
     list: undefined,
     listed: false,
     marked: false,
+    pre: false,
   };
   let index = 0;
   while (index !== -1 && index < fragment.length) {
