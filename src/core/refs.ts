@@ -165,7 +165,9 @@ function item(id: string | null | undefined): Target | undefined {
  */
 function redditIds(url: URL, segments: readonly string[]): (string | undefined)[] {
   const [first, second, third, fourth, , sixth] = segments;
-  if (first === "r" && third === "comments") return [fourth, sixth];
+  if (third === "comments" && (first === "r" || first === "user" || first === "u")) {
+    return [fourth, sixth];
+  }
   if (first === "comments") return [second, fourth];
   return url.hostname.toLowerCase().endsWith("redd.it") ? [first] : [];
 }
@@ -215,21 +217,20 @@ const LOCATORS: Readonly<Record<Platform, (url: URL, segments: readonly string[]
   discourse: discourseTarget,
   stackexchange: stackExchangeTarget,
   x: (_, segments) => {
-    const [, second, third] = segments;
-    const status = second === "status" ? item(third) : undefined;
-    return status
-      ? { ...status, post: { id: third ?? "", threadId: third } }
-      : profilePath(segments);
+    const index = segments[0] === "i" && segments[1] === "web" ? 2 : 1;
+    const id = segments[index + 1];
+    if (segments[index] !== "status" || !id || !DIGITS.test(id)) return profilePath(segments);
+    return { thread: id, post: { id, threadId: id } };
   },
   reddit: (url, segments) => {
     const [submission = "", comment = ""] = redditIds(url, segments);
     const [first, second] = segments;
-    if (!REDDIT_ID.test(submission)) {
-      return (first === "user" || first === "u") && second ? { account: { handle: second } } : {};
-    }
+    const profile =
+      (first === "user" || first === "u") && second ? { account: { handle: second } } : {};
+    if (!REDDIT_ID.test(submission)) return profile;
     const threadId = `t3_${submission}`;
     const id = REDDIT_ID.test(comment) ? `t1_${comment}` : threadId;
-    return { thread: threadId, post: { id, threadId } };
+    return { ...profile, thread: threadId, post: { id, threadId } };
   },
   bitcointalk: (url) => {
     // SMF separates parameters with `;`, which `URLSearchParams` doesn't split on.

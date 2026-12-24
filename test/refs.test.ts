@@ -95,6 +95,36 @@ describe("Stack Exchange references", () => {
   });
 });
 
+describe("post and thread links", () => {
+  it.each(["x.com", "twitter.com", "fxtwitter.com", "fixupx.com", "vxtwitter.com", "fixvx.com"])(
+    "reads a web status on %s",
+    (host) => {
+      const url = `https://${host}/i/web/status/20?s=20`;
+      expect(parsePostRef(url)).toEqual({ platform: "x", id: "20", threadId: "20" });
+      expect(parseThreadRef(url)).toEqual({ platform: "x", id: "20" });
+    },
+  );
+
+  it.each(["user", "u"])("keeps the profile, post and comment apart under /%s/", (prefix) => {
+    const profile = `https://www.reddit.com/${prefix}/reddit`;
+    const post = `${profile}/comments/1d1z7lq/`;
+    const comment = `${post}title/pezxayh/`;
+    const threadId = "t3_1d1z7lq";
+    expect(parsePostRef(post)).toEqual({ platform: "reddit", id: threadId, threadId });
+    expect(parsePostRef(comment)).toEqual({ platform: "reddit", id: "t1_pezxayh", threadId });
+    expect(parseThreadRef(comment)).toEqual({ platform: "reddit", id: threadId });
+    expect(parseAccountRef(comment)).toEqual({ platform: "reddit", handle: "reddit" });
+    expect(() => parsePostRef(profile)).toThrow(InvalidReferenceError);
+  });
+
+  it.each(["https://x.com/jack/web/status/20", "https://x.com/i/web/status/oops"])(
+    "refuses %s",
+    (url) => {
+      expect(() => parsePostRef(url)).toThrow(InvalidReferenceError);
+    },
+  );
+});
+
 describe("parsePostRef", () => {
   it.each([
     ["https://x.com/jack/status/20", { platform: "x", id: "20", threadId: "20" }],
