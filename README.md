@@ -115,6 +115,12 @@ That's all of 2009. Midnight belongs to the next year. `searchPosts` takes `auth
 
 On Reddit, `--kind comments` searches the replies. Often that's where the answer is. Give Arctic Shift an `--author` or `--community`. `--since` and `--until` work on `search` here too, and on `posts` for every platform.
 
+On Telegram, `--author` picks the public channel. Yes, `telegram` twice:
+
+```bash
+socials search --platform telegram --author telegram widget
+```
+
 ## 🧠 Library
 
 ```ts
@@ -170,7 +176,7 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `stackernews`   | Stacker News   | ✓    | ✓      | ✓       | ✓             | ✓      | The site's own GraphQL endpoint             |
 | `hackernews`    | Hacker News    | ✓    |        | ✓       | ✓             |        | The official Firebase API                   |
 | `hnalgolia`     | Hacker News    | ✓    | ✓      | ✓       | ✓             | ✓      | HN Search, with whole comment trees         |
-| `telegram`      | Telegram       | ✓    |        |         | ✓             |        | Public t.me widgets and channel previews    |
+| `telegram`      | Telegram       | ✓    |        |         | ✓             | ✓      | Public t.me widgets and channel previews    |
 | `ica`           | Telegram       | ✓    |        |         | ✓             |        | tg.i-c-a.su media links, `--provider ica`   |
 | `discourse`     | Discourse      | ✓    | ✓      | ✓       | ✓             | ✓      | Public Discourse forums over their JSON     |
 | `stackexchange` | Stack Exchange | ✓    | ✓      | ✓       | ✓             | ✓      | The official API, 300 requests a day        |

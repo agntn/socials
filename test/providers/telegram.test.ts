@@ -6,6 +6,8 @@ import {
   NotFoundError,
   RateLimitError,
   ResponseError,
+  searchPosts,
+  UnsupportedOperationError,
 } from "../../src/index.ts";
 import { serve } from "../helpers.ts";
 
@@ -77,6 +79,62 @@ describe("Telegram public previews", () => {
     expect(older.posts[1]?.text).toBe("");
     expect(older).not.toHaveProperty("nextCursor");
     expect(seen.map(({ url }) => url)).toEqual([PREVIEW, `${PREVIEW}?before=442`]);
+  });
+
+  it("keeps the query and channel when paging through matches", async () => {
+    const url = `${PREVIEW}?q=Bot+%26+Bot`;
+    const seen = serve({ [`${url}&before=442`]: "telegram/older.html", [url]: PAGE });
+    const options = { platform: "telegram", author: "@telegram", raw: true } as const;
+    const first = await searchPosts("Bot & Bot", { ...options, limit: 1 });
+    expect(first.posts[0]).toMatchObject({
+      id: "telegram/442",
+      author: { handle: "telegram" },
+      raw: { "data-post": "telegram/442" },
+    });
+    expect(first.nextCursor).toBe("442");
+    const older = await searchPosts("Bot & Bot", { ...options, cursor: first.nextCursor });
+    expect(older.posts.map(({ id }) => id)).toEqual(["telegram/441", "telegram/440"]);
+    expect(older.nextCursor).toBeUndefined();
+    expect(seen.map(({ url: request }) => request)).toEqual([url, `${url}&before=442`]);
+  });
+
+  it("only treats Telegram's explicit no-match page as an empty search", async () => {
+    const empty = { status: 200, body: '<div class="tme_no_messages_found">No posts found</div>' };
+    serve({
+      [PREVIEW]: [
+        empty,
+        { status: 302, headers: { location: CHANNEL } },
+        { status: 200, body: '<div class="tgme_page_action">View in Telegram</div>' },
+        empty,
+      ],
+    });
+    const search = () => searchPosts("nothing", { platform: "telegram", author: "telegram" });
+    expect(await search()).toMatchObject({ posts: [] });
+    await expect(search()).rejects.toThrow(/HTTP 302/u);
+    await expect(search()).rejects.toThrow(ResponseError);
+    await expect(getAccountPosts(CHANNEL)).rejects.toThrow(ResponseError);
+  });
+
+  it("refuses an unscoped search, bad filters and ICA before any request", async () => {
+    const seen = serve({});
+    const options = { platform: "telegram", author: "telegram" } as const;
+    await expect(searchPosts("hi", { platform: "telegram" })).rejects.toThrow(/channel.*author/u);
+    for (const author of ["t.me/telegram", "bad?query", "@@telegram", "joinchat"]) {
+      await expect(searchPosts("hi", { ...options, author })).rejects.toThrow(
+        InvalidReferenceError,
+      );
+    }
+    await expect(searchPosts("  ", options)).rejects.toThrow(InvalidReferenceError);
+    await expect(searchPosts("hi", { ...options, cursor: "1&q=2" })).rejects.toThrow(
+      InvalidReferenceError,
+    );
+    await expect(searchPosts("hi", { ...options, since: "2020-01-01T00:00:00Z" })).rejects.toThrow(
+      /since/u,
+    );
+    await expect(searchPosts("hi", { ...options, provider: "ica" })).rejects.toThrow(
+      UnsupportedOperationError,
+    );
+    expect(seen).toEqual([]);
   });
 
   it("stops after one page and refuses a repeated page", async () => {

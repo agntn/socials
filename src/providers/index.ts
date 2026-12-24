@@ -82,7 +82,7 @@ export const builtins: readonly ProviderEntry[] = [
   {
     key: "telegram",
     platforms: ["telegram"],
-    capabilities: ["post", "accountPosts"],
+    capabilities: ["post", "accountPosts", "search"],
     defaultURL: "https://t.me",
     load: () => import("./telegram.ts").then((module) => module.Telegram),
   },
