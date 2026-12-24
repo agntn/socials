@@ -4,7 +4,7 @@
  */
 
 import { query } from "../core/client.ts";
-import { InvalidReferenceError, NotFoundError } from "../core/errors.ts";
+import { InvalidReferenceError, NotFoundError, ResponseError } from "../core/errors.ts";
 import { accountDates, checkSearchFilters, Provider } from "../core/provider.ts";
 import {
   clampLimit,
@@ -148,7 +148,12 @@ export class RedditRss extends Provider {
     const { params, options } = search;
     const limit = clampLimit(options.limit, LIMITS);
     const window = query({ ...params, limit, after: options.cursor });
-    const posts = await this.feed(`${path}${window}`, options);
+    const posts = await this.feed(`${path}${window}`, options).catch((error: unknown) => {
+      if (!(error instanceof NotFoundError) || error.statusCode !== 404) throw error;
+      throw new ResponseError("redditrss couldn't read the Reddit feed (HTTP 404)", {
+        provider: this.name,
+      });
+    });
     return compact({ posts, nextCursor: when(posts.length >= limit, posts.at(-1)?.id) });
   }
 

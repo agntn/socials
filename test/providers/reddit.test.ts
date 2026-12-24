@@ -102,6 +102,38 @@ describe("redditrss", () => {
     expect(page.nextCursor).toBe(page.posts[2]?.id);
   });
 
+  it("reports an unavailable feed rather than a missing account or no matches", async () => {
+    serve({ "reddit.com": { status: 404 } });
+    const options = { platform: "reddit", provider: "redditrss" } as const;
+
+    for (const request of [
+      () => searchPosts("bitcoin", options),
+      () => searchPosts("bitcoin", { ...options, community: "Bitcoin" }),
+      () => getAccountPosts("u/JuxtaposeLife", options),
+    ]) {
+      const failure = await request().catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(ResponseError);
+      expect(failure).toMatchObject({
+        provider: "redditrss",
+        message: "redditrss couldn't read the Reddit feed (HTTP 404)",
+      });
+      expect(failure).not.toHaveProperty("cause.message", expect.stringContaining("has nothing"));
+    }
+  });
+
+  it("keeps an empty feed, a gone feed and a missing post distinct", async () => {
+    serve({
+      "/search.rss": { status: 200, body: "<feed></feed>" },
+      "/user/": { status: 410 },
+      "/comments/": { status: 404 },
+    });
+    const options = { platform: "reddit", provider: "redditrss" } as const;
+
+    expect((await searchPosts("bitcoin", options)).posts).toEqual([]);
+    await expect(getAccountPosts("u/JuxtaposeLife", options)).rejects.toThrow(NotFoundError);
+    await expect(getPost("t3_1xs0coa", options)).rejects.toThrow(NotFoundError);
+  });
+
   it("keeps a search inside one subreddit", async () => {
     const seen = serve({ "/r/Bitcoin/search.rss": "redditrss/search.xml" });
 
