@@ -68,7 +68,7 @@
     "docs:build": "pnpm --dir docs build"
   },
   "dependencies": {
-    "@agntn/encodings": "0.2.0",
+    "@agntn/encodings": "0.2.2",
     "@agntn/tools": "0.4.2",
     "@modelcontextprotocol/server": "2.4.0"
   },
