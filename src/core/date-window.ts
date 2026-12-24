@@ -43,6 +43,37 @@ export function dateWindow(options: DateWindow): DateWindow {
   return { since, until };
 }
 
+function postsInWindow(page: PostPage, { since, until }: DateWindow): PostPage["posts"] {
+  const start = since === undefined ? -Infinity : Date.parse(since);
+  const end = until === undefined ? Infinity : Date.parse(until);
+  const inside = ({ createdAt }: Readonly<{ createdAt?: string }>) => {
+    if (createdAt === undefined) return false;
+    const time = Date.parse(createdAt);
+    return time >= start && time < end;
+  };
+  return page.posts.every(inside) ? page.posts : page.posts.filter(inside);
+}
+
+/**
+ * Only the provider knows whether an old post ends the list.
+ *
+ * @param page - The provider's answer, cursor and all.
+ * @param dates - The requested window and the source that answered.
+ * @returns {PostPage} Matching posts with the original cursor.
+ */
+export function checkAccountPage(page: PostPage, dates: AccountDates): PostPage {
+  const { since, until, provider } = dates;
+  if (since === undefined && until === undefined) {
+    if (page.posts.length > 0 || page.nextCursor === undefined) return page;
+  } else {
+    const posts = postsInWindow(page, dates);
+    if (posts !== page.posts) {
+      return compact({ provider, posts, nextCursor: page.nextCursor, quota: page.quota });
+    }
+  }
+  return page.provider === provider ? page : { ...page, provider };
+}
+
 /**
  * Cuts a newest first page to the dates and ends the list once it's past `since`.
  *
@@ -59,13 +90,9 @@ export function cutToDates(
   const last = page.posts.findLast((post) => post.createdAt !== undefined)?.createdAt;
   const oldest = "oldest" in dates ? dates.oldest : last;
   const done = since !== undefined && oldest !== undefined && oldest < since;
-  const inside = ({ createdAt }: Readonly<{ createdAt?: string }>) =>
-    createdAt !== undefined &&
-    (since === undefined || createdAt >= since) &&
-    (until === undefined || createdAt < until);
   return compact({
     provider,
-    posts: page.posts.filter(inside),
+    posts: postsInWindow(page, dates),
     nextCursor: when(!done, page.nextCursor),
     quota: page.quota,
   });

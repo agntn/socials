@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { create, getAccountPosts, InvalidReferenceError } from "../src/index.ts";
+import {
+  create,
+  getAccountPosts,
+  InvalidReferenceError,
+  Provider,
+  register,
+} from "../src/index.ts";
 import { invokeTool } from "@agntn/tools";
 import { accountPostsTool } from "../src/tools.ts";
 import { serve } from "./helpers.ts";
@@ -29,6 +35,48 @@ afterEach(() => {
 });
 
 describe("account dates on X", () => {
+  it("checks a registered provider's dates but leaves its cursor alone", async () => {
+    const provider = "plain";
+    const post = {
+      platform: "x",
+      provider,
+      author: { handle: "a" },
+      text: "hello",
+      url: "https://x.com/a/status/1",
+    } as const;
+    const until = "2026-12-11T00:00:00Z";
+    const match = { ...post, id: "1", createdAt: since };
+    const posts = [
+      { ...post, id: "2", createdAt: until },
+      match,
+      { ...post, id: "3" },
+      { ...post, id: "4", createdAt: "2001-01-01T00:00:00Z" },
+    ];
+    const page = { posts, total: 10, nextCursor: "more", quota: { max: 10, remaining: 9 } };
+    class Plain extends Provider {
+      override async getAccountPosts() {
+        return page;
+      }
+    }
+    register(
+      {
+        key: provider,
+        platforms: ["x"],
+        capabilities: ["accountPosts"],
+        defaultURL: "https://x.com",
+      },
+      Plain,
+    );
+    const options = { platform: "x", provider } as const;
+    expect(await getAccountPosts("a", { ...options, since, until })).toEqual({
+      provider,
+      posts: [match],
+      nextCursor: "more",
+      quota: page.quota,
+    });
+    expect(await getAccountPosts("a", options)).toEqual(page);
+  });
+
   it("ends the list at the first page that reaches past since", async () => {
     serve({ "/statuses": timeline(status(20), status(15), status(9)) });
 
@@ -106,6 +154,22 @@ describe("account dates elsewhere", () => {
     expect(text).toContain("0 posts");
     expect(text).toContain(
       `Next: the same account, until ${since}, provider hackernews, with cursor`,
+    );
+  });
+
+  it("keeps an empty Algolia page on Algolia after a fallback", async () => {
+    serve({
+      "/v0/user/pg.json": { status: 503 },
+      "hn.algolia.com": { status: 200, body: '{"hits":[{}],"nbHits":2,"nbPages":2}' },
+    });
+    const args = { account: "pg", platform: "hackernews", limit: 1 };
+    const dated = await invokeTool(accountPostsTool, { ...args, since });
+    expect(dated.content.find((part) => part.type === "text")?.text).toContain(
+      `Next: the same account, since ${since}, provider hnalgolia, with cursor "1"`,
+    );
+    const unbounded = await invokeTool(accountPostsTool, args);
+    expect(unbounded.content.find((part) => part.type === "text")?.text).toContain(
+      `Next: the same account, provider hnalgolia, with cursor "1"`,
     );
   });
 

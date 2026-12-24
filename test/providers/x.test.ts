@@ -472,7 +472,7 @@ describe("fxtwitter", () => {
 
     const page = await getAccountPosts("jack", { platform: "x" });
 
-    expect(page).toEqual({ posts: [], nextCursor: "older" });
+    expect(page).toEqual({ provider: "fxtwitter", posts: [], nextCursor: "older" });
   });
 
   it("ends an empty timeline without asking about the account", async () => {
