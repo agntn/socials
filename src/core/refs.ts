@@ -262,7 +262,8 @@ const LOCATORS: Readonly<Record<Platform, (url: URL, segments: readonly string[]
 
 function platformOf(host: string): Platform | undefined {
   if (discourseHosts.some((known) => known === host)) return "discourse";
-  return isStackExchangeSite(host) ? "stackexchange" : HOSTS[host];
+  if (isStackExchangeSite(host)) return "stackexchange";
+  return Object.hasOwn(HOSTS, host) ? HOSTS[host] : undefined;
 }
 
 /**
