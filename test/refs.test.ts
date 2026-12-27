@@ -7,6 +7,13 @@ import {
 } from "../src/index.ts";
 import { decodeNostr, nostrURI } from "../src/core/nostr.ts";
 
+it.each(["constructor", "__proto__"])("rejects %s as an unknown host", (host) => {
+  const url = `https://${host}/x`;
+  expect(() => parsePostRef(url)).toThrow(InvalidReferenceError);
+  expect(() => parseThreadRef(url)).toThrow(InvalidReferenceError);
+  expect(() => parseAccountRef(url)).toThrow(InvalidReferenceError);
+});
+
 describe("Discourse references", () => {
   const host = "forum.arbitrum.foundation";
   const forum = { platform: "discourse", host } as const;
