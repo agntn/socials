@@ -107,6 +107,14 @@ function run(...args: readonly string[]) {
 }
 
 describe("socials CLI", () => {
+  it("takes --relay once per relay", () => {
+    const args = ["post", "https://x.com/jack/status/20", "--relay", "wss://a.example"];
+    const twice = run(...args, "--relay", "wss://b.example");
+    expect(twice.code).toBe(1);
+    expect(twice.stderr).toContain("relays only work on nostr, not x");
+    expect(run("posts", "--help").stdout).toContain("--relays=");
+  });
+
   it("prints the usage and its errors without colors into a pipe", () => {
     const help = run("--help");
     const usage = run("thread", "--help");

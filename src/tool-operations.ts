@@ -9,7 +9,7 @@
 import { sanitizeLine, sanitizeText } from "@agntn/tools";
 import { SocialsError } from "./core/errors.ts";
 import { getAccount, getAccountPosts, getPost, getThread, searchPosts } from "./core/operations.ts";
-import { isPlatform } from "./core/refs.ts";
+import { isPlatform, parseAccountRef, parsePostRef, parseThreadRef } from "./core/refs.ts";
 import { isReady, listProviders } from "./core/registry.ts";
 import type {
   Account,
@@ -17,6 +17,7 @@ import type {
   Platform,
   Post,
   PostPage,
+  ProviderConfig,
   Quota,
   SearchQuery,
   Thread,
@@ -44,6 +45,7 @@ export interface CommonArguments {
   limit?: number;
   cursor?: string;
   newestFirst?: boolean;
+  relays?: readonly string[];
 }
 
 /** Options for the library call, with a host's empty placeholders taken out. */
@@ -95,6 +97,28 @@ function routing(args: Readonly<CommonArguments>): Routing {
     cursor: given(args.cursor),
     newestFirst: given(args.newestFirst),
   };
+}
+
+/** What a relay list adds to a call and to its `Next:` line. */
+interface RelayChoice {
+  config?: ProviderConfig;
+  /** `, relays ["wss://…"]` with the URLs as sent, since a page without them asks others. */
+  more: string;
+}
+
+/**
+ * Points a call at the caller's relays.
+ *
+ * @param relays - Relay URLs. A host's empty list counts as none.
+ * @param platform - Where the call goes.
+ * @returns {RelayChoice} The provider settings and how the next page repeats them.
+ * @throws {SocialsError} Outside Nostr, where nothing would read them.
+ */
+function relayChoice(relays: CommonArguments["relays"], platform: Platform): RelayChoice {
+  if (relays === undefined || relays.length === 0) return { more: "" };
+  if (platform !== "nostr") throw new SocialsError(`relays only work on nostr, not ${platform}`);
+  const urls = relays.map((relay) => URL.parse(relay)?.href ?? relay);
+  return { config: { relays }, more: `, relays ${JSON.stringify(urls)}` };
 }
 
 /**
@@ -257,7 +281,10 @@ function issuer(page: PostPage, pinned?: string): string {
 export async function postGet(
   args: Readonly<CommonArguments & { post: string }>,
 ): Promise<ToolResult<Post>> {
-  const result = await getPost(args.post, routing(args));
+  const options = routing(args);
+  const { platform } = parsePostRef(args.post, options.platform);
+  const { config } = relayChoice(args.relays, platform);
+  const result = await getPost(args.post, { ...options, config });
   return answer(describePost(result, POST_TEXT_LIMIT), result);
 }
 
@@ -271,7 +298,9 @@ export async function threadGet(
   args: Readonly<CommonArguments & { thread: string }>,
 ): Promise<ToolResult<Thread>> {
   const options = routing(args);
-  const result = await getThread(args.thread, options);
+  const { platform } = parseThreadRef(args.thread, options.platform);
+  const relays = relayChoice(args.relays, platform);
+  const result = await getThread(args.thread, { ...options, config: relays.config });
   const { incomplete } = result;
   const head = [
     sanitizeLine(`Thread ${result.id}${result.title ? `: ${result.title}` : ""}`),
@@ -284,7 +313,7 @@ export async function threadGet(
     .join("\n");
   const root = result.root ? [`Root post\n${describePost(result.root, LISTED_TEXT_LIMIT)}`] : [];
   const direction = options.newestFirst ? " and newestFirst" : "";
-  const more = `the same thread${direction}, provider ${result.provider},`;
+  const more = `the same thread${direction}${relays.more}, provider ${result.provider},`;
   return answer([head, ...root, describePage(result, more)].join(RULE), result);
 }
 
@@ -297,7 +326,10 @@ export async function threadGet(
 export async function accountGet(
   args: Readonly<CommonArguments & { account: string }>,
 ): Promise<ToolResult<Account>> {
-  const result = await getAccount(args.account, routing(args));
+  const options = routing(args);
+  const { platform } = parseAccountRef(args.account, options.platform);
+  const { config } = relayChoice(args.relays, platform);
+  const result = await getAccount(args.account, { ...options, config });
   const name = `@${result.handle}${alias(result.name, result.handle)}`;
   const lines = [
     line([name, `${result.platform} via ${result.provider}`]),
@@ -329,8 +361,12 @@ export async function accountGet(
 export async function accountPosts(
   args: Readonly<CommonArguments & AccountPostsOptions & { account: string }>,
 ): Promise<ToolResult<PostPage>> {
+  const options = routing(args);
+  const { platform } = parseAccountRef(args.account, options.platform);
+  const relays = relayChoice(args.relays, platform);
   const result = await getAccountPosts(args.account, {
-    ...routing(args),
+    ...options,
+    config: relays.config,
     kind: given(args.kind),
     since: given(args.since),
     until: given(args.until),
@@ -344,7 +380,8 @@ export async function accountPosts(
   ]
     .filter(Boolean)
     .join(", ");
-  return answer(describePage(result, next + issuer(result, args.provider)), result);
+  const more = next + relays.more + issuer(result, args.provider);
+  return answer(describePage(result, more), result);
 }
 
 /**
@@ -360,8 +397,10 @@ export async function postSearch(
 ): Promise<ToolResult<PostPage>> {
   const { platform, ...options } = routing(args);
   if (!platform) throw new Error("Search needs a platform");
+  const relays = relayChoice(args.relays, platform);
   const result = await searchPosts(args.query, {
     ...options,
+    config: relays.config,
     platform,
     community: given(args.community),
     host: given(args.host),
@@ -373,7 +412,7 @@ export async function postSearch(
     oldestFirst: given(args.oldestFirst),
   });
   return answer(
-    describePage(result, `the same query, filters and sort order${issuer(result)}`),
+    describePage(result, `the same query, filters and sort order${relays.more}${issuer(result)}`),
     result,
   );
 }
