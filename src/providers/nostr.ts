@@ -171,21 +171,21 @@ export class Nostr extends Provider {
     const { filter, limit } = selection;
     const request = this.subscription({ ...filter, limit }, options);
     let failure: unknown;
-    let supported = false;
+    let answered = false;
     for (const url of this.targets(selection)) {
       try {
         if (filter.search !== undefined && !(await this.searchable(url, options))) continue;
-        supported = true;
         const events = await subscribe(url, request);
         if (events.length) return events;
+        answered = true;
       } catch (error) {
         request.signal?.throwIfAborted();
         failure = error;
       }
     }
+    if (answered) return [];
     if (failure) throw failure;
-    if (!supported) throw new UnsupportedOperationError(this.name, "search", "nostr");
-    return [];
+    throw new UnsupportedOperationError(this.name, "search", "nostr");
   }
 
   private async note(value: string, options: Readonly<RequestOptions>) {

@@ -33,6 +33,7 @@ function relay(...answers: readonly (readonly (readonly unknown[])[])[]) {
     static readonly OPEN = 1;
     readonly readyState = 1;
     onopen?: () => void;
+    onerror?: () => void;
     onmessage?: (message: { readonly data: string }) => void;
     constructor(url: string) {
       urls.push(url);
@@ -47,6 +48,7 @@ function relay(...answers: readonly (readonly (readonly unknown[])[])[]) {
       const reply = answers[filters.length];
       filters.push(filter);
       for (const [type, ...parts] of reply ?? []) {
+        if (type === "error") return this.onerror?.();
         const frame = type === "NOTICE" ? [type, ...parts] : [type, key, ...parts];
         this.onmessage?.({ data: JSON.stringify(frame) });
       }
@@ -85,6 +87,27 @@ describe("Nostr", () => {
       Array.from({ length: 2 }, () => ({ ids: [id], kinds: [1], limit: 1 })),
     );
     expect(seen.closed).toHaveLength(2);
+  });
+
+  it("keeps an empty answer whether the other relay fails first or last", async () => {
+    relay([["error"]], empty);
+    await expect(getAccountPosts(pubkey, { platform })).resolves.toEqual({ posts: [] });
+
+    relay(empty, [["CLOSED", "restricted"]]);
+    await expect(getAccount(pubkey, { platform })).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("accepts an empty page after the first relay times out", async () => {
+    relay([], empty);
+    await expect(getAccountPosts(pubkey, { platform, timeout: 5 })).resolves.toEqual({ posts: [] });
+  });
+
+  it("names the last failing relay without exposing its path or query", async () => {
+    const relays = [config.baseURL, "wss://two.example/private?key=hidden"];
+    relay([["CLOSED"]], [["CLOSED"]]);
+    await expect(getAccountPosts(pubkey, { platform, config: { relays } })).rejects.toMatchObject({
+      message: "Nostr relay wss://two.example refused the subscription",
+    });
   });
 
   it("moves only trusted nevent hints to the front", async () => {
