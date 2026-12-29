@@ -102,8 +102,8 @@ describe("the relays argument", () => {
     const notes = [event, { ...event, id: "1".repeat(64), tags: [["e", id, "", "root"]] }];
     const older = { ...event, id: "2".repeat(64), tags: [["e", id, "", "root"]], created_at: 200 };
     const batch = [...notes, older].map((item) => ["EVENT", item]);
-    const chosen = { limit: 1, relays: [config.baseURL] };
-    const next = 'relays ["wss://one.example"], provider nostr, with cursor';
+    const chosen = { limit: 1, relays: ["wss://one.example/?label=a  b"] };
+    const next = 'relays ["wss://one.example/?label=a%20%20b"], provider nostr, with cursor';
 
     relay([...batch, ...empty]);
     const posts = await call("socials_account_posts", { account: pubkey, platform, ...chosen });

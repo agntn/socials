@@ -102,7 +102,7 @@ function routing(args: Readonly<CommonArguments>): Routing {
 /** What a relay list adds to a call and to its `Next:` line. */
 interface RelayChoice {
   config?: ProviderConfig;
-  /** `, relays ["wss://…"]`, or nothing. Without them the next page asks other relays. */
+  /** `, relays ["wss://…"]` with the URLs as sent, since a page without them asks others. */
   more: string;
 }
 
@@ -117,10 +117,8 @@ interface RelayChoice {
 function relayChoice(relays: CommonArguments["relays"], platform: Platform): RelayChoice {
   if (relays === undefined || relays.length === 0) return { more: "" };
   if (platform !== "nostr") throw new SocialsError(`relays only work on nostr, not ${platform}`);
-  return {
-    config: { relays },
-    more: `, relays ${sanitizeLine(JSON.stringify(relays))}`,
-  };
+  const urls = relays.map((relay) => URL.parse(relay)?.href ?? relay);
+  return { config: { relays }, more: `, relays ${JSON.stringify(urls)}` };
 }
 
 /**
