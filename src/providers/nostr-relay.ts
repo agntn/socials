@@ -60,11 +60,11 @@ function matches(event: RelayEvent, filter: RelayFilter): boolean {
   );
 }
 
-function failure(reason: string): ResponseError {
-  return new ResponseError(`Nostr relay ${reason}`, { provider: "nostr" });
-}
-
-function message(data: unknown, subscription: string): readonly unknown[] {
+function message(
+  data: unknown,
+  subscription: string,
+  failure: (reason: string) => ResponseError,
+): readonly unknown[] {
   if (typeof data !== "string") throw failure("sent a binary frame");
   let frame: unknown;
   try {
@@ -85,6 +85,8 @@ export function subscribe(
   const subscription = crypto.randomUUID();
   const events = new Map<string, RelayEvent>();
   const socket = new WebSocket(url);
+  const failure = (reason: string) =>
+    new ResponseError(`Nostr relay ${new URL(url).origin} ${reason}`, { provider: "nostr" });
   const result = Promise.withResolvers<RelayEvent[]>();
   const timer = setTimeout(
     () => result.reject(failure("timed out before EOSE")),
@@ -100,7 +102,7 @@ export function subscribe(
     try {
       if (typeof data === "string") remaining -= data.length;
       if (remaining < 0) throw failure("exceeded the response limit");
-      const [type, , event] = message(data, subscription);
+      const [type, , event] = message(data, subscription, failure);
       if (type === "CLOSED") throw failure("refused the subscription");
       if (type === "EOSE") result.resolve([...events.values()]);
       if (type !== "EVENT") return;
