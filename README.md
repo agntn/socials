@@ -186,7 +186,7 @@ Fallback follows this order within a platform but skips `ica` unless you name it
 
 Missing a reply on X? `thread` shows the replies FxTwitter returns. Try `post` with the reply's URL.
 
-Nostr is read only, and everything from it says `unverified: true`. Search goes to `wss://search.nos.today`. To pick your own relays, pass `config.relays` or `config.baseURL`, then search uses those too and they need NIP-50.
+Nostr is read only, and everything from it says `unverified: true`. Search goes to `wss://search.nos.today`. To pick your own relays, pass `config.relays` or `config.baseURL`, `--relay` in the CLI or `relays` in a tool. Then search uses those too and they need NIP-50.
 
 Reddit's feeds allow about one request every half minute. Past that you get a `RateLimitError` with `retryAfter`, or the archive answers instead. FxTwitter sometimes says 404 for an account that exists. That's what the second proxy is for.
 

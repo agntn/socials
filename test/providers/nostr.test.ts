@@ -1,5 +1,6 @@
 import { bech32 } from "@agntn/encodings/bech32";
 import { hex } from "@agntn/encodings/hex";
+import { invokeTool } from "@agntn/tools";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   getAccount,
@@ -12,6 +13,7 @@ import {
   searchPosts,
   UnsupportedOperationError,
 } from "../../src/index.ts";
+import { socialsTools } from "../../src/tools.ts";
 import { fixture, serve } from "../helpers.ts";
 
 const platform = "nostr";
@@ -63,6 +65,82 @@ function relay(...answers: readonly (readonly (readonly unknown[])[])[]) {
 
 const empty = [["EOSE"]];
 afterEach(() => vi.unstubAllGlobals());
+
+async function call(name: string, args: unknown): Promise<string> {
+  const tool = socialsTools.find((candidate) => candidate.name === name);
+  if (!tool) throw new Error(`No tool named ${name}`);
+  const { content } = await invokeTool(tool, args);
+  return content.map((part) => (part.type === "text" ? part.text : "")).join("");
+}
+
+describe("the relays argument", () => {
+  const relays = ["wss://one.example", "wss://two.example"];
+
+  it.each([
+    ["socials_post_get", { post: note }],
+    ["socials_thread_get", { thread: note }],
+    ["socials_account_get", { account: pubkey, platform }],
+    ["socials_account_posts", { account: pubkey, platform }],
+  ])("sends %s to the listed relays and no others", async (name, args) => {
+    const seen = relay([["CLOSED"]], [["CLOSED"]]);
+    await expect(call(name, { ...args, relays })).rejects.toThrow(/two\.example refused/u);
+    expect(seen.urls).toEqual(["wss://one.example/", "wss://two.example/"]);
+  });
+
+  it("searches the listed relays that advertise NIP-50", async () => {
+    serve({
+      "one.example": { status: 200, body: '{"supported_nips":[1]}' },
+      "two.example": { status: 200, body: '{"supported_nips":[1,50]}' },
+    });
+    const seen = relay(recorded);
+    await call("socials_post_search", { query: "Amber", platform, relays });
+    expect(seen.urls).toEqual(["wss://two.example/"]);
+  });
+
+  it("repeats the relays in the Next line, since a cursor alone goes back to the defaults", async () => {
+    serve({ "one.example": { status: 200, body: '{"supported_nips":[50]}' } });
+    const notes = [event, { ...event, id: "1".repeat(64), tags: [["e", id, "", "root"]] }];
+    const older = { ...event, id: "2".repeat(64), tags: [["e", id, "", "root"]], created_at: 200 };
+    const batch = [...notes, older].map((item) => ["EVENT", item]);
+    const chosen = { limit: 1, relays: [config.baseURL] };
+    const next = 'relays ["wss://one.example"], provider nostr, with cursor';
+
+    relay([...batch, ...empty]);
+    const posts = await call("socials_account_posts", { account: pubkey, platform, ...chosen });
+    expect(posts).toContain(`Next: the same account, ${next}`);
+
+    relay([...batch, ...empty]);
+    const matches = await call("socials_post_search", { query: "hello", platform, ...chosen });
+    expect(matches).toContain(`sort order, ${next}`);
+
+    relay([["EVENT", event], ...empty], [...batch, ...empty]);
+    const thread = await call("socials_thread_get", { thread: note, ...chosen });
+    expect(thread).toContain(`Next: the same thread, ${next}`);
+  });
+
+  it("takes a host's empty list for no list", async () => {
+    const seen = relay(recorded);
+    await call("socials_post_get", { post: note, relays: [] });
+    expect(seen.urls).toEqual(["wss://relay.damus.io/"]);
+  });
+
+  it("refuses relays off Nostr and anything but wss before it connects", async () => {
+    const seen = relay();
+    const http = serve({});
+    const link = "https://x.com/jack/status/20";
+    await expect(call("socials_post_get", { post: link, relays })).rejects.toThrow(
+      "relays only work on nostr, not x",
+    );
+    await expect(
+      call("socials_post_search", { query: "a", platform: "reddit", relays }),
+    ).rejects.toThrow("relays only work on nostr, not reddit");
+    await expect(
+      call("socials_post_get", { post: note, relays: ["ws://one.example"] }),
+    ).rejects.toThrow("Nostr needs a wss:// relay URL");
+    expect(seen.urls).toEqual([]);
+    expect(http).toEqual([]);
+  });
+});
 
 describe("Nostr", () => {
   it("keeps reading after a relay greeting", async () => {
