@@ -57,11 +57,33 @@ it("drains one observation across retries, even for equal timestamps and a late 
   expect((await next(unpinned.cursor)).events).toEqual([]);
 });
 
-it("doesn't report a gap just because older pages exist beyond a shared post", async () => {
+it("reports a gap when only the pinned post survives in a limited window", async () => {
   const next = reader();
-  read.mockResolvedValueOnce({ posts: [post("1")], incomplete: false, limited: true });
+  read.mockResolvedValueOnce({
+    posts: [post("1"), post("3"), post("2")],
+    incomplete: false,
+    limited: true,
+  });
   const start = await next(null);
-  read.mockResolvedValueOnce({ posts: [post("2"), post("1")], incomplete: false, limited: true });
+  read.mockResolvedValueOnce({
+    posts: [post("1"), post("9"), post("8")],
+    incomplete: false,
+    limited: true,
+  });
+  const result = await next(start.cursor);
+  expect(result.truncated).toBe(true);
+  expect(result.events[0]?.data.id).toBe("9");
+});
+
+it("doesn't report a gap just because older pages exist beyond the overlap", async () => {
+  const next = reader();
+  read.mockResolvedValueOnce({ posts: [post("1"), post("0")], incomplete: false, limited: true });
+  const start = await next(null);
+  read.mockResolvedValueOnce({
+    posts: [post("2"), post("1"), post("0")],
+    incomplete: false,
+    limited: true,
+  });
   const result = await next(start.cursor);
   expect(result.truncated).toBe(false);
   expect(result.events[0]?.data.id).toBe("2");

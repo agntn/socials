@@ -107,13 +107,13 @@ describe("socials MCP events", () => {
     expect(onGap).toHaveBeenCalledExactlyOnceWith(resumed.cursor);
   });
 
-  it("rejects a provider without thread support before reading it", async () => {
+  it.each(["hackernews", "redditrss"])("rejects %s without a pageable thread", async (provider) => {
     vi.mocked(readWindow).mockResolvedValue({ posts: [], incomplete: false });
     const events = await connectEvents();
     await expect(
       events.subscribe({
         name: thread.name,
-        arguments: { provider: "hackernews", target: "42" },
+        arguments: { provider, target: "42" },
         delivery: "poll",
       }),
     ).rejects.toMatchObject({ kind: "invalidParams" });

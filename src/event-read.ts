@@ -26,6 +26,9 @@ interface Observation {
 /** Ninjastic needs one of these reads in ascending order to identify the opener. */
 const MAX_PAGES = 3;
 
+/** An overlap on a relevance-ranked page says nothing about newer matches below it. */
+const chronological = ["hnalgolia", "arcticshift", "ninjastic", "telegram"];
+
 function platformFor({ provider, target, kind, host, community, author }: Source): Platform {
   const platform = builtins.find((entry) => entry.key === provider)?.platforms[0];
   if (!platform) {
@@ -59,7 +62,7 @@ export async function readWindow(watch: Source, signal: AbortSignal): Promise<Ob
   const cursors = new Set<string>();
   let cursor: string | undefined;
   let rootId: string | undefined;
-  let total = 0;
+  let total: number | undefined;
   let incomplete = false;
   let remaining = MAX_PAGES;
 
@@ -67,21 +70,30 @@ export async function readWindow(watch: Source, signal: AbortSignal): Promise<Ob
     signal.throwIfAborted();
     const options = { ...route, cursor };
     if (kind === "accountPosts") return getAccountPosts(target, options);
-    if (kind === "search") return searchPosts(target, { ...options, host, community, author });
+    if (kind === "search") {
+      const search = { ...options, host, community, author, newestFirst: true };
+      return searchPosts(target, search);
+    }
     const thread = await getThread(target, { ...options, newestFirst: true });
     rootId ??= thread.root?.id;
     incomplete ||= thread.incomplete !== undefined;
     return thread;
   }
 
+  function partial() {
+    if (incomplete) return true;
+    if (!cursor) return total !== undefined && posts.size < total;
+    return kind === "search" && !chronological.includes(provider);
+  }
+
   function finish() {
     if (rootId !== undefined) {
       posts.delete(rootId);
-      if (provider === "discourse" || provider === "ninjastic") total--;
+      if (total !== undefined && (provider === "discourse" || provider === "ninjastic")) total--;
     }
     return {
       posts: [...posts.values()],
-      incomplete: incomplete || (!cursor && posts.size < total),
+      incomplete: partial(),
       limited: Boolean(cursor),
     };
   }
@@ -94,10 +106,16 @@ export async function readWindow(watch: Source, signal: AbortSignal): Promise<Ob
     }
   }
 
+  function recordTotal(count: number | undefined) {
+    if (count === undefined) return;
+    if (total !== undefined && count !== total) incomplete = true;
+    total = count;
+  }
+
   await identifyOpener();
   for (let index = 0; index < remaining; index++) {
     const page = await nextPage();
-    total = Math.max(total, page.total ?? 0);
+    recordTotal(page.total);
     for (const post of page.posts) {
       if (!posts.has(post.id)) posts.set(post.id, post);
     }

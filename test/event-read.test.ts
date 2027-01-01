@@ -4,6 +4,7 @@ import {
   UnknownProviderError,
   UnsupportedOperationError,
 } from "../src/core/errors.ts";
+import { searchPosts } from "../src/core/operations.ts";
 import { readWindow } from "../src/event-read.ts";
 import { serve } from "./helpers.ts";
 
@@ -35,6 +36,17 @@ describe("event read windows", () => {
     expect(result.posts.map(({ id }) => id)).toEqual(["7", "6", "5", "4"]);
     expect(result).toMatchObject({ limited: true, incomplete: false });
     expect(seen.map(({ url }) => new URL(url).searchParams.get("page"))).toEqual(["0", "1", "2"]);
+  });
+
+  it("reports a moving result set even when consecutive pages share a post", async () => {
+    serve({
+      "/search_by_date?": [
+        json({ hits: hits("4", "3"), nbHits: 4, nbPages: 4 }),
+        json({ hits: hits("3", "2"), nbHits: 5, nbPages: 4 }),
+        json({ hits: hits("1"), nbHits: 4, nbPages: 4 }),
+      ],
+    });
+    expect((await readWindow(account, signal)).incomplete).toBe(true);
   });
 
   it("marks a short response even when the source gives no continuation", async () => {
@@ -86,6 +98,35 @@ describe("event read windows", () => {
     const result = await readWindow({ ...thread, provider: "ninjastic" }, signal);
     expect(result.incomplete).toBe(false);
     expect(result.posts.map(({ id }) => id)).toEqual(["101"]);
+  });
+
+  it("reads HN matches by date without changing ordinary search ranking", async () => {
+    const seen = serve({
+      "/search_by_date?": json({ hits: hits("9"), nbPages: 1 }),
+      "/search?": json({ hits: hits("1"), nbPages: 1 }),
+    });
+    const recent = await readWindow({ ...search, provider: "hnalgolia" }, signal);
+    const ranked = await searchPosts(search.target, {
+      platform: "hackernews",
+      provider: "hnalgolia",
+    });
+    expect(recent.posts[0]?.id).toBe("9");
+    expect(ranked.posts[0]?.id).toBe("1");
+    expect(seen[0]?.url).toContain("query=news");
+  });
+
+  it("reports incomplete coverage for a bounded relevance search", async () => {
+    const pages = [0, 1, 2].map((page) => {
+      const entries = Array.from(
+        { length: 25 },
+        (_, index) => `<entry><id>t3_${page * 25 + index}</id><title>news</title></entry>`,
+      );
+      return { status: 200, body: `<feed>${entries.join("")}</feed>` };
+    });
+    serve({ "/search.rss": pages });
+    const result = await readWindow(search, signal);
+    expect(result.posts).toHaveLength(75);
+    expect(result.incomplete).toBe(true);
   });
 
   it("keeps search scopes on their own providers", async () => {

@@ -64,8 +64,14 @@ function lostWindow(
     readonly limited?: boolean;
   },
 ) {
-  if (!previous.size) return current.limited === true;
-  return current.window.isDisjointFrom(previous);
+  if (!current.limited) return previous.size > 0 && current.window.isDisjointFrom(previous);
+  /** A pinned post can outlast the entire rest of the window. */
+  let shared = 0;
+  for (const id of previous) {
+    if (current.window.has(id)) shared++;
+    if (shared === 2) return false;
+  }
+  return true;
 }
 
 async function observe(
@@ -154,6 +160,7 @@ export function createWatches(changed?: () => boolean) {
   function source(kind: WatchKind, spec: { readonly name: string; readonly description: string }) {
     const providers = builtins
       .filter((entry) => entry.capabilities.includes(kind))
+      .filter((entry) => kind !== "thread" || entry.key !== "redditrss")
       .map((entry) => entry.key);
     const fields = { provider: Type.Enum(providers), target: Type.String({ minLength: 1 }) };
     const input =
