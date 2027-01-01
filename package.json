@@ -48,6 +48,10 @@
       "types": "./dist/ai.d.mts",
       "import": "./dist/ai.mjs"
     },
+    "./events": {
+      "types": "./dist/event-definitions.d.mts",
+      "import": "./dist/event-definitions.mjs"
+    },
     "./mcp": {
       "types": "./dist/mcp.d.mts",
       "import": "./dist/mcp.mjs"

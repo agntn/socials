@@ -231,6 +231,19 @@ Let the client do the refreshing. With MCP Events, subscribe to `socials.thread.
 
 The first check sets your starting point. A pinned post moving up the page isn't news. Keep the event cursor, not a page number. If the server restarts or loses sight of your place, `truncated` tells you to check what you missed.
 
+A reply doesn't need a server of its own. Mix `...createSocialsEvents()` with your other events. Keep the same definitions between requests so cursors still work.
+
+```ts
+import { createSocialsEvents } from "@agntn/socials/events";
+import { createEventExtensions, type EventDefinition } from "@agntn/tools/events";
+
+function hostEvents(otherEvents: readonly EventDefinition[]) {
+  return createEventExtensions([...otherEvents, ...createSocialsEvents()], {
+    maxSubscriptions: 50,
+  });
+}
+```
+
 ## 🚫 What this does not do
 
 It reads. Posting, replying and liking need a logged-in account, and none of these sources takes one. Searching the web is [@agntn/web](https://github.com/agntn/web). Old snapshots of a deleted post are [@agntn/archives](https://github.com/agntn/archives).

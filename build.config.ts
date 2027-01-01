@@ -9,6 +9,7 @@ export default defineBuildConfig({
         "./src/index.ts",
         "./src/cli.ts",
         "./src/ai.ts",
+        "./src/event-definitions.ts",
         "./src/mcp.ts",
         "./src/tools.ts",
         "./src/tool-definitions.ts",
