@@ -62,7 +62,7 @@ it.skipIf(!existsSync(new URL("../dist/", import.meta.url)))(
     ]);
 
     const url = "https://forum.arbitrum.foundation/search.json?q=news";
-    const requests = serve({ [url]: [page(1), page(2, 1)] });
+    const requests = serve({ [url]: [page(1), page(1, 2)] });
     const initial = await events.subscribe(watch);
     const cursor = initial.cursor;
     await initial.cancel();

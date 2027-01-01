@@ -235,9 +235,13 @@ A reply doesn't need a server of its own. Mix `...createSocialsEvents()` with yo
 
 ```ts
 import { createSocialsEvents } from "@agntn/socials/events";
-import { createEventExtensions } from "@agntn/tools/events";
+import { createEventExtensions, type EventDefinition } from "@agntn/tools/events";
 
-const extensions = createEventExtensions(createSocialsEvents(), { maxSubscriptions: 50 });
+function hostEvents(otherEvents: readonly EventDefinition[]) {
+  return createEventExtensions([...otherEvents, ...createSocialsEvents()], {
+    maxSubscriptions: 50,
+  });
+}
 ```
 
 ## 🚫 What this does not do
