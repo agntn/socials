@@ -219,11 +219,11 @@ export class HnAlgolia extends Provider {
 
   override async searchPosts(
     search: Readonly<SearchQuery>,
-    options: Readonly<PageOptions> = {},
+    options: Readonly<PageOptions & { newestFirst?: boolean }> = {},
   ): Promise<PostPage> {
     checkSearchFilters(search, this.name);
     const params = { query: search.text, tags: "(story,comment)" };
-    return this.search("search", { params, options });
+    return this.search(options.newestFirst ? "search_by_date" : "search", { params, options });
   }
 
   /**

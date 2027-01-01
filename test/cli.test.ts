@@ -215,6 +215,9 @@ describe("socials CLI", () => {
         const client = await connect({ pin: "2026-07-28" }, extra);
         try {
           expect(client.getNegotiatedProtocolVersion()).toBe("2026-07-28");
+          expect(client.getServerCapabilities()?.extensions).toHaveProperty([
+            "io.modelcontextprotocol/events",
+          ]);
           const subscription = await client.listen({ toolsListChanged: true });
           expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(toolNames);
           await subscription.close();
