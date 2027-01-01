@@ -71,6 +71,32 @@ describe("event read windows", () => {
     expect(result.incomplete).toBe(true);
   });
 
+  it("flags an unread tail of the HN tree where an older reply can arrive", async () => {
+    const children = Array.from({ length: 61 }, (_, index) => ({ id: index + 2, author: "pg" }));
+    serve({ "/items/1": json({ id: 1, author: "pg", children }) });
+    const result = await readWindow({ kind: "thread", provider: "hnalgolia", target: "1" }, signal);
+    expect(result.posts).toHaveLength(60);
+    expect(result.incomplete).toBe(true);
+  });
+
+  it("flags a strict Arctic Shift timestamp boundary even if the next page is empty", async () => {
+    const data = Array.from({ length: 25 }, (_, index) => ({
+      id: String(index + 2),
+      link_id: "t3_1",
+      created_utc: 1700000000,
+    }));
+    serve({
+      "/posts/ids": json({ data: [{ id: "1" }] }),
+      "/comments/search": [json({ data }), json({ data: [] })],
+    });
+    const result = await readWindow(
+      { kind: "thread", provider: "arcticshift", target: "t3_1" },
+      signal,
+    );
+    expect(result.posts).toHaveLength(25);
+    expect(result.incomplete).toBe(true);
+  });
+
   it("reports a moving result set even when consecutive pages share a post", async () => {
     serve({
       "/search_by_date?": [

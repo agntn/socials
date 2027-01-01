@@ -57,6 +57,19 @@ it("drains one observation across retries, even for equal timestamps and a late 
   expect((await next(unpinned.cursor)).events).toEqual([]);
 });
 
+it("signals a new baseline before discarding deduplication history", async () => {
+  const next = reader();
+  const posts = Array.from({ length: 2048 }, (_, index) => post(String(index)));
+  read.mockResolvedValueOnce({ posts, incomplete: false });
+  const start = await next(null);
+  read.mockResolvedValueOnce({ posts: [post("2048"), post("1"), post("2")], incomplete: false });
+  const reset = await next(start.cursor);
+  expect(reset.truncated).toBe(true);
+  expect(reset.events[0]?.data.id).toBe("2048");
+  read.mockResolvedValueOnce({ posts: [post("1"), post("2048")], incomplete: false });
+  expect((await next(reset.cursor)).events).toEqual([]);
+});
+
 it("reports a gap when only the pinned post survives in a limited window", async () => {
   const next = reader();
   read.mockResolvedValueOnce({

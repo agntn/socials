@@ -74,6 +74,12 @@ function lostWindow(
   return true;
 }
 
+function remember(window: ReadonlySet<string>, previous?: Position) {
+  const history = previous ? previous.seen.union(window) : window;
+  const reset = history.size > 2048 && history.size > window.size;
+  return { seen: reset ? window : history, reset };
+}
+
 async function observe(
   watch: Query,
   context: {
@@ -89,15 +95,16 @@ async function observe(
   const pending = previous
     ? posts.filter((post) => !previous.seen.has(post.id)).map(occurrence)
     : [];
-  const seen = new Set(window);
-  if (previous) {
-    for (const id of previous.seen) {
-      if (seen.size >= 2048) break;
-      seen.add(id);
-    }
-  }
-  const gap = !previous || lostWindow(previous.window, { window, limited });
-  return { view, window, seen, pending, offset: 0, truncated: resume && (incomplete || gap) };
+  const { seen, reset } = remember(window, previous);
+  const gap = !previous || reset || lostWindow(previous.window, { window, limited });
+  return {
+    view,
+    window,
+    seen,
+    pending,
+    offset: 0,
+    truncated: resume && (incomplete || gap),
+  };
 }
 
 export function createCheck(changed?: () => boolean) {

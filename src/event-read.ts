@@ -76,14 +76,15 @@ export async function readWindow(watch: Source, signal: AbortSignal): Promise<Ob
     }
     const thread = await getThread(target, { ...options, newestFirst: true });
     rootId ??= thread.root?.id;
-    incomplete ||= thread.incomplete !== undefined;
+    incomplete ||=
+      thread.incomplete !== undefined || (provider === "arcticshift" && !!thread.nextCursor);
     return thread;
   }
 
   function partial() {
     if (incomplete) return true;
     if (!cursor) return total !== undefined && posts.size < total;
-    if (kind === "thread") return provider === "stackexchange" || provider === "stackernews";
+    if (kind === "thread") return true;
     return kind === "search" && !chronological.includes(provider);
   }
 
