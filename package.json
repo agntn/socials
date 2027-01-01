@@ -50,6 +50,10 @@
     "./mcp": {
       "types": "./dist/mcp.d.mts",
       "import": "./dist/mcp.mjs"
+    },
+    "./tools": {
+      "types": "./dist/tool-definitions.d.mts",
+      "import": "./dist/tool-definitions.mjs"
     }
   },
   "publishConfig": {

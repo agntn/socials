@@ -213,6 +213,12 @@ socials mcp
 
 Pi and OMP register the same [read-only tools](./src/tools.ts), and `socials mcp` serves them over stdio. Set `SOCIALS_TELEGRAM_EXPORT` only if the host may read messages from that file with `socials_telegram_messages`.
 
+To combine the same definitions with other `@agntn/tools` packages, import the array directly:
+
+```ts
+import { socialsTools } from "@agntn/socials/tools";
+```
+
 For the AI SDK, install the `ai` peer dependency:
 
 ```ts
