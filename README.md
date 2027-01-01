@@ -225,6 +225,12 @@ For the AI SDK, install the `ai` peer dependency:
 import { socialsAiTools } from "@agntn/socials/ai";
 ```
 
+### Follow a conversation
+
+Let the client do the refreshing. With MCP Events, subscribe to `socials.thread.replied` with `{"provider":"hnalgolia","target":"8863"}`. For `socials.account.posted`, use an account as the target. For `socials.post.created`, use your search text.
+
+The first check sets your starting point. A pinned post moving up the page isn't news. Keep the event cursor, not a page number. If the server restarts or loses sight of your place, `truncated` tells you to check what you missed.
+
 ## 🚫 What this does not do
 
 It reads. Posting, replying and liking need a logged-in account, and none of these sources takes one. Searching the web is [@agntn/web](https://github.com/agntn/web). Old snapshots of a deleted post are [@agntn/archives](https://github.com/agntn/archives).

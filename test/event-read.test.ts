@@ -1,0 +1,153 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  InvalidReferenceError,
+  UnknownProviderError,
+  UnsupportedOperationError,
+} from "../src/core/errors.ts";
+import { readWindow } from "../src/event-read.ts";
+import { serve } from "./helpers.ts";
+
+const signal = new AbortController().signal;
+const json = (body: unknown) => ({ status: 200, body: JSON.stringify(body) });
+const account = { kind: "accountPosts", provider: "hnalgolia", target: "pg" } as const;
+const thread = { kind: "thread", provider: "fxtwitter", target: "20" } as const;
+const search = { kind: "search", provider: "redditrss", target: "news" } as const;
+
+function hits(...ids: readonly string[]) {
+  return ids.map((objectID) => ({ objectID, author: "pg" }));
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("event read windows", () => {
+  it("pins the account source across overlapping pages and stops at three", async () => {
+    const seen = serve({
+      "hn.algolia.com/api/v1/search_by_date?": [
+        json({ hits: hits("7", "6"), nbPages: 4 }),
+        json({ hits: hits("6", "5"), nbPages: 4 }),
+        json({ hits: hits("4"), nbPages: 4 }),
+        json({ hits: hits("3"), nbPages: 4 }),
+      ],
+    });
+    const result = await readWindow(account, signal);
+    expect(result.posts.map(({ id }) => id)).toEqual(["7", "6", "5", "4"]);
+    expect(result).toMatchObject({ limited: true, incomplete: false });
+    expect(seen.map(({ url }) => new URL(url).searchParams.get("page"))).toEqual(["0", "1", "2"]);
+  });
+
+  it("marks a short response even when the source gives no continuation", async () => {
+    serve({ "/search_by_date?": json({ hits: hits("7"), nbHits: 2, nbPages: 1 }) });
+    expect((await readWindow(account, signal)).incomplete).toBe(true);
+  });
+
+  it("requests newest replies and excludes the opener even when a later page repeats it", async () => {
+    const status = { id: "20", author: { screen_name: "writer" }, text: "opening" };
+    const reply = { ...status, id: "21" };
+    const seen = serve({
+      "/2/conversation/20": [
+        json({ status, replies: [reply], cursor: { bottom: "next" } }),
+        json({ status, replies: [status, reply, { ...reply, id: "22" }] }),
+      ],
+    });
+    const result = await readWindow(thread, signal);
+    expect(result.incomplete).toBe(false);
+    expect(result.posts.map(({ id }) => id)).toEqual(["21", "22"]);
+    expect(seen[1]?.url).toContain("ranking_mode=recency&cursor=next");
+  });
+
+  it("stops on a repeated cursor and reports a gap", async () => {
+    const status = { id: "20", author: { screen_name: "writer" }, text: "opening" };
+    const replies = [{ ...status, id: "21" }];
+    const seen = serve({
+      "/2/conversation/": json({ status, replies, cursor: { bottom: "loop" } }),
+    });
+    const result = await readWindow(thread, signal);
+    expect(result.incomplete).toBe(true);
+    expect(result.posts.map(({ id }) => id)).toEqual(["21"]);
+    expect(seen).toHaveLength(2);
+  });
+
+  it("preserves a numbering gap after reaching the final page", async () => {
+    const status = { id: "20", author: { screen_name: "writer" }, text: "1/3" };
+    const replies = [{ ...status, id: "22", text: "3/3" }];
+    serve({ "/2/conversation/": json({ status, replies }) });
+    expect((await readWindow(thread, signal)).incomplete).toBe(true);
+  });
+
+  it("distinguishes the Ninjastic opening message from the topic id", async () => {
+    const opening = { topic_id: "20", post_id: "100", author: "writer" };
+    const reply = { ...opening, post_id: "101" };
+    serve({
+      "order=ASC": json({ data: { posts: [opening], total_results: 2 } }),
+      "order=DESC": json({ data: { posts: [reply, opening], total_results: 2 } }),
+    });
+    const result = await readWindow({ ...thread, provider: "ninjastic" }, signal);
+    expect(result.incomplete).toBe(false);
+    expect(result.posts.map(({ id }) => id)).toEqual(["101"]);
+  });
+
+  it("keeps search scopes on their own providers", async () => {
+    const seen = serve({
+      "/r/Bitcoin/search.rss": { status: 200, body: "<feed></feed>" },
+      "forum.arbitrum.foundation/search.json": json({ posts: [] }),
+      "t.me/s/telegram?q=news": {
+        status: 200,
+        body: '<div class="tme_no_messages_found">None</div>',
+      },
+    });
+    await readWindow({ ...search, community: "Bitcoin" }, signal);
+    await readWindow(
+      { ...search, provider: "discourse", host: "forum.arbitrum.foundation" },
+      signal,
+    );
+    await readWindow({ ...search, provider: "telegram", author: "@telegram" }, signal);
+    expect(seen[0]?.url).toContain("q=news&restrict_sr=1");
+    expect(seen[1]?.url).toBe("https://forum.arbitrum.foundation/search.json?q=news");
+    expect(seen[2]?.url).toBe("https://t.me/s/telegram?q=news");
+  });
+
+  it("propagates a later page's rate limit rather than returning a partial success", async () => {
+    serve({
+      "/search_by_date?": [
+        json({ hits: hits("8"), nbPages: 2 }),
+        { status: 429, headers: { "retry-after": "25" } },
+      ],
+    });
+    await expect(readWindow(account, signal)).rejects.toMatchObject({
+      provider: "hnalgolia",
+      retryAfter: 25,
+    });
+  });
+
+  it("rejects unsupported filters, targets and sources before transport", async () => {
+    const seen = serve({});
+    for (const invalid of [
+      { ...account, community: "news" },
+      { ...thread, host: "stackoverflow.com" },
+      { ...thread, target: "https://example.org/20" },
+      { ...search, target: "  " },
+      { ...search, author: "pg" },
+      { ...search, community: "../news" },
+      { ...search, host: "stackoverflow.com" },
+      { ...search, provider: "stackexchange" },
+      { ...search, provider: "discourse", host: "https://example.org" },
+      { ...search, provider: "hnalgolia", community: "news" },
+      { ...search, provider: "telegram" },
+      { ...search, provider: "arcticshift" },
+    ]) {
+      await expect(readWindow(invalid, signal)).rejects.toThrow(InvalidReferenceError);
+    }
+    await expect(readWindow({ ...account, provider: "constructor" }, signal)).rejects.toThrow(
+      UnknownProviderError,
+    );
+    await expect(readWindow({ ...thread, provider: "vxtwitter" }, signal)).rejects.toThrow(
+      UnsupportedOperationError,
+    );
+    await expect(readWindow(account, AbortSignal.abort())).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    expect(seen).toHaveLength(0);
+  });
+});
