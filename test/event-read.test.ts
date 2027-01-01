@@ -38,6 +38,39 @@ describe("event read windows", () => {
     expect(seen.map(({ url }) => new URL(url).searchParams.get("page"))).toEqual(["0", "1", "2"]);
   });
 
+  it("can't rule out new comments under answers beyond the Stack Exchange window", async () => {
+    serve({
+      "/questions/1?": json({ items: [{ question_id: 1 }] }),
+      "/questions/1/answers?": [9, 8, 7].map((id) =>
+        json({ items: [{ question_id: 1, answer_id: id }], has_more: true }),
+      ),
+    });
+    const result = await readWindow(
+      {
+        kind: "thread",
+        provider: "stackexchange",
+        target: "https://stackoverflow.com/questions/1",
+      },
+      signal,
+    );
+    expect(result.posts.map(({ id }) => id)).toEqual(["9", "8", "7"]);
+    expect(result.incomplete).toBe(true);
+  });
+
+  it("can't rule out replies to older Stacker News comments either", async () => {
+    serve({
+      "/api/graphql": ["9", "8", "7"].map((id) =>
+        json({ data: { item: { id: "1", comments: { comments: [{ id }], cursor: id } } } }),
+      ),
+    });
+    const result = await readWindow(
+      { kind: "thread", provider: "stackernews", target: "1" },
+      signal,
+    );
+    expect(result.posts.map(({ id }) => id)).toEqual(["9", "8", "7"]);
+    expect(result.incomplete).toBe(true);
+  });
+
   it("reports a moving result set even when consecutive pages share a post", async () => {
     serve({
       "/search_by_date?": [

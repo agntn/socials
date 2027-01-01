@@ -83,6 +83,7 @@ export async function readWindow(watch: Source, signal: AbortSignal): Promise<Ob
   function partial() {
     if (incomplete) return true;
     if (!cursor) return total !== undefined && posts.size < total;
+    if (kind === "thread") return provider === "stackexchange" || provider === "stackernews";
     return kind === "search" && !chronological.includes(provider);
   }
 
