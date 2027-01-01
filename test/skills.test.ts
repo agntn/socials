@@ -9,7 +9,7 @@ import {
 import { expect, it } from "vite-plus/test";
 import manifest from "../package.json" with { type: "json" };
 
-it("lets Pi discover the reading skill without loading the extension", async () => {
+it("lets Pi discover the Socials skills without loading the extension", async () => {
   using sandbox = mkdtempDisposableSync(join(tmpdir(), "socials-skills-"));
   const cwd = sandbox.path;
   copyFileSync("package.json", join(cwd, "package.json"));
@@ -23,8 +23,12 @@ it("lets Pi discover the reading skill without loading the extension", async () 
   const resources = await manager.resolveExtensionSources([cwd]);
   const enabled = new Set(resources.skills.filter((item) => item.enabled).map((item) => item.path));
   const { skills } = loadSkillsFromDir({ dir: join(cwd, "skills"), source: "package" });
-  const reader = skills.find(
-    (skill) => skill.name === "socials-read" && enabled.has(skill.filePath),
-  );
-  expect(reader?.description).toMatch(/\S/u);
+  const available = skills.filter((skill) => enabled.has(skill.filePath));
+  expect(available.map((skill) => skill.name).sort()).toEqual([
+    "socials-library",
+    "socials-read",
+    "socials-search",
+    "socials-telegram",
+  ]);
+  for (const skill of available) expect(skill.description).toMatch(/\S/u);
 });

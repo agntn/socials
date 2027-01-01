@@ -1,6 +1,6 @@
 ---
 name: socials-read
-description: Read a public social post or comment from its URL, follow the replies, check for missing parts of a thread, or page through the author's other posts with @agntn/socials.
+description: Read a public post or comment by URL, follow replies, check a thread for missing parts, look up a profile or page through an account's posts with @agntn/socials. Includes public t.me links.
 license: MIT
 compatibility: Use the Socials tools or install @agntn/socials with a Node.js version supported by its engines field. Public sources need network access.
 ---
@@ -27,9 +27,13 @@ Why not stick with one source? On Hacker News the official API can read the stor
 - `Numbering suggests` (`incomplete` in code) compares the author's numbering with the parts on this page. Check later pages before reporting a gap. A missing 2/3 isn't proof that anyone deleted it.
 - Don't count a repeated root as a new reply. Stop when the cursor runs out or repeats. If the source reports more posts than you could read, give both counts. Without a total or numbering, report what you saw, not that you saw everything.
 
+On X, even the last page can leave replies out. If you have the missing reply's URL, ask `socials_post_get` for it directly. On Nostr, keep the `unverified` label. A relay returning a post doesn't prove who signed it.
+
 ## What else did the author write?
 
 Pass the author's profile URL as `account` to `socials_account_posts`. Keep the site or forum here too. On Hacker News a handle with `platform` works just as well. Start without the thread cursor. Follow the account's own `Next:` line. For a profile rather than a list of posts, use `socials_account_get` with the same account.
+
+For a public Telegram channel, use its `t.me` URL with `socials_account_posts`. It has a preview, not a thread or profile lookup. A local Desktop export is a separate, offline read.
 
 ## Try it without an extension
 
