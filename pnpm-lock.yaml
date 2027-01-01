@@ -36,14 +36,14 @@ catalogs:
       version: 1.6.4
   dev:
     '@iconify-json/lucide':
-      specifier: 1.2.168
-      version: 1.2.168
+      specifier: 1.2.169
+      version: 1.2.169
     '@iconify-json/simple-icons':
       specifier: 1.2.107
       version: 1.2.107
     '@iconify-json/vscode-icons':
-      specifier: 1.2.109
-      version: 1.2.109
+      specifier: 1.2.110
+      version: 1.2.110
     '@nuxt/content':
       specifier: 3.16.1
       version: 3.16.1
@@ -138,13 +138,13 @@ importers:
     devDependencies:
       '@iconify-json/lucide':
         specifier: catalog:dev
-        version: 1.2.168
+        version: 1.2.169
       '@iconify-json/simple-icons':
         specifier: catalog:dev
         version: 1.2.107
       '@iconify-json/vscode-icons':
         specifier: catalog:dev
-        version: 1.2.109
+        version: 1.2.110
       '@nuxt/content':
         specifier: catalog:dev
         version: 3.16.1(@nuxt/schema@4.6.4)(@oxc-project/types@0.155.0)(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.2.0)(@volar/typescript@2.4.30(typescript@5.9.3))(@vue/language-core@3.3.14)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.14(typescript@5.9.3))(yaml@2.9.0))(better-sqlite3@12.11.1)(confbox@0.2.4)(dotenv@17.3.1)(esbuild@0.28.2)(giget@3.3.1)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.151.0)(rolldown@1.2.11)(rollup@4.68.0)(supports-color@10.2.2)
@@ -1310,14 +1310,14 @@ packages:
   '@huggingface/transformers@4.2.0':
     resolution: {integrity: sha512-8BRCoBMH0XsWaEIamuR0LrJGAfftgHAfb2Vrffy0VKlSAE/MnUJ5/h/zTfEP3fDIft+nk7TqB8xXEyABGitBjQ==}
 
-  '@iconify-json/lucide@1.2.168':
-    resolution: {integrity: sha512-wxyPaFU/mjTz+3AKZN+bgXshr1bV/t+sHOz4F84NeKDB8w6zkVQPTTefnHuT08DaJL/xWbZGbXPjZ6jc8etIfA==}
+  '@iconify-json/lucide@1.2.169':
+    resolution: {integrity: sha512-GnhLzCgHttslo1V6BpHHDVh12jlEoG0xkpSxrCjMU4k3iJBBeWrOudNNgc6xmfDZ3NDc8LSy2kOrsGmwNgI9TQ==}
 
   '@iconify-json/simple-icons@1.2.107':
     resolution: {integrity: sha512-rSewGYyWwItIp+wn9sUC6V4ILwwkOxYaVVrw3Tn/oL3R1OuQUEvgyY7Tu9B9sJCBwq2b2yogbyJ7xaxa7EFXFA==}
 
-  '@iconify-json/vscode-icons@1.2.109':
-    resolution: {integrity: sha512-RWcUh+iimSRtpC1/HURFNq2kVNpAGRlCSOVFnB6F5bJPcfPciA7p07KqBOAJJfSCuwGgwHl+ee2ZrXHSi+8aGA==}
+  '@iconify-json/vscode-icons@1.2.110':
+    resolution: {integrity: sha512-OIrmMV61qFckgFIuJbnH+EQ3PR2+wWeiaP/2A7TDlEFccaOMl31ZPdVOJCqGsusEc8fnzAg3pSSxXkGeJp4ZCA==}
 
   '@iconify/collections@1.0.762':
     resolution: {integrity: sha512-YKx0whVsIbWMZRjyVHxhBrobnRFSAa1Sb1u6cL0herB99ZrTQ/D9BqI7fVCb70Xkdv/oOuyi3luG6hOtKTkY5A==}
@@ -10254,7 +10254,7 @@ snapshots:
       sharp: 0.34.5
     optional: true
 
-  '@iconify-json/lucide@1.2.168':
+  '@iconify-json/lucide@1.2.169':
     dependencies:
       '@iconify/types': 2.0.0
 
@@ -10262,7 +10262,7 @@ snapshots:
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify-json/vscode-icons@1.2.109':
+  '@iconify-json/vscode-icons@1.2.110':
     dependencies:
       '@iconify/types': 2.0.0
 
@@ -14802,9 +14802,9 @@ snapshots:
       '@ai-sdk/mcp': 2.0.93(zod@4.6.7)
       '@ai-sdk/vue': 4.0.165(vue@3.5.45(typescript@5.9.3))(zod@4.6.7)
       '@comark/vue': 0.7.0(shiki@4.5.0)(vue@3.5.45(typescript@5.9.3))
-      '@iconify-json/lucide': 1.2.168
+      '@iconify-json/lucide': 1.2.169
       '@iconify-json/simple-icons': 1.2.107
-      '@iconify-json/vscode-icons': 1.2.109
+      '@iconify-json/vscode-icons': 1.2.110
       '@nuxt/content': 3.16.1(@nuxt/schema@4.6.4)(@oxc-project/types@0.155.0)(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.2.0)(@volar/typescript@2.4.30(typescript@5.9.3))(@vue/language-core@3.3.14)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.14(typescript@5.9.3))(yaml@2.9.0))(better-sqlite3@12.11.1)(confbox@0.2.4)(dotenv@17.3.1)(esbuild@0.28.2)(giget@3.3.1)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.151.0)(rolldown@1.2.11)(rollup@4.68.0)(supports-color@10.2.2)
       '@nuxt/image': 2.2.1(@nuxt/schema@4.6.4)(@types/node@26.2.0)(confbox@0.2.4)(dotenv@17.3.1)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.151.0)(rolldown@1.2.11)(unplugin@3.7.0(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.2.0)(@volar/typescript@2.4.30(typescript@5.9.3))(@vue/language-core@3.3.14)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.14(typescript@5.9.3))(yaml@2.9.0))(esbuild@0.28.2)(rolldown@1.2.11)(rollup@4.68.0))(unstorage@1.17.6(db0@0.3.4(better-sqlite3@12.11.1))(ioredis@5.11.1(supports-color@10.2.2)))
       '@nuxt/kit': 4.6.4(@nuxt/schema@4.6.4)(confbox@0.2.4)(dotenv@17.3.1)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.151.0)(rolldown@1.2.11)(unplugin@3.7.0(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.2.0)(@volar/typescript@2.4.30(typescript@5.9.3))(@vue/language-core@3.3.14)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.14(typescript@5.9.3))(yaml@2.9.0))(esbuild@0.28.2)(rolldown@1.2.11)(rollup@4.68.0))
