@@ -79,23 +79,43 @@ describe("event read windows", () => {
     expect(result.incomplete).toBe(true);
   });
 
-  it("flags a strict Arctic Shift timestamp boundary even if the next page is empty", async () => {
-    const data = Array.from({ length: 25 }, (_, index) => ({
-      id: String(index + 2),
-      link_id: "t3_1",
-      created_utc: 1700000000,
-    }));
-    serve({
-      "/posts/ids": json({ data: [{ id: "1" }] }),
-      "/comments/search": [json({ data }), json({ data: [] })],
-    });
+  it("reads only the newest three pages of a long Discourse topic", async () => {
+    const stream = Array.from({ length: 101 }, (_, index) => index + 1);
+    const posts = stream.map((id) => ({ id, post_number: id, topic_id: 1, username: "pg" }));
+    serve({ "/t/1.json": json({ id: 1, post_stream: { stream, posts } }) });
     const result = await readWindow(
-      { kind: "thread", provider: "arcticshift", target: "t3_1" },
+      { kind: "thread", provider: "discourse", target: "https://forum.zcashcommunity.com/t/1" },
       signal,
     );
-    expect(result.posts).toHaveLength(25);
+    expect(result.posts).toHaveLength(60);
+    expect(result.posts[0]?.id).toBe("101");
     expect(result.incomplete).toBe(true);
   });
+
+  it.each([
+    [undefined, true],
+    [26, true],
+    [25, false],
+  ] as const)(
+    "checks an Arctic Shift timestamp boundary against a total of %s",
+    async (num_comments, incomplete) => {
+      const data = Array.from({ length: 25 }, (_, index) => ({
+        id: String(index + 2),
+        link_id: "t3_1",
+        created_utc: 1700000000,
+      }));
+      serve({
+        "/posts/ids": json({ data: [{ id: "1", num_comments }] }),
+        "/comments/search": [json({ data }), json({ data: [] })],
+      });
+      const result = await readWindow(
+        { kind: "thread", provider: "arcticshift", target: "t3_1" },
+        signal,
+      );
+      expect(result.posts).toHaveLength(25);
+      expect(result.incomplete).toBe(incomplete);
+    },
+  );
 
   it("reports a moving result set even when consecutive pages share a post", async () => {
     serve({

@@ -66,8 +66,10 @@ it("signals a new baseline before discarding deduplication history", async () =>
   const reset = await next(start.cursor);
   expect(reset.truncated).toBe(true);
   expect(reset.events[0]?.data.id).toBe("2048");
-  read.mockResolvedValueOnce({ posts: [post("1"), post("2048")], incomplete: false });
-  expect((await next(reset.cursor)).events).toEqual([]);
+  read.mockResolvedValueOnce({ posts: [post("0"), post("1"), post("2048")], incomplete: false });
+  const resumed = await next(reset.cursor);
+  expect(resumed.events.map(({ data }) => data.id)).toEqual(["0"]);
+  expect(resumed.truncated).toBe(false);
 });
 
 it("reports a gap when only the pinned post survives in a limited window", async () => {

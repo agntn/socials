@@ -74,16 +74,19 @@ export async function readWindow(watch: Source, signal: AbortSignal): Promise<Ob
       const search = { ...options, host, community, author, newestFirst: true };
       return searchPosts(target, search);
     }
-    const thread = await getThread(target, { ...options, newestFirst: true });
+    const limit = provider === "discourse" ? 20 : undefined;
+    const thread = await getThread(target, { ...options, limit, newestFirst: true });
     rootId ??= thread.root?.id;
-    incomplete ||=
-      thread.incomplete !== undefined || (provider === "arcticshift" && !!thread.nextCursor);
+    incomplete ||= thread.incomplete !== undefined;
     return thread;
   }
 
   function partial() {
     if (incomplete) return true;
-    if (!cursor) return total !== undefined && posts.size < total;
+    if (!cursor) {
+      if (total !== undefined) return posts.size < total;
+      return kind === "thread" && provider === "arcticshift" && cursors.size > 0;
+    }
     if (kind === "thread") return true;
     return kind === "search" && !chronological.includes(provider);
   }
