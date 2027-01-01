@@ -1,7 +1,9 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vite-plus/test";
+import { indexTools, invokeTool, resultText } from "@agntn/tools";
+import { describe, expect, expectTypeOf, it } from "vite-plus/test";
+import type { socialsTools } from "../src/tools.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -41,6 +43,20 @@ describe("a release", () => {
     const manifest = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
 
     expect(manifest.scripts.prepack).toMatch(/build/u);
+  });
+
+  it.skipIf(!existsSync(join(root, "dist")))("exposes only the native tool array", async () => {
+    // A static import would fail before the test can skip a checkout without dist.
+    const entry = await import("@agntn/socials/tools");
+    expect(Object.keys(entry)).toEqual(["socialsTools"]);
+    expectTypeOf<(typeof entry.socialsTools)[number]["name"]>().toEqualTypeOf<
+      (typeof socialsTools)[number]["name"]
+    >();
+
+    const providers = indexTools(entry.socialsTools).get("socials_providers");
+    if (!providers) throw new Error("Missing socials_providers");
+    const result = await invokeTool(providers, { platform: "telegram" });
+    expect(resultText(result)).toMatch(/^telegram /mu);
   });
 
   /** obuild's remove-comments leaves every map pointing at the wrong line, worse than no map. */
