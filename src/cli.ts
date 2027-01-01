@@ -61,7 +61,10 @@ if (servesSource(argv)) {
       description:
         "Posts, threads and accounts from X, Reddit, Bitcointalk, Discourse, Stack Exchange, Stacker News, Hacker News and Nostr, plus public Telegram posts",
       tools: socialsTools,
-      mcp: true,
+      /** Keep the Events SDK out of ordinary CLI reads. */
+      mcp: argv.includes("mcp")
+        ? { name: "socials", version, extensions: (await import("./events.ts")).createWatches() }
+        : true,
       expected: (error) => error instanceof SocialsError,
     },
     argv,
