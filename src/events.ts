@@ -161,7 +161,7 @@ export function createCheck(changed?: () => boolean) {
   };
 }
 
-export function createWatches(changed?: () => boolean) {
+export function watchDefinitions(changed?: () => boolean) {
   const check = createCheck(changed);
 
   function source(kind: WatchKind, spec: { readonly name: string; readonly description: string }) {
@@ -192,22 +192,23 @@ export function createWatches(changed?: () => boolean) {
     });
   }
 
-  return createEventExtensions(
-    [
-      source("thread", {
-        name: "socials.thread.replied",
-        description: "Follow replies to a thread URL or ID. The opening post doesn't count.",
-      }),
-      source("accountPosts", {
-        name: "socials.account.posted",
-        description: "Follow posts from an account URL, handle or ID.",
-      }),
-      source("search", {
-        name: "socials.post.created",
-        description:
-          "Follow search text in target. Set author for Telegram, host for Stack Exchange and community for a subreddit.",
-      }),
-    ],
-    { checkIntervalMs: 30_000 },
-  );
+  return [
+    source("thread", {
+      name: "socials.thread.replied",
+      description: "Follow replies to a thread URL or ID. The opening post doesn't count.",
+    }),
+    source("accountPosts", {
+      name: "socials.account.posted",
+      description: "Follow posts from an account URL, handle or ID.",
+    }),
+    source("search", {
+      name: "socials.post.created",
+      description:
+        "Follow search text in target. Set author for Telegram, host for Stack Exchange and community for a subreddit.",
+    }),
+  ] as const;
+}
+
+export function createWatches(changed?: () => boolean) {
+  return createEventExtensions(watchDefinitions(changed), { checkIntervalMs: 30_000 });
 }
