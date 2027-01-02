@@ -5,7 +5,6 @@ import { Provider } from "../core/provider.ts";
 import {
   at,
   compact,
-  filled,
   isoFromDate,
   isoFromSeconds,
   number,
@@ -22,6 +21,7 @@ import type {
   PostRef,
   RequestOptions,
 } from "../core/types.ts";
+import { articleFields } from "./x-article.ts";
 import { requestedPost } from "./x-post.ts";
 
 const MEDIA: Readonly<Record<string, PostMedia["type"]>> = {
@@ -77,14 +77,13 @@ export class VxTwitter extends Provider {
         name: string(at(body, "user_name")),
         url: when(handle, `https://x.com/${handle}`),
       }),
-      text: text(at(body, "text")),
+      ...articleFields(body, toMedia(records(at(body, "media_extended")))),
       createdAt: isoFromSeconds(at(body, "date_epoch")),
       threadId: string(at(body, "conversationID")),
       replyToId: string(at(body, "replyingToID")),
       replies: number(at(body, "replies")),
       reposts: number(at(body, "retweets")),
       likes: number(at(body, "likes")),
-      media: filled(toMedia(records(at(body, "media_extended")))),
       raw: when(options.raw, body),
     });
     return requestedPost(ref.id, post);
