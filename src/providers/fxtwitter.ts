@@ -97,16 +97,14 @@ function partNumber(value: string) {
   return fallback;
 }
 
-type NumberedPost = { readonly author: Readonly<PostAuthor>; readonly text: string };
-
-function gaps(posts: readonly NumberedPost[]): Thread["incomplete"] {
+function gaps(statuses: readonly unknown[]): Thread["incomplete"] {
   let expected = 0;
   let author = "";
   const seen = new Set<number>();
-  for (const post of posts) {
-    const marker = partNumber(post.text);
+  for (const status of statuses) {
+    const marker = partNumber(text(at(status, "text")));
     if (!marker || marker.total < expected) continue;
-    const handle = post.author.handle.toLowerCase();
+    const handle = text(at(status, "author", "screen_name")).toLowerCase();
     if (marker.total > expected) {
       expected = marker.total;
       author = handle;
@@ -115,6 +113,17 @@ function gaps(posts: readonly NumberedPost[]): Thread["incomplete"] {
     if (handle === author) seen.add(marker.part);
   }
   return seen.size < expected ? { expected, seen: [...seen].sort((a, b) => a - b) } : undefined;
+}
+
+function visible(status: Status) {
+  return status["type"] !== "tombstone";
+}
+
+function statusUrl(status: unknown, id: string) {
+  return (
+    string(at(status, "url")) ??
+    `https://x.com/${text(at(status, "author", "screen_name"))}/status/${id}`
+  );
 }
 
 function toAuthor(user: unknown): PostAuthor {
@@ -188,7 +197,7 @@ export class FxTwitter extends Provider {
       platform: "x",
       provider: this.name,
       id,
-      url: string(at(status, "url")) ?? `https://x.com/${author.handle}/status/${id}`,
+      url: statusUrl(status, id),
       author,
       repostedBy: repost ? toAuthor(repost) : undefined,
       ...articleFields(status, toMedia(records(at(status, "media", "all")))),
@@ -256,48 +265,28 @@ export class FxTwitter extends Provider {
     };
     const path = `/2/conversation/${encodeURIComponent(ref.id)}${query(params)}`;
     const body = await this.json(`${this.baseURL}${path}`, options);
-    const focal = this.toPost(at(body, "status"), options.raw);
+    const focal = at(body, "status");
+    const id = string(at(focal, "id"));
+    if (!id) throw new NotFoundError("fxtwitter has no such post", { provider: this.name });
     const sent = records(at(body, "replies"));
-    const replies = this.statuses(sent, options.raw);
-    const posts = options.cursor ? replies : this.chain(body, focal, options.raw).concat(replies);
-    const incomplete = gaps(posts);
+    const statuses: unknown[] = options.cursor ? [] : records(at(body, "thread")).filter(visible);
+    if (!options.cursor && !statuses.length) statuses.push(focal);
+    for (const reply of sent) {
+      if (visible(reply)) statuses.push(reply);
+    }
+    const incomplete = gaps(statuses);
+    const posts = statuses.map((status) => this.toPost(status, options.raw));
     const root = options.cursor ? undefined : posts.shift();
     return compact({
       platform: "x",
       provider: this.name,
-      id: focal.id,
-      url: focal.url,
+      id,
+      url: statusUrl(focal, id),
       root,
       posts,
       incomplete,
       nextCursor: when(sent.length > 0, string(at(body, "cursor", "bottom"))),
     });
-  }
-
-  /**
-   * Takes the chain from the first post down to the status.
-   *
-   * @param body - The conversation answer.
-   * @param focal - The status, for an answer without a chain.
-   * @param raw - Whether to keep each status on its post.
-   * @returns {Post[]} The chain, at least the status itself.
-   */
-  private chain(body: unknown, focal: Post, raw?: boolean): Post[] {
-    const chain = this.statuses(at(body, "thread"), raw);
-    return chain.length > 0 ? chain : [focal];
-  }
-
-  /**
-   * Maps a list of statuses, leaving out the placeholders for deleted or withheld ones.
-   *
-   * @param list - The list as the API sent it.
-   * @param raw - Whether to keep each status on its post.
-   * @returns {Post[]} The posts.
-   */
-  private statuses(list: unknown, raw?: boolean): Post[] {
-    return records(list)
-      .filter((status) => status["type"] !== "tombstone")
-      .map((status) => this.toPost(status, raw));
   }
 
   override async getAccount(

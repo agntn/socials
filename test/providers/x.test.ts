@@ -109,6 +109,50 @@ describe("X Articles", () => {
     expect(post.text).toBe(text);
   });
 
+  it("places an article photo at the referenced block by media id", async () => {
+    const url = "https://example.com/soup.jpg";
+    const article = {
+      media_entities: [{ media_id: "72", media_info: { original_img_url: url } }],
+      content: {
+        blocks: [
+          { text: "Menu" },
+          { type: "atomic", text: " ", entityRanges: [{ key: 5 }] },
+          { text: "Soup" },
+        ],
+        entityMap: [
+          { key: "5", value: { type: "MEDIA", data: { mediaItems: [{ mediaId: "72" }] } } },
+        ],
+      },
+    };
+    const body = JSON.stringify({ status: { id: "20", article } });
+    serve({ "/2/status/20": { status: 200, body } });
+    const post = await getPost("20", { platform: "x", provider: "fxtwitter" });
+    expect(post.text).toBe(`Menu\n${url}\nSoup`);
+    expect(post.media).toEqual([{ type: "photo", url }]);
+  });
+
+  it("ignores fractions in an article when counting thread parts", async () => {
+    const article = { content: { blocks: [{ text: "1/8 cup of milk" }] } };
+    const status = { id: "20", article, text: "" };
+    const body = JSON.stringify({ status });
+    serve({ "/2/conversation/20": { status: 200, body } });
+    const thread = await getThread("20", { platform: "x", provider: "fxtwitter" });
+    expect(thread.root?.text).toBe("1/8 cup of milk");
+    expect(thread.incomplete).toBeUndefined();
+  });
+
+  it.each(["https://t.co/menu", "See https://t.co/menu"])(
+    "checks the expanded target of %s",
+    async (text) => {
+      const urls = [{ url: "https://t.co/menu", expanded_url: "https://x.com/i/article/42" }];
+      const body = JSON.stringify({ __typename: "Tweet", id_str: "20", text, entities: { urls } });
+      serve({ "tweet-result": { status: 200, body } });
+      const post = await getPost("20", { platform: "x", provider: "syndication" });
+      expect(post.isPreview).toBe(text === urls[0]?.url ? true : undefined);
+      expect(post.text).toBe(text);
+    },
+  );
+
   it("keeps the original post when article blocks are missing", async () => {
     const article = { content: { blocks: [null, { text: "" }] } };
     const body = JSON.stringify({ status: { id: "20", text: "Lunch!", article } });

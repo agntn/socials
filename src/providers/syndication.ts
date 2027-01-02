@@ -47,6 +47,14 @@ function toMedia(list: readonly Readonly<Record<string, unknown>>[]): PostMedia[
   });
 }
 
+function articleLink(value: string, source: unknown) {
+  const link = value.trim();
+  if (ARTICLE_LINK.test(link)) return true;
+  return records(at(source, "entities", "urls")).some(
+    (entry) => entry["url"] === link && ARTICLE_LINK.test(text(entry["expanded_url"])),
+  );
+}
+
 export class Syndication extends Provider {
   override async getPost(
     ref: Readonly<PostRef>,
@@ -76,7 +84,7 @@ export class Syndication extends Provider {
       }),
       text: content,
       isPreview: when(
-        (!noteText && string(at(note, "id"))) || ARTICLE_LINK.test(content.trim()),
+        (!noteText && string(at(note, "id"))) || articleLink(content, noteText ? note : body),
         true,
       ),
       createdAt: isoFromDate(at(body, "created_at")),

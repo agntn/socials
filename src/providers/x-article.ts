@@ -10,16 +10,26 @@ type Attachments = readonly Readonly<PostMedia>[];
 
 function articleImages(article: unknown, media: Attachments) {
   const urls = new Set([string(at(article, "image"))]);
+  const images = new Map<string, string>();
   for (const item of [at(article, "cover_media"), ...records(at(article, "media_entities"))]) {
-    urls.add(string(at(item, "media_info", "original_img_url")));
+    const url = string(at(item, "media_info", "original_img_url"));
+    const id = string(at(item, "media_id"));
+    if (url && id) images.set(id, url);
+    urls.add(url);
   }
   for (const item of media) urls.delete(item.url);
-  return [...urls].flatMap((url): PostMedia[] => (url ? [{ type: "photo", url }] : []));
+  const photos = [...urls].flatMap((url): PostMedia[] => (url ? [{ type: "photo", url }] : []));
+  return { images, photos };
 }
 
-function embed(entity: unknown) {
+function embed(entity: unknown, images: ReadonlyMap<string, string>) {
   const data = at(entity, "data");
   switch (at(entity, "type")) {
+    case "MEDIA":
+      return records(at(data, "mediaItems"))
+        .map((item) => images.get(text(item["mediaId"])))
+        .filter(Boolean)
+        .join("\n");
     case "MARKDOWN":
       return text(at(data, "markdown"));
     case "DIVIDER":
@@ -42,15 +52,20 @@ function linkSpan(range: Entry, size: number) {
     : undefined;
 }
 
-function blockText(block: Entry, entities: ReadonlyMap<string, unknown>) {
+interface ArticleContext {
+  readonly entities: ReadonlyMap<string, unknown>;
+  readonly images: ReadonlyMap<string, string>;
+}
+
+function blockText(block: Entry, context: ArticleContext) {
   const value = text(block["text"]);
   const ranges = records(block["entityRanges"]);
   if (!ranges.length) return value;
-  const entity = (range: Entry) => entities.get(text(range["key"]));
+  const entity = (range: Entry) => context.entities.get(text(range["key"]));
   if (block["type"] === "atomic") {
     return (
       ranges
-        .map((range) => embed(entity(range)))
+        .map((range) => embed(entity(range), context.images))
         .filter(Boolean)
         .join("\n") || value
     );
@@ -84,17 +99,18 @@ function prefix(type: unknown, index: number) {
   }
 }
 
-function articleBody(content: unknown) {
+function articleBody(content: unknown, images: ReadonlyMap<string, string>) {
   const entities = new Map<string, unknown>();
   for (const entry of records(at(content, "entityMap"))) {
     entities.set(text(entry["key"]), entry["value"]);
   }
+  const context = { entities, images };
   const lines: string[] = [];
   let index = 0;
   for (const block of records(at(content, "blocks"))) {
     const type = block["type"];
     index = type === "ordered-list-item" ? index + 1 : 0;
-    const line = blockText(block, entities);
+    const line = blockText(block, context);
     if (line.trim()) lines.push(prefix(type, index) + line);
   }
   return lines.join("\n");
@@ -117,12 +133,13 @@ export function articleFields(status: unknown, media: Attachments) {
       isPreview: when(ARTICLE_LINK.test(intro.trim()), true),
     };
   }
-  const body = articleBody(at(article, "content"));
+  const { images, photos } = articleImages(article, media);
+  const body = articleBody(at(article, "content"), images);
   const content = body || string(at(article, "preview_text"));
   return {
     title: string(at(article, "title")),
     text: content && intro && intro !== content ? `${intro}\n\n${content}` : intro || content || "",
-    media: filled([...media, ...articleImages(article, media)]),
+    media: filled([...media, ...photos]),
     isPreview: when(!body, true),
   };
 }
