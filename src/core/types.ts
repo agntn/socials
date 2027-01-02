@@ -169,7 +169,7 @@ export interface Account {
 }
 
 interface ArchiveWindow {
-  /** Pick a Reddit archive feed. Arctic Shift lists submissions by default. */
+  /** Pick a Reddit archive feed. Both archives list submissions by default. */
   kind?: "posts" | "comments" | "both";
   /** Include posts at this UTC instant and later (ISO 8601 with Z). */
   since?: string;
@@ -185,7 +185,7 @@ export interface SearchQuery extends ArchiveWindow, ForumScope {
   community?: string;
   /** Required on Telegram: the channel handle. On Reddit and Bitcointalk, a username rather than an id. */
   author?: string;
-  /** Search just one part of a Reddit submission. Omit to search both. */
+  /** Search just one part of a Reddit submission with Arctic Shift. Omit to search both. */
   field?: "title" | "selftext";
   /** Start with the earliest Bitcointalk match. */
   oldestFirst?: boolean;

@@ -82,7 +82,28 @@ export async function run<T>(
   call: (provider: Provider) => Promise<T>,
   config: Readonly<ProviderConfig> = {},
 ): Promise<T> {
-  const names = candidates(route);
+  return walk({ route, config }, call);
+}
+
+/**
+ * Restrict a read to sources that understand the same filters and cursor format.
+ * An invalid reference for this subset is invalid for all of them.
+ *
+ * @param request - Route, optional settings and sources that can honor the filters.
+ * @param call - The operation to try on each source.
+ * @returns {Promise<T>} The first answer.
+ */
+export async function walk<T>(
+  request: {
+    readonly route: Route;
+    readonly config?: Readonly<ProviderConfig>;
+    readonly only?: readonly string[];
+  },
+  call: (provider: Provider) => Promise<T>,
+): Promise<T> {
+  const { route, config, only } = request;
+  const available = candidates(route);
+  const names = only ? available.filter((name) => only.includes(name)) : available;
   if (names.length === 0) {
     throw new SocialsError(`No provider serves ${route.capability} on ${route.platform}`);
   }
@@ -93,6 +114,7 @@ export async function run<T>(
       return await call(await create(name, config));
     } catch (error) {
       if (isAbort(error) || names.length === 1) throw error;
+      if (only && error instanceof InvalidReferenceError) throw error;
       attempts.push({ provider: name, error });
     }
   }

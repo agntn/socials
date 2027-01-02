@@ -433,16 +433,33 @@ describe("Arctic Shift feeds and search", () => {
         "/api/posts/search": { status: 200, body: JSON.stringify({ data: posts }) },
         "/api/comments/search": { status: 200, body },
       });
-      await expect(searchPosts("test", { ...window, author })).rejects.toThrow(ResponseError);
+      await expect(
+        searchPosts("test", { ...window, author, provider: "arcticshift" }),
+      ).rejects.toThrow(ResponseError);
     },
   );
 
   it("doesn't retry a dated query on the live feed", async () => {
-    const seen = serve({ "/api/comments/search": { status: 429 } });
-    await expect(searchPosts("test", { ...window, author, kind: "comments" })).rejects.toThrow(
-      RateLimitError,
-    );
-    expect(seen.map(({ url }) => new URL(url).pathname)).toEqual(["/api/comments/search"]);
+    const seen = serve({
+      "/api/comments/search": { status: 429 },
+      "/reddit/search/comment/": {
+        status: 200,
+        body: JSON.stringify({ data: comments.slice(0, 2) }),
+      },
+    });
+    const page = await searchPosts("test", { ...window, author, kind: "comments" });
+    expect(page.posts.map((row) => row.provider)).toEqual(["pullpush", "pullpush"]);
+    expect(seen.map(({ url }) => new URL(url).pathname)).toEqual([
+      "/api/comments/search",
+      "/reddit/search/comment/",
+    ]);
+    expect(Object.fromEntries(new URL(seen[1]!.url).searchParams)).toMatchObject({
+      author,
+      q: "test",
+      after: "20",
+      before: "39",
+      sort: "desc",
+    });
   });
 
   it.each([1, 2, 3])("walks both streams through ties with a limit of %i", async (limit) => {
@@ -584,12 +601,107 @@ describe("arcticshift on a bad day", () => {
   );
 });
 
+describe("pullpush", () => {
+  const options = { platform: "reddit", provider: "pullpush" } as const;
+
+  it("finds the thread after both earlier sources fail and keeps the reply parents", async () => {
+    const seen = serve({
+      "www.reddit.com": { status: 404 },
+      "arctic-shift.photon-reddit.com": { status: 500 },
+      "/reddit/search/submission/?ids=863xcj": "pullpush/root.json",
+      "/reddit/search/comment/": "pullpush/comments.json",
+    });
+    const thread = await getThread("https://www.reddit.com/r/announcements/comments/863xcj/", {
+      limit: 3,
+    });
+    expect(thread.root).toMatchObject({
+      provider: "pullpush",
+      id: "t3_863xcj",
+      likes: 0,
+      replies: 13571,
+    });
+    expect(thread.posts[0]).toMatchObject({
+      id: "t1_dw24t1n",
+      threadId: "t3_863xcj",
+      replyToId: "t3_863xcj",
+    });
+    expect(thread.nextCursor).toBe("1521653126");
+    expect(Object.fromEntries(new URL(seen.at(-1)!.url).searchParams)).toEqual({
+      link_id: "863xcj",
+      size: "3",
+      sort: "asc",
+    });
+  });
+
+  it.each([
+    [false, "after", "1521653127"],
+    [true, "before", "1521653125"],
+  ] as const)(
+    "skips the last second when newestFirst is %s",
+    async (newestFirst, bound, expected) => {
+      const seen = serve({
+        "/reddit/search/submission/": "pullpush/root.json",
+        "/reddit/search/comment/": { status: 200, body: '{"data":[]}' },
+      });
+      await getThread("t3_863xcj", { ...options, newestFirst, cursor: "1521653126" });
+      expect(new URL(seen[1]!.url).searchParams.get(bound)).toBe(expected);
+    },
+  );
+
+  it("looks up a nested reply by its own id", async () => {
+    serve({
+      "/reddit/search/comment/?ids=e5vhf6m": {
+        status: 200,
+        body: JSON.stringify({
+          data: [{ id: "e5vhf6m", link_id: "t3_863xcj", parent_id: "t1_e3iq8bg", body: "reply" }],
+        }),
+      },
+    });
+    expect(await getPost("t1_e5vhf6m", options)).toMatchObject({
+      id: "t1_e5vhf6m",
+      replyToId: "t1_e3iq8bg",
+      threadId: "t3_863xcj",
+      text: "reply",
+    });
+  });
+
+  it("continues an author's submissions on the same archive", async () => {
+    const seen = serve({
+      "/reddit/search/submission/": ["pullpush/posts.json", { status: 200, body: '{"data":[]}' }],
+    });
+    const first = await getAccountPosts("Reddit-Policy", { ...options, limit: 1 });
+    expect(first.posts[0]?.id).toBe("t3_a356xu");
+    expect(first.nextCursor).toMatch(/^pp:/u);
+    const next = await getAccountPosts("Reddit-Policy", { ...options, cursor: first.nextCursor });
+    expect(next.posts).toEqual([]);
+    expect(Object.fromEntries(new URL(seen[1]!.url).searchParams)).toMatchObject({
+      author: "Reddit-Policy",
+      before: "1525733233",
+    });
+  });
+
+  it("doesn't mistake a gap in the archive for a quiet account", async () => {
+    serve({ "/reddit/search/submission/": { status: 200, body: '{"data":[]}' } });
+    await expect(
+      getAccountPosts("example", { ...options, since: "2026-12-01T00:00:00Z" }),
+    ).rejects.toThrow("may not cover");
+  });
+
+  it.each(['{"data":[],"error":"timeout"}', "{}"])("rejects failed searches: %s", async (body) => {
+    serve({ "/reddit/search/submission/": { status: 200, body } });
+    await expect(searchPosts("test", { ...options, community: "example" })).rejects.toThrow(
+      ResponseError,
+    );
+  });
+});
+
 describe("reddit fallback", () => {
-  it("names both waits when the feed and the archive are throttled at once", async () => {
+  it("names all three waits when Reddit and both archives are throttled", async () => {
     vi.useFakeTimers();
     serve({
       "www.reddit.com": { status: 429, headers: { "x-ratelimit-reset": "13" } },
       "/api/posts/search": GAVE_UP,
+      "api.pullpush.io": { status: 429, headers: { "retry-after": "5" } },
     });
 
     const pending = getAccountPosts("https://www.reddit.com/user/JuxtaposeLife").catch(
@@ -599,7 +711,7 @@ describe("reddit fallback", () => {
     const failure = await pending;
 
     expect((failure as Error).message).toBe(
-      "Every provider failed. redditrss: redditrss is rate limiting, retry in 13s; arcticshift: arcticshift is rate limiting, retry in 8s: Timeout. Maybe slow down a bit",
+      "Every provider failed. redditrss: redditrss is rate limiting, retry in 13s; arcticshift: arcticshift is rate limiting, retry in 8s: Timeout. Maybe slow down a bit; pullpush: pullpush is rate limiting, retry in 5s",
     );
   });
 

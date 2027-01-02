@@ -190,7 +190,8 @@ export const accountGetTool = defineTool({
 
 const kind = Type.Optional(
   Type.Enum(["posts", "comments", "both"], {
-    description: "Pick an Arctic Shift feed on Reddit. Repeat the same kind with the cursor.",
+    description:
+      "Pick a Reddit feed from Arctic Shift or PullPush. Repeat the same kind with the cursor.",
   }),
 );
 
@@ -219,7 +220,7 @@ export const accountPostsTool = defineTool({
   snippet: "Use socials_account_posts to read an account's recent posts.",
   guidelines: [
     "Use since to see what's new on an account. A repost on X goes by the original's date.",
-    "Reddit dates pick Arctic Shift. Keep the dates, kind and provider when paging.",
+    "Reddit dates try Arctic Shift, then PullPush. PullPush can lag by months. Keep the dates, kind and provider when paging.",
     "With dates, an empty page can still have a `Next:` line. Follow it.",
   ],
   effect: "read",
@@ -264,7 +265,7 @@ export const postSearchTool = defineTool({
     "Search posts by text on one platform: x, reddit, bitcointalk (through the Ninjastic archive), discourse, stackexchange (questions only), stackernews, hackernews, nostr (NIP-50 relays only) or telegram (one public channel). Each match has the same facts as socials_post_get with the text cut to a preview. community keeps a Reddit search to one subreddit. For more matches, repeat the same query and filters with the cursor and provider from `Next:`.",
   snippet: "Use socials_post_search to search posts on one social platform.",
   guidelines: [
-    "Dates work on Bitcointalk and Reddit. Arctic Shift needs a Reddit author or community.",
+    "Dates work on Bitcointalk and Reddit. Arctic Shift and PullPush need a Reddit author or community. PullPush can lag by months.",
     "Keep the query, filters and sort order. Use the provider and cursor from `Next:`.",
   ],
   effect: "read",
@@ -298,7 +299,7 @@ export const postSearchTool = defineTool({
       field: Type.Optional(
         Type.Enum(["title", "selftext"], {
           description:
-            "Search just the title or body of Reddit submissions. Omit for both or for comments.",
+            "Search just the title or body of Reddit submissions with Arctic Shift. Omit for both or for comments.",
         }),
       ),
       oldestFirst: Type.Optional(

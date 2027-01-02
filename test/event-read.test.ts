@@ -92,30 +92,65 @@ describe("event read windows", () => {
     expect(result.incomplete).toBe(true);
   });
 
-  it.each([
-    [undefined, true],
-    [26, true],
-    [25, false],
-  ] as const)(
-    "checks an Arctic Shift timestamp boundary against a total of %s",
-    async (num_comments, incomplete) => {
-      const data = Array.from({ length: 25 }, (_, index) => ({
-        id: String(index + 2),
-        link_id: "t3_1",
-        created_utc: 1700000000,
-      }));
-      serve({
-        "/posts/ids": json({ data: [{ id: "1", num_comments }] }),
-        "/comments/search": [json({ data }), json({ data: [] })],
-      });
-      const result = await readWindow(
-        { kind: "thread", provider: "arcticshift", target: "t3_1" },
-        signal,
-      );
-      expect(result.posts).toHaveLength(25);
-      expect(result.incomplete).toBe(incomplete);
+  describe.each([
+    {
+      provider: "arcticshift",
+      submission: "/posts/ids",
+      comments: "/comments/search",
+      before: "1700000000",
     },
-  );
+    {
+      provider: "pullpush",
+      submission: "/reddit/search/submission",
+      comments: "/reddit/search/comment",
+      before: "1699999999",
+    },
+  ] as const)("$provider", ({ provider, submission, comments, before }) => {
+    it.each([
+      [undefined, true],
+      [26, true],
+      [25, false],
+    ] as const)(
+      "checks a timestamp boundary against a total of %s",
+      async (num_comments, incomplete) => {
+        const data = Array.from({ length: 25 }, (_, index) => ({
+          id: String(index + 2),
+          link_id: "t3_1",
+          created_utc: 1700000000,
+        }));
+        const seen = serve({
+          [submission]: json({ data: [{ id: "1", num_comments }] }),
+          [comments]: [json({ data }), json({ data: [] })],
+        });
+        const result = await readWindow({ kind: "thread", provider, target: "t3_1" }, signal);
+        expect(result.posts).toHaveLength(25);
+        expect(result.incomplete).toBe(incomplete);
+        expect(seen.some(({ url }) => new URL(url).searchParams.get("before") === before)).toBe(
+          true,
+        );
+      },
+    );
+  });
+
+  it("treats a full PullPush search window as chronological", async () => {
+    const pages = [0, 25, 50].map((offset) =>
+      json({
+        data: Array.from({ length: 26 }, (_, index) => ({
+          id: String(offset + index + 1),
+          created_utc: 1700000000 - offset - index,
+          title: "News",
+          subreddit: "example",
+        })),
+      }),
+    );
+    serve({ "/reddit/search/submission": pages });
+    const result = await readWindow(
+      { ...search, provider: "pullpush", community: "example" },
+      signal,
+    );
+    expect(result.posts).toHaveLength(75);
+    expect(result).toMatchObject({ limited: true, incomplete: false });
+  });
 
   it("reports a moving result set even when consecutive pages share a post", async () => {
     serve({
@@ -256,6 +291,7 @@ describe("event read windows", () => {
       { ...search, provider: "hnalgolia", community: "news" },
       { ...search, provider: "telegram" },
       { ...search, provider: "arcticshift" },
+      { ...search, provider: "pullpush" },
     ]) {
       await expect(readWindow(invalid, signal)).rejects.toThrow(InvalidReferenceError);
     }

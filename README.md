@@ -5,7 +5,7 @@
 [![license](https://npmx.dev/api/registry/badge/license/@agntn/socials)](https://npmx.dev/package/@agntn/socials)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/agntn/socials)
 
-🗣️ Nine platforms, fifteen sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
+🗣️ Nine platforms, sixteen sources, zero API keys. You paste a link to a post, a thread or a profile, you get it back as text.
 
 ## Why?
 
@@ -113,7 +113,7 @@ socials search --platform bitcointalk --author satoshi --since 2009-01-01T00:00:
 
 That's all of 2009. Midnight belongs to the next year. `searchPosts` takes `author`, `since`, `until` and `oldestFirst` on Bitcointalk. Repeat the same search with `cursor` for the next page. Unsupported filters now raise an error, including `community` outside Reddit.
 
-On Reddit, `--kind comments` searches the replies. Often that's where the answer is. Give Arctic Shift an `--author` or `--community`. `--since` and `--until` work on `search` here too, and on `posts` for every platform.
+On Reddit, `--kind comments` searches the replies. Often that's where the answer is. Give either archive an `--author` or `--community`. `--since` and `--until` work on `search` here too, and on `posts` for every platform.
 
 On Telegram, `--author` picks the public channel. Yes, `telegram` twice:
 
@@ -171,6 +171,7 @@ See the [exports](./src/index.ts), [result types](./src/core/types.ts) and [erro
 | `syndication`   | X              | ✓    |        |         |               |        | X's own CDN behind embedded posts           |
 | `redditrss`     | Reddit         | ✓    | ✓      |         | ✓             | ✓      | Reddit's Atom feeds, live but rate limited  |
 | `arcticshift`   | Reddit         | ✓    | ✓      | ✓       | ✓             | ✓      | Arctic Shift, an archive with scores        |
+| `pullpush`      | Reddit         | ✓    | ✓      |         | ✓             | ✓      | PullPush, an archive for older threads      |
 | `bitcointalk`   | Bitcointalk    | ✓    | ✓      | ✓       | ✓             |        | The forum's own pages, as a guest sees them |
 | `ninjastic`     | Bitcointalk    | ✓    | ✓      | ✓       | ✓             | ✓      | Ninjastic, an archive with an API           |
 | `stackernews`   | Stacker News   | ✓    | ✓      | ✓       | ✓             | ✓      | The site's own GraphQL endpoint             |
@@ -188,7 +189,7 @@ Missing a reply on X? `thread` shows the replies FxTwitter returns. Try `post` w
 
 Nostr is read only, and everything from it says `unverified: true`. Search goes to `wss://search.nos.today`. To pick your own relays, pass `config.relays` or `config.baseURL`, `--relay` in the CLI or `relays` in a tool. Then search uses those too and they need NIP-50.
 
-Reddit's feeds allow about one request every half minute. Past that you get a `RateLimitError` with `retryAfter`, or the archive answers instead. FxTwitter sometimes says 404 for an account that exists. That's what the second proxy is for.
+Reddit's feeds allow about one request every half minute. Past that you get a `RateLimitError` with `retryAfter`, or one of the archives answers instead. FxTwitter sometimes says 404 for an account that exists. That's what the second proxy is for.
 
 See the [provider implementations](./src/providers).
 
@@ -264,7 +265,7 @@ pnpm build       # dist/ through obuild
 
 ## 💛 Thanks
 
-Built with help from [Claude for Open Source](https://claude.com/contact-sales/claude-for-oss) and [Codex for Open Source](https://developers.openai.com/community/codex-for-oss). And thanks to the people who run FxTwitter, VxTwitter, Arctic Shift, Ninjastic, HN Search and tg.i-c-a.su for free.
+Built with help from [Claude for Open Source](https://claude.com/contact-sales/claude-for-oss) and [Codex for Open Source](https://developers.openai.com/community/codex-for-oss). And thanks to the people who run FxTwitter, VxTwitter, Arctic Shift, PullPush, Ninjastic, HN Search and tg.i-c-a.su for free.
 
 ## 📄 License
 

@@ -210,7 +210,7 @@ export class RedditRss extends Provider {
   ): Promise<PostPage> {
     const { since, until } = accountDates(options, this.name);
     if (since !== undefined || until !== undefined) {
-      throw new InvalidReferenceError("On Reddit, account dates need arcticshift", {
+      throw new InvalidReferenceError("On Reddit, account dates need arcticshift or pullpush", {
         provider: this.name,
       });
     }

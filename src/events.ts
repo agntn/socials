@@ -204,7 +204,7 @@ export function watchDefinitions(changed?: () => boolean) {
     source("search", {
       name: "socials.post.created",
       description:
-        "Follow search text in target. Set author for Telegram, host for Stack Exchange and community for a subreddit.",
+        "Follow search text in target. Set author for Telegram, host for Stack Exchange and community for a subreddit. Reddit archives need author or community.",
     }),
   ] as const;
 }

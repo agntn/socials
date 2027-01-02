@@ -117,6 +117,31 @@ describe("the socials tools", () => {
     expect(next).toContain("End of list.");
   });
 
+  it("names PullPush in the search continuation after an archive outage", async () => {
+    const data = ["a", "b"].map((id, index) => ({
+      id,
+      author: "example",
+      link_id: "t3_c",
+      body: `News ${id}`,
+      created_utc: 1700000000 - index,
+    }));
+    serve({
+      "/api/comments/search": { status: 500 },
+      "/reddit/search/comment": { status: 200, body: JSON.stringify({ data }) },
+    });
+    const output = await text(postSearchTool, {
+      platform: "reddit",
+      query: "News",
+      author: "example",
+      kind: "comments",
+      limit: 1,
+    });
+    expect(output).toContain("News a");
+    expect(output).toContain(
+      'Next: the same query, filters and sort order, provider pullpush, with cursor "pp:',
+    );
+  });
+
   it("shows replies written by the requested X handle only on request", async () => {
     const results = [{ id: "2", author: { screen_name: "Jack" }, replying_to: { status: "1" } }];
     serve({ "/statuses": { status: 200, body: JSON.stringify({ results }) } });

@@ -45,6 +45,13 @@ export const builtins: readonly ProviderEntry[] = [
     load: () => import("./arcticshift.ts").then((module) => module.ArcticShift),
   },
   {
+    key: "pullpush",
+    platforms: ["reddit"],
+    capabilities: ["post", "thread", "accountPosts", "search"],
+    defaultURL: "https://api.pullpush.io",
+    load: () => import("./pullpush.ts").then((module) => module.PullPush),
+  },
+  {
     key: "bitcointalk",
     platforms: ["bitcointalk"],
     capabilities: ["post", "thread", "account", "accountPosts"],

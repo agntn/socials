@@ -9,6 +9,7 @@ import {
   create,
   getAccountPosts,
   getPost,
+  getThread,
   HTTPError,
   InvalidReferenceError,
   listProviders,
@@ -41,6 +42,7 @@ describe("the registry", () => {
       "syndication",
       "redditrss",
       "arcticshift",
+      "pullpush",
       "bitcointalk",
       "ninjastic",
       "stackernews",
@@ -96,6 +98,98 @@ describe("the registry", () => {
     });
 
     expect(seen[0]?.url).toBe("https://fx.example/2/status/1585341984679469056");
+  });
+});
+
+describe("Reddit archive routing", () => {
+  const platform = "reddit";
+  const author = "example";
+  const since = "1970-01-01T00:00:20Z";
+  const rows = [
+    { author, id: "a", created_utc: 40, title: "Test A" },
+    { author, id: "b", created_utc: 30, title: "Test B" },
+  ];
+  const pages = [rows, rows.slice(1)].map((data) => ({
+    status: 200,
+    body: JSON.stringify({ data }),
+  }));
+
+  it.each(["account", "search"])(
+    "resumes a dated %s on the archive that answered",
+    async (read) => {
+      const seen = serve({
+        "/api/posts/search": { status: 500 },
+        "/reddit/search/submission": pages,
+      });
+      const page = (cursor?: string) => {
+        const options = { platform, since, limit: 1, cursor } as const;
+        return read === "account"
+          ? getAccountPosts(author, options)
+          : searchPosts("Test", { ...options, author });
+      };
+      const first = await page();
+      expect(first.posts[0]).toMatchObject({ provider: "pullpush", id: "t3_a" });
+      expect(first.nextCursor).toMatch(/^pp:/u);
+      const next = await page(first.nextCursor);
+      expect(next.posts.map(({ id }) => id)).toEqual(["t3_b"]);
+      expect(seen.map(({ url }) => new URL(url).hostname)).toEqual([
+        "arctic-shift.photon-reddit.com",
+        "api.pullpush.io",
+        "api.pullpush.io",
+      ]);
+    },
+  );
+
+  it("never sends a PullPush cursor to the live feed after filters are removed", async () => {
+    const seen = serve({ "/reddit/search/submission": pages });
+    const first = await getAccountPosts(author, {
+      platform,
+      provider: "pullpush",
+      since,
+      limit: 1,
+    });
+    const cursor = first.nextCursor;
+    expect(cursor).toMatch(/^pp:/u);
+    await expect(getAccountPosts(author, { platform, cursor })).rejects.toThrow(
+      InvalidReferenceError,
+    );
+    await expect(
+      getAccountPosts(author, { platform, cursor, provider: "redditrss" }),
+    ).rejects.toThrow(InvalidReferenceError);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("doesn't broaden a field search or retry a pinned archive", async () => {
+    const seen = serve({ "/api/posts/search": { status: 503 } });
+    const options = { platform, author } as const;
+    await expect(searchPosts("test", { ...options, field: "title" })).rejects.toThrow(HTTPError);
+    await expect(searchPosts("test", { ...options, provider: "arcticshift" })).rejects.toThrow(
+      HTTPError,
+    );
+    await expect(
+      searchPosts("test", { ...options, provider: "pullpush", field: "title" }),
+    ).rejects.toThrow(InvalidReferenceError);
+    expect(seen.map(({ url }) => new URL(url).pathname)).toEqual([
+      "/api/posts/search",
+      "/api/posts/search",
+    ]);
+  });
+
+  it("doesn't retry an empty Arctic Shift page", async () => {
+    const seen = serve({ "/api/posts/search": { status: 200, body: '{"data":[]}' } });
+    expect((await getAccountPosts(author, { platform, since })).posts).toEqual([]);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("keeps a timestamp continuation off the unpaged Reddit thread feed", async () => {
+    const seen = serve({
+      "/api/posts/ids": { status: 200, body: '{"data":[{"id":"a"}]}' },
+      "/api/comments/search": { status: 200, body: '{"data":[]}' },
+    });
+    const thread = await getThread("t3_a", { platform, cursor: "123" });
+    expect(thread.provider).toBe("arcticshift");
+    expect(seen).toHaveLength(2);
+    expect(seen.some(({ url }) => url.includes("after=123"))).toBe(true);
   });
 });
 
