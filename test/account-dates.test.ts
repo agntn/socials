@@ -208,7 +208,7 @@ describe("account dates elsewhere", () => {
   it("refuses Reddit's own feed by name and points at the archive", async () => {
     const seen = serve({});
     const options = { platform: "reddit", provider: "redditrss", since } as const;
-    await expect(getAccountPosts("example", options)).rejects.toThrow("arcticshift on Reddit");
+    await expect(getAccountPosts("example", options)).rejects.toThrow("arcticshift or pullpush");
 
     const feed = await create("redditrss");
     const direct = feed.getAccountPosts?.({ platform: "reddit", handle: "example" }, { since });

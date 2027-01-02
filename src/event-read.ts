@@ -1,5 +1,5 @@
 import { InvalidReferenceError, UnknownProviderError } from "./core/errors.ts";
-import { getAccountPosts, getThread, searchPosts } from "./core/operations.ts";
+import { getAccountPosts, getThread, redditArchives, searchPosts } from "./core/operations.ts";
 import type { Platform, Post, PostPage } from "./core/types.ts";
 import { builtins } from "./providers/index.ts";
 
@@ -27,7 +27,7 @@ interface Observation {
 const MAX_PAGES = 3;
 
 /** An overlap on a relevance-ranked page says nothing about newer matches below it. */
-const chronological = ["hnalgolia", "arcticshift", "ninjastic", "telegram"];
+const chronological = ["hnalgolia", ...redditArchives, "ninjastic", "telegram"];
 
 function platformFor({ provider, target, kind, host, community, author }: Source): Platform {
   const platform = builtins.find((entry) => entry.key === provider)?.platforms[0];
@@ -84,8 +84,11 @@ export async function readWindow(watch: Source, signal: AbortSignal): Promise<Ob
   function partial() {
     if (incomplete) return true;
     if (!cursor) {
-      if (total !== undefined) return posts.size < total;
-      return kind === "thread" && provider === "arcticshift" && cursors.size > 0;
+      if (total === undefined) return false;
+      if (kind === "thread" && redditArchives.includes(provider) && cursors.size > 0) {
+        return posts.size !== total;
+      }
+      return posts.size < total;
     }
     if (kind === "thread") return true;
     return kind === "search" && !chronological.includes(provider);

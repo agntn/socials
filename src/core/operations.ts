@@ -3,7 +3,7 @@
 import { checkAccountPage, dateWindow } from "./date-window.ts";
 import { OPERATIONS } from "./provider.ts";
 import { parseAccountRef, parsePostRef, parseThreadRef } from "./refs.ts";
-import { run } from "./resolve.ts";
+import { run, walk } from "./resolve.ts";
 import type {
   Account,
   AccountPostsOptions,
@@ -21,6 +21,9 @@ import type {
   ThreadRef,
 } from "./types.ts";
 import { InvalidReferenceError, SocialsError, UnsupportedOperationError } from "./errors.ts";
+
+/** Reddit sources that page comments by time and accept archive filters. */
+export const redditArchives: readonly string[] = ["arcticshift", "pullpush"];
 
 /** Where a call goes, on top of what it asks for. */
 export interface RouteOptions {
@@ -73,14 +76,20 @@ export async function getThread(
   options: Readonly<ThreadOptions & RouteOptions> = {},
 ): Promise<Thread> {
   const ref = parseThreadRef(input, options.platform);
-  return run(
-    { platform: ref.platform, capability: "thread", provider: options.provider },
+  const { provider: pin, cursor, config } = options;
+  const timestamp =
+    ref.platform === "reddit" && cursor !== undefined && /^\d+(?:\.t1_[a-z0-9]+)?$/u.test(cursor);
+  return walk(
+    {
+      route: { platform: ref.platform, capability: "thread", provider: pin },
+      only: timestamp && pin === undefined ? redditArchives : undefined,
+      config,
+    },
     (provider) => {
       const operation = provider[OPERATIONS.thread];
       if (!operation) throw new UnsupportedOperationError(provider.name, "thread", ref.platform);
       return operation.call(provider, ref, options);
     },
-    options.config,
   );
 }
 
@@ -124,9 +133,11 @@ export async function getAccountPosts(
     throw new SocialsError("includeReplies is only available on X timelines");
   }
   const dates = dateWindow(options);
-  const providerName = archiveProvider(ref.platform, options);
-  return run(
-    { platform: ref.platform, capability: "accountPosts", provider: providerName },
+  if (options.kind !== undefined && ref.platform !== "reddit") {
+    throw new InvalidReferenceError("Account post kind is only available on Reddit");
+  }
+  return walk(
+    listingRoute({ platform: ref.platform, capability: "accountPosts" }, options),
     async (provider) => {
       const operation = provider[OPERATIONS.accountPosts];
       if (!operation) {
@@ -135,38 +146,49 @@ export async function getAccountPosts(
       const page = await operation.call(provider, ref, options);
       return checkAccountPage(page, { ...dates, provider: provider.name });
     },
-    options.config,
   );
 }
 
-function archiveProvider(
-  platform: Platform,
-  options: Readonly<AccountPostsOptions & RouteOptions>,
-): string | undefined {
-  const { kind, since, until, provider, cursor } = options;
-  const dated = platform === "reddit" && (since !== undefined || until !== undefined);
-  if (kind !== undefined || dated) {
-    return requireArchive(platform, provider);
-  }
-  if (provider === undefined && platform === "reddit" && cursor?.startsWith("as:")) {
-    return "arcticshift";
-  }
-  return provider;
+function archiveIssuer(cursor: string | undefined) {
+  if (cursor?.startsWith("pp:")) return "pullpush";
+  if (cursor?.startsWith("as:")) return "arcticshift";
+  return undefined;
 }
 
-function searchProvider(options: Readonly<SearchOptions>): string | undefined {
-  if (options.platform !== "reddit") return options.provider;
-  if (options.author === undefined && options.field === undefined) {
-    return archiveProvider(options.platform, options);
-  }
-  return requireArchive(options.platform, options.provider);
-}
+type ListingOptions = Readonly<
+  AccountPostsOptions & RouteOptions & Pick<SearchQuery, "author" | "field">
+>;
 
-function requireArchive(platform: Platform, provider: string | undefined): string {
-  if (platform !== "reddit" || (provider !== undefined && provider !== "arcticshift")) {
-    throw new InvalidReferenceError("These filters need arcticshift on Reddit");
+function redditPin({ provider, cursor, field }: ListingOptions) {
+  const issuer = archiveIssuer(cursor);
+  if (issuer && provider === "redditrss") {
+    throw new InvalidReferenceError(`Use ${issuer} with this Reddit cursor`);
+  }
+  const pin = provider ?? issuer;
+  if (field === undefined) return pin;
+  if (pin !== undefined && pin !== "arcticshift") {
+    throw new InvalidReferenceError("Search by field needs arcticshift on Reddit");
   }
   return "arcticshift";
+}
+
+function listingRoute(
+  target: { readonly platform: Platform; readonly capability: "accountPosts" | "search" },
+  options: ListingOptions,
+) {
+  const { provider, config, kind, since, until, author } = options;
+  if (target.platform !== "reddit") return { route: { ...target, provider }, config };
+
+  const pin = redditPin(options);
+  const filtered = (kind ?? since ?? until ?? author) !== undefined;
+  if (filtered && pin !== undefined && !redditArchives.includes(pin)) {
+    throw new InvalidReferenceError("These filters need arcticshift or pullpush on Reddit");
+  }
+  return {
+    route: { ...target, provider: pin },
+    config,
+    only: filtered ? redditArchives : undefined,
+  };
 }
 
 /** Search needs its platform spelled out: text alone doesn't say where to look. */
@@ -188,18 +210,13 @@ export async function searchPosts(
   if (host !== undefined && platform !== "discourse" && platform !== "stackexchange") {
     throw new InvalidReferenceError("Only Discourse and Stack Exchange searches take a host");
   }
-  const providerName = searchProvider(options);
-  return run(
-    { platform, capability: "search", provider: providerName },
-    (provider) => {
-      const operation = provider[OPERATIONS.search];
-      if (!operation) throw new UnsupportedOperationError(provider.name, "search", platform);
-      return operation.call(
-        provider,
-        { platform, text, host, community, author, since, until, oldestFirst, kind, field },
-        options,
-      );
-    },
-    options.config,
-  );
+  return walk(listingRoute({ platform, capability: "search" }, options), (provider) => {
+    const operation = provider[OPERATIONS.search];
+    if (!operation) throw new UnsupportedOperationError(provider.name, "search", platform);
+    return operation.call(
+      provider,
+      { platform, text, host, community, author, since, until, oldestFirst, kind, field },
+      options,
+    );
+  });
 }

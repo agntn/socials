@@ -31,8 +31,11 @@ export function checkSearchFilters(search: Readonly<SearchQuery>, provider: stri
   if (search.community !== undefined && provider !== "redditrss") {
     throw new InvalidReferenceError(`${provider} can't search by community`, { provider });
   }
-  if (search.kind !== undefined || search.field !== undefined) {
-    throw new InvalidReferenceError("Search by kind or field needs Arctic Shift on Reddit", {
+  if (search.field !== undefined) {
+    throw new InvalidReferenceError("Search by field needs Arctic Shift on Reddit", { provider });
+  }
+  if (search.kind !== undefined) {
+    throw new InvalidReferenceError("Search by kind needs Arctic Shift or PullPush on Reddit", {
       provider,
     });
   }
@@ -45,7 +48,7 @@ export function checkSearchFilters(search: Readonly<SearchQuery>, provider: stri
 }
 
 /**
- * Reads the dates of an account listing and refuses a kind, which only Arctic Shift knows.
+ * Reads the dates of an account listing and refuses a kind outside Reddit archives.
  *
  * @param options - What the caller asked for.
  * @param provider - Source about to list the posts.
@@ -58,7 +61,7 @@ export function accountDates(
 ): AccountDates {
   if (options.kind !== undefined) {
     throw new InvalidReferenceError(
-      `${provider} can't filter account posts by kind. Use arcticshift on Reddit.`,
+      `${provider} can't filter account posts by kind. Use arcticshift or pullpush on Reddit.`,
       { provider },
     );
   }
