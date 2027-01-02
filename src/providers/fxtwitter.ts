@@ -15,7 +15,6 @@ import { accountDates, checkSearchFilters, Provider } from "../core/provider.ts"
 import {
   at,
   compact,
-  filled,
   isoFromDate,
   isoFromSeconds,
   number,
@@ -40,6 +39,7 @@ import type {
   ThreadOptions,
   ThreadRef,
 } from "../core/types.ts";
+import { articleFields } from "./x-article.ts";
 import { requestedPost } from "./x-post.ts";
 
 const MEDIA: Readonly<Record<string, PostMedia["type"]>> = {
@@ -191,7 +191,7 @@ export class FxTwitter extends Provider {
       url: string(at(status, "url")) ?? `https://x.com/${author.handle}/status/${id}`,
       author,
       repostedBy: repost ? toAuthor(repost) : undefined,
-      text: text(at(status, "text")),
+      ...articleFields(status, toMedia(records(at(status, "media", "all")))),
       createdAt: isoFromSeconds(at(status, "created_timestamp")),
       replyToId: string(at(status, "replying_to", "status")),
       replies: number(at(status, "replies")),
@@ -199,7 +199,6 @@ export class FxTwitter extends Provider {
       likes: number(at(status, "likes")),
       quotes: number(at(status, "quotes")),
       views: number(at(status, "views")),
-      media: filled(toMedia(records(at(status, "media", "all")))),
       raw: when(raw, status),
     });
   }

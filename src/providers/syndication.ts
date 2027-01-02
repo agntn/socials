@@ -15,6 +15,7 @@ import {
   when,
 } from "../core/text.ts";
 import type { Post, PostMedia, PostRef, RequestOptions } from "../core/types.ts";
+import { ARTICLE_LINK } from "./x-article.ts";
 import { requestedPost } from "./x-post.ts";
 
 const MEDIA: Readonly<Record<string, PostMedia["type"]>> = {
@@ -61,6 +62,7 @@ export class Syndication extends Provider {
     const handle = text(at(body, "user", "screen_name"));
     const note = at(body, "note_tweet");
     const noteText = string(at(note, "text"));
+    const content = noteText ?? text(at(body, "text"));
     const post = compact({
       platform: "x",
       provider: this.name,
@@ -72,8 +74,11 @@ export class Syndication extends Provider {
         name: string(at(body, "user", "name")),
         url: when(handle, `https://x.com/${handle}`),
       }),
-      text: noteText ?? text(at(body, "text")),
-      isPreview: when(!noteText && string(at(note, "id")), true),
+      text: content,
+      isPreview: when(
+        (!noteText && string(at(note, "id"))) || ARTICLE_LINK.test(content.trim()),
+        true,
+      ),
       createdAt: isoFromDate(at(body, "created_at")),
       replyToId: string(at(body, "in_reply_to_status_id_str")),
       replies: number(at(body, "conversation_count")),

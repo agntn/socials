@@ -22,6 +22,103 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("X Articles", () => {
+  it("reads the article even when the post has nothing to say", async () => {
+    const article = {
+      title: "Lunch",
+      content: { blocks: [{ type: "unstyled", text: "Soup today." }] },
+    };
+    const body = JSON.stringify({ status: { id: "20", text: "", article } });
+    serve({ "/2/status/20": { status: 200, body } });
+    const post = await getPost("20", { platform: "x", provider: "fxtwitter" });
+    expect(post).toMatchObject({ title: "Lunch", text: "Soup today." });
+    expect(post).not.toHaveProperty("isPreview");
+  });
+
+  it("keeps the introduction, resolves links by key and collects each photo once", async () => {
+    const cover = { media_info: { original_img_url: "https://example.com/cover.jpg" } };
+    const article = {
+      cover_media: cover,
+      media_entities: [cover, { media_info: { original_img_url: "https://example.com/menu.jpg" } }],
+      content: {
+        blocks: [
+          { type: "header-two", text: "Menu" },
+          { type: "unordered-list-item", text: "Soup" },
+          { type: "ordered-list-item", text: "Pick" },
+          { type: "ordered-list-item", text: "Order" },
+          { type: "atomic", text: " ", entityRanges: [{ key: 8 }] },
+          {
+            type: "unstyled",
+            text: "𝕏 menu now",
+            entityRanges: [{ key: 0, offset: 2, length: 4 }],
+          },
+        ],
+        entityMap: [
+          { key: "8", value: { type: "MARKDOWN", data: { markdown: "```sh\norder\n```" } } },
+          { key: "0", value: { type: "LINK", data: { url: "https://example.com" } } },
+        ],
+      },
+    };
+    const media = { all: [{ type: "video", url: "https://example.com/video" }] };
+    const body = JSON.stringify({ status: { id: "20", text: "Lunch!", article, media } });
+    serve({ "/2/status/20": { status: 200, body } });
+    const post = await getPost("20", { platform: "x", provider: "fxtwitter" });
+    expect(post.text).toBe(
+      "Lunch!\n\n## Menu\n- Soup\n1. Pick\n2. Order\n```sh\norder\n```\n𝕏 menu (https://example.com) now",
+    );
+    expect(post.media).toEqual([
+      { type: "video", url: "https://example.com/video" },
+      { type: "photo", url: "https://example.com/cover.jpg" },
+      { type: "photo", url: "https://example.com/menu.jpg" },
+    ]);
+  });
+
+  it("keeps a bare link above the full article on a timeline", async () => {
+    const text = "https://x.com/i/article/42";
+    const article = { content: { blocks: [{ text: "Soup today." }] } };
+    const author = { screen_name: "writer" };
+    const body = JSON.stringify({ results: [{ id: "20", text, article, author }] });
+    serve({ "/2/profile/writer/statuses": { status: 200, body } });
+    const page = await getAccountPosts("@writer", { platform: "x", provider: "fxtwitter" });
+    expect(page.posts[0]?.text).toBe(`${text}\n\nSoup today.`);
+    expect(page.posts[0]?.isPreview).toBeUndefined();
+  });
+
+  it("labels the VxTwitter excerpt without dropping the article link", async () => {
+    const text = "http://x.com/i/article/42";
+    const article = { title: "Lunch", preview_text: "Soup", image: "https://example.com/cover" };
+    const body = JSON.stringify({ tweetID: "20", text, article });
+    serve({ "/i/status/20": { status: 200, body } });
+    expect(await getPost("20", { platform: "x", provider: "vxtwitter" })).toMatchObject({
+      title: "Lunch",
+      text: `${text}\n\nSoup`,
+      isPreview: true,
+      media: [{ type: "photo", url: article.image }],
+    });
+  });
+
+  it.each([
+    ["https://x.com/i/article/42?s=1", true],
+    ["See https://x.com/i/article/42", undefined],
+    ["https://x.com/i/article/42more", undefined],
+  ])("recognizes a standalone article link: %s", async (text, preview) => {
+    const body = JSON.stringify({ __typename: "Tweet", id_str: "20", text });
+    serve({ "tweet-result": { status: 200, body } });
+    const post = await getPost("20", { platform: "x", provider: "syndication" });
+    expect(post.isPreview).toBe(preview);
+    expect(post.text).toBe(text);
+  });
+
+  it("keeps the original post when article blocks are missing", async () => {
+    const article = { content: { blocks: [null, { text: "" }] } };
+    const body = JSON.stringify({ status: { id: "20", text: "Lunch!", article } });
+    serve({ "/2/status/20": { status: 200, body } });
+    const post = await getPost("20", { platform: "x", provider: "fxtwitter" });
+    expect(post.text).toBe("Lunch!");
+    expect(post.isPreview).toBe(true);
+  });
+});
+
 describe("fxtwitter", () => {
   it("maps a status with its counts and media", async () => {
     const seen = serve({ "/2/status/1585341984679469056": "fxtwitter/status.json" });
