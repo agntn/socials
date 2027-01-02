@@ -132,6 +132,10 @@ describe("Reddit archive routing", () => {
       expect(first.nextCursor).toMatch(/^pp:/u);
       const next = await page(first.nextCursor);
       expect(next.posts.map(({ id }) => id)).toEqual(["t3_b"]);
+      expect(Object.fromEntries(new URL(seen[2]!.url).searchParams)).toMatchObject({
+        before: "30",
+        after: "20",
+      });
       expect(seen.map(({ url }) => new URL(url).hostname)).toEqual([
         "arctic-shift.photon-reddit.com",
         "api.pullpush.io",

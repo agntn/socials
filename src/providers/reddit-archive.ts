@@ -53,18 +53,6 @@ function bare(fullname: string): string {
   return fullname.replace(/^t\d_/u, "");
 }
 
-/**
- * Turns the time of the last post of a slice into the cursor for the next.
- *
- * @param posts - The slice.
- * @param limit - How many were asked for.
- * @returns {string | undefined} Seconds since the epoch, or nothing when the slice came up short.
- */
-function timeCursor(posts: readonly Post[], limit: number): string | undefined {
-  const last = posts.at(-1)?.createdAt;
-  return posts.length >= limit && last ? String(Date.parse(last) / 1000) : undefined;
-}
-
 type Stream = "posts" | "comments";
 type Filters = Readonly<
   Pick<SearchQuery, "author" | "community" | "kind" | "field" | "since" | "until"> & {
@@ -127,7 +115,7 @@ function newest(left: Entry, right: Entry): number {
   return left.id < right.id ? -1 : 1;
 }
 
-function position(value: string, prefix: string): Position | undefined {
+function position(value: string, prefix: string) {
   if (value === "-") return undefined;
   const [stamp, from] = value.split(".");
   if (!/^\d{1,11}(?:\.t[13]_[a-z0-9]+)?$/u.test(value) || (from && !from.startsWith(prefix))) {
@@ -186,7 +174,23 @@ async function pageWindow(filters: Filters, cursor: string | undefined) {
   return resume(cursor, await cursorPrefix(filters), kind);
 }
 
-function completeRows(rows: readonly Post[], start: Position & { readonly size: number }): Slice {
+async function readSlice(
+  load: (size: number) => Promise<Post[]>,
+  start: Position & { readonly limit: number; readonly ascending?: boolean },
+): Promise<Slice> {
+  let size = Math.min(start.limit + 1, LIMITS.max);
+  let rows = await load(size);
+  if (rows.length === size && rows[0]?.createdAt === rows.at(-1)?.createdAt && size < LIMITS.max) {
+    size = LIMITS.max;
+    rows = await load(size);
+  }
+  return completeRows(rows, { ...start, size });
+}
+
+function completeRows(
+  rows: readonly Post[],
+  start: Position & { readonly size: number; readonly ascending?: boolean },
+): Slice {
   const tail = rows.at(-1);
   const boundary = tail && rows.length === start.size ? seconds(tail) : undefined;
   if (boundary !== undefined && rows[0]?.createdAt === tail?.createdAt) {
@@ -197,7 +201,34 @@ function completeRows(rows: readonly Post[], start: Position & { readonly size: 
     if (time === boundary) return false;
     return !start.from || time + 1 !== start.before || row.id >= start.from;
   });
-  return { rows: available.sort(newest), boundary };
+  const compare = (left: Entry, right: Entry) =>
+    start.ascending && left.createdAt !== right.createdAt
+      ? newest(right, left)
+      : newest(left, right);
+  return { rows: available.sort(compare), boundary };
+}
+
+function threadPage(slice: Slice, limit: number): PostPage {
+  const posts = slice.rows.slice(0, limit);
+  const last = posts.at(-1);
+  const next = slice.rows[limit];
+  if (!last || (!next && slice.boundary === undefined)) return { posts };
+  const stamp = seconds(last);
+  const nextCursor =
+    next && next.createdAt === last.createdAt ? `${stamp}.${next.id}` : String(stamp);
+  return { posts, nextCursor };
+}
+
+function threadWindow(options: Readonly<ThreadOptions>) {
+  const { cursor, newestFirst } = options;
+  const sort = newestFirst ? "desc" : "asc";
+  if (cursor === undefined) return { bounds: { sort } };
+  const start = position(cursor, "t1_");
+  if (!start) throw new InvalidReferenceError("Invalid Reddit thread cursor");
+  const { before: stamp, from } = start;
+  const overlap = from ? 1 : 0;
+  const bounds = newestFirst ? { sort, before: stamp + overlap } : { sort, after: stamp - overlap };
+  return { bounds, from, before: stamp + 1 };
 }
 
 async function mergedPage(
@@ -320,7 +351,7 @@ export abstract class RedditArchive extends Provider {
    * Fetches a submission and a slice of its comments by time, each with the comment it answers.
    *
    * @param ref - The submission.
-   * @param options - Window; the cursor is the timestamp of the last comment returned.
+   * @param options - A timestamp alone skips the whole second. Ties need the next fullname too.
    * @returns {Promise<Thread>} The submission as root and the slice.
    */
   override async getThread(
@@ -329,13 +360,13 @@ export abstract class RedditArchive extends Provider {
   ): Promise<Thread> {
     const id = bare(ref.id);
     const limit = clampLimit(options.limit, LIMITS);
-    const window =
-      options.newestFirst === true
-        ? { sort: "desc", before: options.cursor }
-        : { sort: "asc", after: options.cursor };
-    const [[root], posts] = await Promise.all([
+    const { bounds, from, before } = threadWindow(options);
+    const [[root], slice] = await Promise.all([
       this.posts({ stream: "posts", ids: id }, options),
-      this.posts({ stream: "comments", link_id: id, limit, ...window }, options),
+      readSlice(
+        (size) => this.posts({ stream: "comments", link_id: id, limit: size, ...bounds }, options),
+        { limit, from, before, ascending: !options.newestFirst },
+      ),
     ]);
     if (!root) {
       throw new NotFoundError(`${this.name} has no thread ${ref.id}`, { provider: this.name });
@@ -347,9 +378,8 @@ export abstract class RedditArchive extends Provider {
       url: root.url,
       title: root.title,
       root,
-      posts,
+      ...threadPage(slice, limit),
       total: root.replies,
-      nextCursor: timeCursor(posts, limit),
     });
   }
 
@@ -372,17 +402,7 @@ export abstract class RedditArchive extends Provider {
     const load = (size: number) => {
       return this.posts({ stream, ...bounds, limit: size, sort: "desc", before }, options);
     };
-    let size = Math.min(limit + 1, LIMITS.max);
-    let rows = await load(size);
-    if (
-      rows.length === size &&
-      rows[0]?.createdAt === rows.at(-1)?.createdAt &&
-      size < LIMITS.max
-    ) {
-      size = LIMITS.max;
-      rows = await load(size);
-    }
-    return completeRows(rows, { ...start, size });
+    return readSlice(load, { ...start, limit });
   }
 
   private async page(filters: Filters, options: Readonly<PageOptions>): Promise<PostPage> {

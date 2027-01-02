@@ -77,7 +77,8 @@ export async function getThread(
 ): Promise<Thread> {
   const ref = parseThreadRef(input, options.platform);
   const { provider: pin, cursor, config } = options;
-  const timestamp = ref.platform === "reddit" && cursor !== undefined && /^\d+$/u.test(cursor);
+  const timestamp =
+    ref.platform === "reddit" && cursor !== undefined && /^\d+(?:\.t1_[a-z0-9]+)?$/u.test(cursor);
   return walk(
     {
       route: { platform: ref.platform, capability: "thread", provider: pin },

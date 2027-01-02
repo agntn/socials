@@ -84,8 +84,11 @@ export async function readWindow(watch: Source, signal: AbortSignal): Promise<Ob
   function partial() {
     if (incomplete) return true;
     if (!cursor) {
-      if (total !== undefined) return posts.size < total;
-      return kind === "thread" && redditArchives.includes(provider) && cursors.size > 0;
+      if (total === undefined) return false;
+      if (kind === "thread" && redditArchives.includes(provider) && cursors.size > 0) {
+        return posts.size !== total;
+      }
+      return posts.size < total;
     }
     if (kind === "thread") return true;
     return kind === "search" && !chronological.includes(provider);

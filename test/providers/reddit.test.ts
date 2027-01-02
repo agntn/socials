@@ -204,7 +204,7 @@ describe("arcticshift", () => {
     });
   });
 
-  it("returns a thread slice and a time cursor", async () => {
+  it("ends the thread when the lookahead comes up short", async () => {
     const seen = serve({
       "/api/posts/ids": "arcticshift/post.json",
       "/api/comments/search": "arcticshift/comments.json",
@@ -217,11 +217,11 @@ describe("arcticshift", () => {
     });
 
     expect(seen.map((request) => request.url)).toContain(
-      "https://arctic-shift.photon-reddit.com/api/comments/search?link_id=1wuk8tr&limit=2&sort=asc",
+      "https://arctic-shift.photon-reddit.com/api/comments/search?link_id=1wuk8tr&limit=3&sort=asc",
     );
     expect(thread.posts.map((post) => post.id)).toEqual(["t1_pd3vfvf", "t1_pd3vjfv"]);
     expect(thread.posts[0]).not.toHaveProperty("replyToId");
-    expect(thread.nextCursor).toBe("1790811558");
+    expect(thread.nextCursor).toBeUndefined();
   });
 
   it("walks a thread back from the newest comment", async () => {
@@ -239,7 +239,7 @@ describe("arcticshift", () => {
     });
 
     expect(seen.map((request) => request.url)).toContain(
-      "https://arctic-shift.photon-reddit.com/api/comments/search?link_id=1wuk8tr&limit=2&sort=desc&before=1790811558",
+      "https://arctic-shift.photon-reddit.com/api/comments/search?link_id=1wuk8tr&limit=3&sort=desc&before=1790811558",
     );
   });
 
@@ -601,6 +601,36 @@ describe("arcticshift on a bad day", () => {
   );
 });
 
+describe.each(["pullpush", "arcticshift"])("%s thread paging", (provider) => {
+  it.each([true, false])("continues inside one second with newestFirst %s", async (newestFirst) => {
+    const data = ["dw24vgn", "dw24vgh"].map((id) => ({
+      id,
+      link_id: "t3_863xcj",
+      created_utc: 1521653169,
+    }));
+    const answer = { status: 200, body: JSON.stringify({ data }) };
+    const seen = serve({
+      "/reddit/search/submission/": "pullpush/root.json",
+      "/reddit/search/comment/": answer,
+      "/api/posts/ids": "pullpush/root.json",
+      "/api/comments/search": answer,
+    });
+    const options = { platform: "reddit", provider, newestFirst, limit: 1 } as const;
+    const first = await getThread("t3_863xcj", options);
+    expect(first.nextCursor).toBe("1521653169.t1_dw24vgn");
+    const next = await getThread("t3_863xcj", { ...options, cursor: first.nextCursor });
+    expect([...first.posts, ...next.posts].map(({ id }) => id)).toEqual([
+      "t1_dw24vgh",
+      "t1_dw24vgn",
+    ]);
+    expect(next.nextCursor).toBeUndefined();
+    const bound = newestFirst ? "before" : "after";
+    const offset = newestFirst ? 1 : -1;
+    const stamp = provider === "pullpush" ? 1521653169 : 1521653169 + offset;
+    expect(new URL(seen.at(-1)!.url).searchParams.get(bound)).toBe(String(stamp));
+  });
+});
+
 describe("pullpush", () => {
   const options = { platform: "reddit", provider: "pullpush" } as const;
 
@@ -612,7 +642,7 @@ describe("pullpush", () => {
       "/reddit/search/comment/": "pullpush/comments.json",
     });
     const thread = await getThread("https://www.reddit.com/r/announcements/comments/863xcj/", {
-      limit: 3,
+      limit: 2,
     });
     expect(thread.root).toMatchObject({
       provider: "pullpush",
@@ -625,7 +655,7 @@ describe("pullpush", () => {
       threadId: "t3_863xcj",
       replyToId: "t3_863xcj",
     });
-    expect(thread.nextCursor).toBe("1521653126");
+    expect(thread.nextCursor).toBe("1521653114");
     expect(Object.fromEntries(new URL(seen.at(-1)!.url).searchParams)).toEqual({
       link_id: "863xcj",
       size: "3",

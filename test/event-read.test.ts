@@ -107,9 +107,10 @@ describe("event read windows", () => {
     },
   ] as const)("$provider", ({ provider, submission, comments, before }) => {
     it.each([
-      [undefined, true],
-      [26, true],
-      [25, false],
+      [undefined, false],
+      [27, true],
+      [26, false],
+      [1, true],
     ] as const)(
       "checks a timestamp boundary against a total of %s",
       async (num_comments, incomplete) => {
@@ -118,12 +119,13 @@ describe("event read windows", () => {
           link_id: "t3_1",
           created_utc: 1700000000,
         }));
+        const older = { id: "27", link_id: "t3_1", created_utc: 1699999999 };
         const seen = serve({
           [submission]: json({ data: [{ id: "1", num_comments }] }),
-          [comments]: [json({ data }), json({ data: [] })],
+          [comments]: [json({ data: [...data, older] }), json({ data: [older] })],
         });
         const result = await readWindow({ kind: "thread", provider, target: "t3_1" }, signal);
-        expect(result.posts).toHaveLength(25);
+        expect(result.posts).toHaveLength(26);
         expect(result.incomplete).toBe(incomplete);
         expect(seen.some(({ url }) => new URL(url).searchParams.get("before") === before)).toBe(
           true,

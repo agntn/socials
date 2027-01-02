@@ -220,7 +220,7 @@ export const accountPostsTool = defineTool({
   snippet: "Use socials_account_posts to read an account's recent posts.",
   guidelines: [
     "Use since to see what's new on an account. A repost on X goes by the original's date.",
-    "Reddit dates try Arctic Shift, then PullPush. PullPush can lag by months. Keep the dates, kind and provider when paging.",
+    "Reddit dates try PullPush only if Arctic Shift fails, not when it returns an empty page. PullPush can lag by months. Keep the dates, kind and provider when paging.",
     "With dates, an empty page can still have a `Next:` line. Follow it.",
   ],
   effect: "read",
